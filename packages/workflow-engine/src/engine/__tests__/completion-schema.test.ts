@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
-import type { HumanTask } from '@mediforce/platform-core';
+import { CompleteHumanTaskPayloadSchema, type HumanTask } from '@mediforce/platform-core';
 import { buildCompletionPayloadSchema } from '../completion-schema';
 import { shapeCompletion } from '../complete-human-task';
 
@@ -31,17 +31,30 @@ const verdict = (key: string, requiresComment = false) => ({
 
 const file = (name: string, type: string) => ({ name, size: 10, type });
 
-/** Accepted by the schema ⇒ accepted by the engine. Rejected ⇒ rejected for
- *  a reason the case names. */
-function expectAccepted(task: HumanTask, payload: unknown): void {
-  const schema = buildCompletionPayloadSchema(task);
-  const parsed = schema.safeParse(payload);
-  expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
-  expect(() => shapeCompletion(task, payload as never, 'user-1', '2026-05-26T00:00:00.000Z')).not.toThrow();
+/** What `POST /api/tasks/:taskId/complete` accepts: the core payload schema,
+ *  then the engine's own checks. */
+function engineAccepts(task: HumanTask, payload: unknown): boolean {
+  const parsed = CompleteHumanTaskPayloadSchema.safeParse(payload);
+  if (parsed.success === false) return false;
+  try {
+    shapeCompletion(task, parsed.data, 'user-1', '2026-05-26T00:00:00.000Z');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-function expectRejected(task: HumanTask, payload: unknown): void {
+/** The schema and the engine agree on every case, except where the schema
+ *  follows the UI and asks for more than the engine checks (`ui-only`). */
+function expectAccepted(task: HumanTask, payload: unknown): void {
+  const parsed = buildCompletionPayloadSchema(task).safeParse(payload);
+  expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
+  expect(engineAccepts(task, payload)).toBe(true);
+}
+
+function expectRejected(task: HumanTask, payload: unknown, rule: 'engine' | 'ui-only' = 'engine'): void {
   expect(buildCompletionPayloadSchema(task).safeParse(payload).success).toBe(false);
+  expect(engineAccepts(task, payload)).toBe(rule === 'ui-only');
 }
 
 describe('buildCompletionPayloadSchema', () => {
@@ -72,7 +85,7 @@ describe('buildCompletionPayloadSchema', () => {
       const task = baseTask({ selection: 1, options: [{ value: { a: 1 } }, { value: { a: 2 } }] });
       expectAccepted(task, { kind: 'verdict', verdict: 'approve', selectedIndex: 1 });
       expectAccepted(task, { kind: 'verdict', verdict: 'revise', comment: 'none fit' });
-      expectRejected(task, { kind: 'verdict', verdict: 'approve' });
+      expectRejected(task, { kind: 'verdict', verdict: 'approve' }, 'ui-only');
       expectRejected(task, { kind: 'verdict', verdict: 'approve', selectedIndex: 2 });
     });
 
@@ -111,9 +124,9 @@ describe('buildCompletionPayloadSchema', () => {
     it('requires the required params and types the values the form sends', () => {
       expectAccepted(task, { kind: 'params', paramValues: { site: 'S-01', count: 3, urgent: true, tags: ['a'] } });
       expectAccepted(task, { kind: 'params', paramValues: { site: 'S-01' } });
-      expectRejected(task, { kind: 'params', paramValues: { count: 3 } });
-      expectRejected(task, { kind: 'params', paramValues: { site: '' } });
-      expectRejected(task, { kind: 'params', paramValues: { site: 'S-01', count: '3' } });
+      expectRejected(task, { kind: 'params', paramValues: { count: 3 } }, 'ui-only');
+      expectRejected(task, { kind: 'params', paramValues: { site: '' } }, 'ui-only');
+      expectRejected(task, { kind: 'params', paramValues: { site: 'S-01', count: '3' } }, 'ui-only');
     });
   });
 
@@ -129,7 +142,7 @@ describe('buildCompletionPayloadSchema', () => {
     it('requires a param only for the verdicts that name it', () => {
       expectAccepted(task, { kind: 'verdict-with-params', verdict: 'approve', paramValues: { dose: 5 } });
       expectAccepted(task, { kind: 'verdict-with-params', verdict: 'revise', comment: 'lower', paramValues: {} });
-      expectRejected(task, { kind: 'verdict-with-params', verdict: 'approve', paramValues: {} });
+      expectRejected(task, { kind: 'verdict-with-params', verdict: 'approve', paramValues: {} }, 'ui-only');
       expectRejected(task, { kind: 'verdict-with-params', verdict: 'revise', paramValues: {} });
     });
   });

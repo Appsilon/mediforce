@@ -19,14 +19,15 @@ const reportFile: RunOutputFileEntry = {
 describe('TaskContextPanel', () => {
   beforeEach(() => {
     mockRunOutputFiles.mockReset();
-    mockRunOutputFiles.mockReturnValue({ data: [reportFile], loading: false, error: null });
+    mockRunOutputFiles.mockReturnValue({ data: [], loading: false, error: null });
   });
 
-  it('shows the previous step\'s result.json, with its Output Files in the dropdown', () => {
+  it('shows the previous step\'s result.json, with the Output Files the task context returned', () => {
     render(
       <TaskContextPanel
         runId="inst-1"
         previousStepOutput={{ stepId: 'interpret-validation', executionId: 'exec-1', output: { findings: 2 } }}
+        runFiles={[reportFile]}
         runStatus="running"
         loading={false}
       />,
@@ -38,12 +39,12 @@ describe('TaskContextPanel', () => {
     expect(within(picker).getAllByRole('option').map((option) => option.textContent))
       .toEqual(['result.json', 'presentation.html (2.0 KB)']);
     expect(within(screen.getByTestId('step-result-json')).getByText('Findings')).toBeInTheDocument();
-    expect(mockRunOutputFiles).toHaveBeenCalledWith('inst-1', 'running');
+    expect(mockRunOutputFiles).toHaveBeenCalledWith(null, 'running');
   });
 
   it('renders nothing when there is no previous step output to show', () => {
     const { container } = render(
-      <TaskContextPanel runId="inst-1" previousStepOutput={null} runStatus="running" loading={false} />,
+      <TaskContextPanel runId="inst-1" previousStepOutput={null} runFiles={[]} runStatus="running" loading={false} />,
     );
 
     expect(container).toBeEmptyDOMElement();

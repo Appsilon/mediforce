@@ -90,10 +90,13 @@ authenticated, and only these two may do that.
 **A task's evidence is one read.** `getTaskContext`
 (`handlers/tasks/get-task-context.ts`, `GET /api/tasks/:taskId/context`)
 returns what a reviewer decides from: the previous step's output, the agent
-output under review, the run's Output Files and the task's attachments, and the
+output under review, the Output Files of those two steps (the task's step and
+the previous one — what the page shows) and the task's attachments, and the
 JSON Schema of the completion payload the task accepts. The step page renders
-from it, and so do the CLI (`mediforce task context`) and MCP
-(`get_task_context`), so a headless caller sees what a person sees. Agent
+from it, files included, and so do the CLI (`mediforce task context`) and MCP
+(`get_task_context`), so a headless caller sees what a person sees; widening or
+narrowing what a reviewer may see is a change to this handler alone. A failed
+file or attachment read leaves those out rather than failing the read. Agent
 output precedence (latest Agent Run envelope, else the review task's copy) is
 `resolveStepAgentOutput` in platform-core; the page's agent-step view calls the
 same function. Do not rebuild either answer client-side.

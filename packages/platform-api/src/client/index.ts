@@ -51,6 +51,7 @@ import {
   ListRunOutputFilesInputSchema,
   ListRunOutputFilesOutputSchema,
   DownloadRunOutputFileInputSchema,
+  runOutputFileUrlPath,
   DownloadOutputFilesArchiveInputSchema,
   ArchiveVersionInputSchema,
   ArchiveVersionOutputSchema,
@@ -2142,15 +2143,7 @@ export class Mediforce {
       },
       downloadOutputFile: async (input) => {
         const validated = DownloadRunOutputFileInputSchema.parse(input);
-        // `path` is repo-relative with meaningful slashes (`.mediforce/output/<stepId>/<name>`)
-        // — encode each segment, keep the separators.
-        const encodedPath = validated.path
-          .split('/')
-          .map(encodeURIComponent)
-          .join('/');
-        const res = await this.request(
-          `/api/runs/${encodeURIComponent(validated.runId)}/files/${encodedPath}`,
-        );
+        const res = await this.request(runOutputFileUrlPath(validated.runId, validated.path));
         if (res.ok === false) {
           // Error responses are the JSON envelope — parseJsonOrThrow always
           // throws ApiError on non-OK.

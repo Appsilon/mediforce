@@ -102,23 +102,28 @@ export default function StepDetailPage() {
       .find((e) => e.type === 'prompt') ?? null;
   }, [agentEvents, decodedStepId]);
 
-  // The agent output of this step — the same resolution `tasks.context`
-  // gives the human-step view, so the two cannot drift.
-  const { data: agentRuns } = useAgentRunsForStep(runId ?? null, decodedStepId || null);
   const { tasks: stepTasks, loading: tasksLoading } = useStepTasks(
     runId ?? null,
     decodedStepId || null,
     instance?.status,
-  );
-  const agentOutput = useMemo(
-    () => resolveStepAgentOutput({ agentRuns, tasks: stepTasks }),
-    [agentRuns, stepTasks],
   );
 
   const viewer = useViewerIdentity();
   const stepView = useMemo(
     () => resolveStepView({ tasks: stepTasks, execution, viewer }),
     [stepTasks, execution, viewer],
+  );
+
+  // A human step reads its agent output from `tasks.context`; any other step
+  // resolves it here with the same function, so the two cannot drift.
+  const isHumanStep = stepView.kind === 'human-step';
+  const { data: agentRuns } = useAgentRunsForStep(
+    isHumanStep ? null : runId ?? null,
+    decodedStepId || null,
+  );
+  const agentOutput = useMemo(
+    () => resolveStepAgentOutput({ agentRuns, tasks: stepTasks }),
+    [agentRuns, stepTasks],
   );
 
   const loading = instanceLoading || stepsLoading || eventsLoading || tasksLoading;

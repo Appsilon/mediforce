@@ -15,6 +15,7 @@ import {
   type TableEditorRow,
   type CompleteHumanTaskPayload,
 } from '@mediforce/platform-core';
+import { RunOutputFileEntrySchema } from './runs';
 
 /**
  * Contract for `GET /api/tasks`.
@@ -145,13 +146,9 @@ export const GetTaskContextInputSchema = z.object({
   taskId: z.string().min(1),
 });
 
-export const TaskContextFileSchema = z.discriminatedUnion('source', [
-  z.object({
+const TaskContextFileSchema = z.discriminatedUnion('source', [
+  RunOutputFileEntrySchema.extend({
     source: z.literal('output'),
-    stepId: z.string().min(1),
-    name: z.string().min(1),
-    path: z.string().min(1),
-    size: z.number().int().nonnegative(),
     /** Authenticated download path, relative to the platform base URL. */
     downloadPath: z.string().min(1),
   }),

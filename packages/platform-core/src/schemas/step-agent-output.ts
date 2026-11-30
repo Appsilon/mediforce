@@ -10,7 +10,7 @@ import type { HumanTask } from './human-task';
 
 /** Why an agent step went to a person: an Agent Run fallback, or the L3
  *  review loop running out of iterations. */
-export const EscalationReasonSchema = z.union([
+const EscalationReasonSchema = z.union([
   AgentFallbackReasonSchema,
   z.literal('iterations_limit'),
 ]);
@@ -94,12 +94,12 @@ export function resolveStepAgentOutput(input: {
   tasks: readonly HumanTask[];
 }): StepAgentOutput | null {
   const taskOutputs = [...input.tasks]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .sort((older, newer) => new Date(newer.createdAt).getTime() - new Date(older.createdAt).getTime())
     .map(agentOutputFromTask)
     .filter((output): output is StepAgentOutput => output !== null);
 
   const latestRun = [...input.agentRuns]
-    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
+    .sort((older, newer) => new Date(newer.startedAt).getTime() - new Date(older.startedAt).getTime())[0];
   if (latestRun?.envelope !== null && latestRun?.envelope !== undefined) {
     const fromEnvelope = agentOutputFromEnvelope(latestRun.id, latestRun.envelope);
     const sameRunTask = taskOutputs.find((output) => output.agentRunId === latestRun.id);

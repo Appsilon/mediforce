@@ -1,4 +1,4 @@
-import type { EscalationReason, HumanTask, ProcessInstance, StepAgentOutput } from '@mediforce/platform-core';
+import type { HumanTask, ProcessInstance } from '@mediforce/platform-core';
 import { formatStepName } from '@/lib/format';
 
 /** Check if a task is an agent output review (L3 approval).
@@ -36,7 +36,3 @@ export function getTaskDisplayTitle(
   }
   return stepName;
 }
-
-/** The agent output a reviewer sees — resolved by `resolveStepAgentOutput`. */
-export type AgentOutputData = StepAgentOutput;
-export type { EscalationReason };

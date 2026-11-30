@@ -42,12 +42,15 @@ make a workflow pass is treating the symptom.
 
 **The completion schema describes; the engine enforces.**
 `buildCompletionPayloadSchema(task)` (`src/engine/completion-schema.ts`) is the
-payload one task accepts: the `resolveTaskKind` variant, narrowed to its
-verdicts, comment rules, required params, option range and upload limits.
-`shapeCompletion` keeps its own validation. Where the UI asks for more than the
-engine checks (a required param), the schema follows the UI, so anything valid
-against it is a payload the engine accepts. `completion-schema.test.ts` holds
-the two to that. A new task kind or validation rule changes both files.
+payload one task accepts: the `resolveTaskKind` variant of the core
+`CompleteHumanTaskPayloadSchema`, narrowed to its verdicts, comment rules,
+required params, option range and upload limits. `shapeCompletion` keeps its
+own validation; the default verdicts and the empty-L3-review rule are shared
+from `complete-human-task.ts`. Where the UI asks for more than the engine
+checks (a required param, an option picked to approve a selection), the schema
+follows the UI, so anything valid against it is a payload the engine accepts.
+`completion-schema.test.ts` runs every case through both and names each
+UI-only rejection. A new task kind or validation rule changes both files.
 
 **An eval trial runs one step and stops** ([ADR-0023](../../docs/adr/0023-step-evaluation.md)
 D4). `createEvalTrial` creates a run — under the id the Eval Run claimed the

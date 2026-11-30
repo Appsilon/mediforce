@@ -4,7 +4,7 @@ import * as React from 'react';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { ChevronDown } from 'lucide-react';
 import type { InstanceStatus } from '@mediforce/platform-core';
-import type { GetTaskContextOutput } from '@mediforce/platform-api/contract';
+import type { GetTaskContextOutput, RunOutputFileEntry } from '@mediforce/platform-api/contract';
 import { StepOutputViewer } from '@/components/agents/step-output-viewer';
 
 interface TaskContextPanelProps {
@@ -12,6 +12,8 @@ interface TaskContextPanelProps {
   /** Picked server-side by `mediforce.tasks.context` — the completed step
    *  that led into this entry of the task's step. */
   previousStepOutput: GetTaskContextOutput['previousStepOutput'];
+  /** The Output Files `mediforce.tasks.context` returned for this task. */
+  runFiles: RunOutputFileEntry[];
   runStatus: InstanceStatus | undefined;
   loading: boolean;
 }
@@ -26,6 +28,7 @@ interface TaskContextPanelProps {
 export function TaskContextPanel({
   runId,
   previousStepOutput,
+  runFiles,
   runStatus,
   loading,
 }: TaskContextPanelProps) {
@@ -62,6 +65,7 @@ export function TaskContextPanel({
             runId={runId}
             stepId={previousStepOutput.stepId}
             runStatus={runStatus}
+            runFiles={runFiles}
           />
         </Collapsible.Content>
       </div>

@@ -124,10 +124,7 @@ export {
 } from './agent-run';
 
 export {
-  EscalationReasonSchema,
   StepAgentOutputSchema,
-  agentOutputFromEnvelope,
-  agentOutputFromTask,
   resolveStepAgentOutput,
   type EscalationReason,
   type StepAgentOutput,

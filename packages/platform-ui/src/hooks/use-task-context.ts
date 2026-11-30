@@ -24,9 +24,9 @@ export function useTaskContext(taskId: string): {
   const query = useQuery({
     queryKey: queryKeys.tasks.context(taskId),
     queryFn: () => mediforce.tasks.context({ taskId }),
-    refetchInterval: (q) => {
-      if (q.state.error !== null) return false;
-      const status = q.state.data?.run.status;
+    refetchInterval: (current) => {
+      if (current.state.error !== null) return false;
+      const status = current.state.data?.run.status;
       return status !== undefined && TERMINAL_STATUSES.has(status) ? false : CRITICAL_LIVE_INTERVAL_MS;
     },
     retry: stopRetryOn4xx,

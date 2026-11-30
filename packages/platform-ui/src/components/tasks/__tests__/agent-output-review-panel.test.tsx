@@ -8,9 +8,9 @@ vi.mock('@/hooks/use-run-output-files', () => ({
 }));
 
 import { AgentOutputReviewPanel } from '../agent-output-review-panel';
-import type { AgentOutputData } from '../task-utils';
+import type { StepAgentOutput } from '@mediforce/platform-core';
 
-function buildAgentOutput(overrides: Partial<AgentOutputData> = {}): AgentOutputData {
+function buildAgentOutput(overrides: Partial<StepAgentOutput> = {}): StepAgentOutput {
   return {
     agentRunId: null,
     annotations: [],
@@ -28,7 +28,7 @@ function buildAgentOutput(overrides: Partial<AgentOutputData> = {}): AgentOutput
   };
 }
 
-function renderPanel(agentOutput: AgentOutputData) {
+function renderPanel(agentOutput: StepAgentOutput) {
   return render(
     <AgentOutputReviewPanel agentOutput={agentOutput} stepId="draft-report" runId="run-1" runStatus="paused" />,
   );

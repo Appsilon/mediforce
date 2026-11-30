@@ -1,4 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
+import { z } from 'zod';
 import { test, expect } from '../helpers/test-fixtures';
 import { pollUntil } from '../helpers/poll-until';
 import { seedOutputFiles } from '../helpers/seed-output-files';
@@ -28,6 +29,12 @@ async function getContext(request: APIRequestContext, taskId: string): Promise<G
   const res = await request.get(`/api/tasks/${taskId}/context`, { headers: AUTH_HEADERS });
   expect(res.status(), await res.text()).toBe(200);
   return GetTaskContextOutputSchema.parse(await res.json());
+}
+
+/** Read the advertised JSON Schema the way a headless caller would — from
+ *  the wire — and check a payload against it. */
+function satisfiesCompletion(context: GetTaskContextOutput, payload: unknown): boolean {
+  return z.fromJSONSchema(context.completion!.schema as never).safeParse(payload).success;
 }
 
 /** The `verdict` consts an anyOf-of-verdicts completion schema allows. */
@@ -68,10 +75,13 @@ test.describe('GET /api/tasks/[taskId]/context — API E2E', () => {
     expect(context.agentOutput).toBeNull();
     expect(context.completion?.kind).toBe('verdict');
     expect(verdictKeys(context.completion!.schema).sort()).toEqual(['accept', 'reject']);
+    expect(satisfiesCompletion(context, { kind: 'verdict', verdict: 'reject' })).toBe(false);
 
+    const payload = { kind: 'verdict', verdict: 'reject', comment: 'Grade 3 event missing' };
+    expect(satisfiesCompletion(context, payload)).toBe(true);
     const completeRes = await request.post(`/api/tasks/${task.id}/complete`, {
       headers: JSON_HEADERS,
-      data: { kind: 'verdict', verdict: 'reject', comment: 'Grade 3 event missing' },
+      data: payload,
     });
     expect(completeRes.status(), await completeRes.text()).toBe(200);
     expect((await getContext(request, task.id)).completion).toBeNull();
@@ -99,10 +109,11 @@ test.describe('GET /api/tasks/[taskId]/context — API E2E', () => {
     expect(download.status()).toBe(200);
 
     expect(context.completion?.kind).toBe('verdict');
-    expect(verdictKeys(context.completion!.schema)).toContain('approve');
+    const payload = { kind: 'verdict', verdict: 'approve' };
+    expect(satisfiesCompletion(context, payload)).toBe(true);
     const completeRes = await request.post(`/api/tasks/${task.id}/complete`, {
       headers: JSON_HEADERS,
-      data: { kind: 'verdict', verdict: 'approve' },
+      data: payload,
     });
     expect(completeRes.status(), await completeRes.text()).toBe(200);
   });

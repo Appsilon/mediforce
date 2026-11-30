@@ -121,6 +121,38 @@ describe('getTaskContext', () => {
     expect(JSON.stringify(context.completion?.schema)).toContain('"revise"');
   });
 
+  it('lists only the Output Files of the task step and the previous step, as the step page does', async () => {
+    const repos = await seed();
+    await repos.instanceRepo.addStepExecution('run-1', buildStepExecution({
+      id: 'exec-extract',
+      stepId: 'extract',
+      output: { rows: 3 },
+      startedAt: '2026-04-29T09:00:00.000Z',
+    }));
+    const fileOf = (stepId: string): OutputFileEntry => ({
+      stepId,
+      name: 'out.csv',
+      path: `.mediforce/output/${stepId}/out.csv`,
+      size: 1,
+    });
+    const reader = { listOutputFiles: async () => [fileOf('intake'), fileOf('extract'), fileOf('draft')] };
+
+    const context = await getTaskContext({ taskId: 'task-1' }, createTestScope(repos), reader);
+
+    expect(context.previousStepOutput?.stepId).toBe('extract');
+    expect(context.files.map((file) => file.source === 'output' ? file.stepId : null)).toEqual(['extract', 'draft']);
+  });
+
+  it('still answers when the Output Files cannot be read', async () => {
+    const repos = await seed();
+    const failingReader = { listOutputFiles: async (): Promise<OutputFileEntry[]> => { throw new Error('git unavailable'); } };
+
+    const context = await getTaskContext({ taskId: 'task-1' }, createTestScope(repos), failingReader);
+
+    expect(context.files).toEqual([]);
+    expect(context.agentOutput).toMatchObject({ result: { grade: 2 } });
+  });
+
   it('has no completion schema once the task is completed', async () => {
     const repos = await seed();
     await repos.humanTaskRepo.complete('task-1', { verdict: 'approve' });

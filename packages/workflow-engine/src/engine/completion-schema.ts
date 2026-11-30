@@ -1,26 +1,23 @@
 import { z } from 'zod';
 import {
   AttachmentSchema,
-  AssignmentItemSchema,
-  TableEditorRowSchema,
+  CompleteHumanTaskPayloadSchema,
   FileUploadUiConfigSchema,
+  type CompleteHumanTaskPayload,
   type HumanTask,
 } from '@mediforce/platform-core';
-import { resolveTaskKind } from './complete-human-task';
+import { DEFAULT_VERDICT_KEYS, isEmptyAgentReview, resolveTaskKind } from './complete-human-task';
 
 type StepParam = NonNullable<HumanTask['params']>[number];
-
-const DEFAULT_VERDICTS = [
-  { key: 'approve', requiresComment: false },
-  { key: 'revise', requiresComment: false },
-];
+type PayloadKind = CompleteHumanTaskPayload['kind'];
 
 const NON_BLANK = /\S/;
 
 /**
- * The completion payload one task accepts, as a Zod schema — the variant
- * `resolveTaskKind` picks, narrowed to this task's verdicts, comment rules,
- * required params, option range and upload limits.
+ * The completion payload one task accepts, as a Zod schema — the
+ * `CompleteHumanTaskPayloadSchema` variant `resolveTaskKind` picks, narrowed
+ * to this task's verdicts, comment rules, required params, option range and
+ * upload limits.
  *
  * It describes, it does not enforce: `completeHumanTask` keeps its own
  * validation. Where the UI asks for more than the engine checks (a required
@@ -30,41 +27,34 @@ const NON_BLANK = /\S/;
 export function buildCompletionPayloadSchema(task: HumanTask): z.ZodType {
   switch (resolveTaskKind(task)) {
     case 'verdict':
-      return anyOf(allowedVerdicts(task).map((verdict) => z.strictObject({
-        kind: z.literal('verdict'),
+      return anyOf(allowedVerdicts(task).map((verdict) => verdictVariant(task, verdict.key).extend({
         verdict: z.literal(verdict.key),
         comment: commentSchema(verdict.requiresComment),
-        ...selectedIndexShape(task, verdict.key),
       })));
     case 'verdict-with-params':
-      return anyOf(allowedVerdicts(task).map((verdict) => z.strictObject({
-        kind: z.literal('verdict-with-params'),
+      return anyOf(allowedVerdicts(task).map((verdict) => payloadVariant('verdict-with-params').extend({
         verdict: z.literal(verdict.key),
         comment: commentSchema(verdict.requiresComment),
         paramValues: paramValuesSchema(task.params ?? [], (param) =>
           param.required === true || param.requiredForVerdicts?.includes(verdict.key) === true),
       })));
     case 'params':
-      return z.strictObject({
-        kind: z.literal('params'),
+      return payloadVariant('params').extend({
         paramValues: paramValuesSchema(task.params ?? [], (param) => param.required === true),
       });
     case 'upload':
-      return z.strictObject({
-        kind: z.literal('upload'),
-        attachments: attachmentsSchema(task),
-      });
+      return payloadVariant('upload').extend({ attachments: attachmentsSchema(task) });
     case 'assignment':
-      return z.strictObject({
-        kind: z.literal('assignment'),
-        assignments: z.array(AssignmentItemSchema).min(1),
-      });
+      return payloadVariant('assignment');
     case 'rows':
-      return z.strictObject({
-        kind: z.literal('rows'),
-        rows: z.array(TableEditorRowSchema).min(1),
-      });
+      return payloadVariant('rows');
   }
+}
+
+function payloadVariant(kind: PayloadKind): z.ZodObject {
+  const variant = CompleteHumanTaskPayloadSchema.options.find((option) => option.shape.kind.value === kind);
+  if (variant === undefined) throw new Error(`CompleteHumanTaskPayloadSchema has no '${kind}' variant`);
+  return variant;
 }
 
 function anyOf(variants: z.ZodObject[]): z.ZodType {
@@ -76,31 +66,25 @@ function anyOf(variants: z.ZodObject[]): z.ZodType {
 /** The task's verdicts, minus `approve` on an L3 review whose agent produced
  *  nothing — the engine refuses to rubber-stamp an empty result. */
 function allowedVerdicts(task: HumanTask): Array<{ key: string; requiresComment: boolean }> {
-  const verdicts = task.verdicts ?? DEFAULT_VERDICTS;
+  const verdicts = task.verdicts
+    ?? DEFAULT_VERDICT_KEYS.map((key) => ({ key, requiresComment: false }));
   if (isEmptyAgentReview(task) === false) return verdicts;
   return verdicts.filter((verdict) => verdict.key !== 'approve');
-}
-
-function isEmptyAgentReview(task: HumanTask): boolean {
-  const data = task.completionData;
-  if (data?.reviewType !== 'agent_output_review') return false;
-  const agentOutput = data.agentOutput as Record<string, unknown> | undefined;
-  const result = agentOutput?.result;
-  return typeof result !== 'object' || result === null || Object.keys(result).length === 0;
 }
 
 function commentSchema(requiresComment: boolean): z.ZodType {
   return requiresComment ? z.string().regex(NON_BLANK) : z.string().optional();
 }
 
-/** Picking an option is how a selection task is approved; any other verdict
- *  may still name one. */
-function selectedIndexShape(task: HumanTask, verdictKey: string): { selectedIndex?: z.ZodType } {
+/** `selectedIndex` only where the task has options. Picking one is how a
+ *  selection task is approved; any other verdict may still name one. */
+function verdictVariant(task: HumanTask, verdictKey: string): z.ZodObject {
+  const variant = payloadVariant('verdict');
   const optionCount = task.options?.length ?? 0;
-  if (optionCount === 0) return {};
+  if (optionCount === 0) return variant.omit({ selectedIndex: true });
   const index = z.number().int().min(0).max(optionCount - 1);
   const pickRequired = task.selection !== undefined && verdictKey === 'approve';
-  return { selectedIndex: pickRequired ? index : index.optional() };
+  return variant.extend({ selectedIndex: pickRequired ? index : index.optional() });
 }
 
 function paramValuesSchema(
