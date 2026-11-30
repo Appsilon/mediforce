@@ -25,6 +25,8 @@ const PERSONAL_HANDLE_FALLBACK = 'user';
  * rather than the next sign-in.
  *
  * apiKey callers are rejected — there's no uid to attribute the response to.
+ * A token restricted to one workspace gets that workspace only, and skips both
+ * the bootstrap and auto-join writes.
  */
 export async function getMe(input: GetMeInput, scope: CallerScope): Promise<GetMeOutput> {
   const uid = resolveTargetUid(input, scope, '`me` view', 'GET /api/users/me');
@@ -45,16 +47,23 @@ export async function getMe(input: GetMeInput, scope: CallerScope): Promise<GetM
   const hasPassword = passwordHash !== null;
 
   let namespaces = await scope.workspaces.getNamespacesByUser(uid);
-  let personal = namespaces.find((n) => n.type === 'personal' && n.linkedUserId === uid);
 
-  if (personal === undefined) {
-    personal = await ensurePersonalNamespace({ uid, email, displayName }, scope);
-    namespaces = [personal, ...namespaces];
-  }
+  // A token restricted to one workspace sees that workspace alone (ADR-0032
+  // §2), and its read must not bootstrap or auto-join anything outside it.
+  const restrictedTo = scope.caller.kind === 'user' ? scope.caller.restrictedTo : undefined;
+  if (restrictedTo !== undefined) {
+    namespaces = namespaces.filter((n) => n.handle === restrictedTo);
+  } else {
+    let personal = namespaces.find((n) => n.type === 'personal' && n.linkedUserId === uid);
+    if (personal === undefined) {
+      personal = await ensurePersonalNamespace({ uid, email, displayName }, scope);
+      namespaces = [personal, ...namespaces];
+    }
 
-  const joined = await applyAutoJoin({ uid, email, displayName }, namespaces, scope);
-  if (joined.length > 0) {
-    namespaces = [...namespaces, ...joined];
+    const joined = await applyAutoJoin({ uid, email, displayName }, namespaces, scope);
+    if (joined.length > 0) {
+      namespaces = [...namespaces, ...joined];
+    }
   }
 
   const memberships = await scope.workspaces.getMembershipsForUser(uid);

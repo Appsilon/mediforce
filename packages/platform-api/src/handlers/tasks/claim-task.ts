@@ -1,7 +1,7 @@
 import type { ClaimTaskInput, ClaimTaskOutput } from '../../contract/tasks';
 import type { CallerScope } from '../../repositories/index';
 import { ForbiddenError, PreconditionFailedError } from '../../errors';
-import { loadOr404 } from '../_helpers';
+import { actorFromCaller, loadOr404 } from '../_helpers';
 import { assertCallerMayActOnTask } from './_role-gate';
 
 // PR1 deviation from ADR-0005 §2a: state-machine precondition stays in the
@@ -32,9 +32,7 @@ export async function claimTask(
   const claimed = await scope.tasks.claim(input.taskId, uid);
 
   await scope.system.audit.append({
-    actorId: uid,
-    actorType: 'user',
-    actorRole: 'operator',
+    ...actorFromCaller(scope),
     action: 'task.claimed',
     description: `User '${uid}' claimed task '${input.taskId}' for step '${task.stepId}'`,
     timestamp: new Date().toISOString(),

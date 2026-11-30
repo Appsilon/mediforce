@@ -67,6 +67,14 @@ export async function startRun(
     throw new HandlerError('validation', 'Invalid payload', validation.errors);
   }
 
+  // A personal access token is its user acting (ADR-0032), so the run is
+  // theirs whatever the client wrote — the CLI defaults `triggeredBy` to
+  // 'mediforce-cli', which would otherwise hide who started it.
+  const triggeredBy =
+    scope.caller.kind === 'user' && scope.caller.tokenId !== undefined
+      ? scope.caller.uid
+      : input.triggeredBy;
+
   let result;
   try {
     result = await scope.system.manualTrigger.fireWorkflow({
@@ -74,7 +82,7 @@ export async function startRun(
       definitionName: input.definitionName,
       definitionVersion: version,
       triggerName: input.triggerName,
-      triggeredBy: input.triggeredBy,
+      triggeredBy,
       payload: validation.payload,
       ...(input.dryRun ? { dryRun: true } : {}),
     });
@@ -89,7 +97,7 @@ export async function startRun(
   }
 
   await scope.system.runKicker.kick(result.instanceId, {
-    triggeredBy: input.triggeredBy,
+    triggeredBy,
   });
 
   const created = await scope.runs.getById(result.instanceId);

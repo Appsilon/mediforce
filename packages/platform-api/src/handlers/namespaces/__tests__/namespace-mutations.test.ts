@@ -20,7 +20,7 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, PreconditionFailedError, ValidationError } from '../../../errors';
 import { registryEntry } from '../../evaluation/__tests__/fixture';
 import { agentInput } from '../../skills/__tests__/fixtures';
-import { InMemoryNamespaceRepo, createTestScope, userCaller } from '../../../testing/index';
+import { InMemoryNamespaceRepo, createTestScope, restrictedTokenCaller, userCaller } from '../../../testing/index';
 
 /**
  * `InMemoryAuditRepository` strips the write-time `namespace` hint before
@@ -551,6 +551,14 @@ describe('leaveNamespace handler', () => {
     await expect(leaveNamespace({ handle: HANDLE }, scope)).rejects.toBeInstanceOf(NotFoundError);
   });
 
+  it('404s a token restricted to another workspace, though its user is a member here', async () => {
+    namespaceRepo.seedNamespace({ handle: 'other', type: 'organization', displayName: 'Other', createdAt: '2026-01-01T00:00:00.000Z' });
+    namespaceRepo.seedMember('other', { uid: 'uid-member', role: 'member', joinedAt: '2026-01-01T00:00:00.000Z' });
+    const scope = createTestScope({ namespaceRepo, auditRepo, caller: restrictedTokenCaller('uid-member', 'other', 'tok-1') });
+    await expect(leaveNamespace({ handle: HANDLE }, scope)).rejects.toBeInstanceOf(NotFoundError);
+    expect(namespaceRepo.members.get(HANDLE)?.map((m) => m.uid)).toContain('uid-member');
+  });
+
   it('emits namespace.member_left on success', async () => {
     const scope = createTestScope({ namespaceRepo, auditRepo, caller: memberCaller });
     await leaveNamespace({ handle: HANDLE }, scope);
@@ -736,6 +744,14 @@ describe('setMyModelSettings handler', () => {
   it('refuses an API key, which has no member settings of its own', async () => {
     const scope = createTestScope({ namespaceRepo, auditRepo, modelRegistryRepo: models });
     await expect(setMyModelSettings({ handle: HANDLE, outputBudget: 'low' }, scope)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('404s a token restricted to another workspace, though its user is a member here', async () => {
+    const scope = createTestScope({
+      namespaceRepo, auditRepo, modelRegistryRepo: models,
+      caller: restrictedTokenCaller('uid-member', 'other', 'tok-1'),
+    });
+    await expect(setMyModelSettings({ handle: HANDLE, outputBudget: 'low' }, scope)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('answers 404 to a non-member, so the workspace is not revealed', async () => {

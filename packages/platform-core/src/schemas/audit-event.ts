@@ -13,8 +13,11 @@ export const AuditEventSchema = z.object({
   id: z.string().optional(),
   // --- Attributable: WHO did it ---
   actorId: z.string().min(1),
-  actorType: z.enum(['user', 'agent', 'system']),
+  // `pat`: a user acting through a personal access token (ADR-0032). `actorId`
+  // is still that user's uid; `tokenId` names the token.
+  actorType: z.enum(['user', 'pat', 'agent', 'system']),
   actorRole: z.string(),
+  tokenId: z.string().min(1).optional(),
 
   // --- Legible: WHAT happened (human-readable) ---
   action: z.string().min(1),

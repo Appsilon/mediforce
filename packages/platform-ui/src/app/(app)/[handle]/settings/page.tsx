@@ -16,6 +16,7 @@ import { WorkspaceProfileSection } from '@/components/namespace/settings/workspa
 import { WorkspaceRolesSection } from '@/components/namespace/settings/workspace-roles-section';
 import { WorkspaceSecretsSection } from '@/components/namespace/settings/workspace-secrets-section';
 import { ModelSettingsSection } from '@/components/namespace/settings/model-settings-section';
+import { PersonalAccessTokensSection } from '@/components/namespace/settings/personal-access-tokens-section';
 
 export default function WorkspaceConfigPage() {
   const params = useParams();
@@ -107,6 +108,12 @@ export default function WorkspaceConfigPage() {
             : undefined}
           onError={setDangerError}
         />
+
+        {/* Per-user, like Preferences: a token acts as the person who minted
+            it, so every signed-in user manages their own here. */}
+        {user !== null && user.id !== '' && (
+          <PersonalAccessTokensSection handle={handle} userId={user.id} />
+        )}
 
         <WorkspaceMembersSection
           handle={handle}

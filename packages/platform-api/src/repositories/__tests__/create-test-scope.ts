@@ -24,6 +24,7 @@ import {
   InMemoryTriggerRepository,
   InMemoryAgentOAuthTokenRepository,
   InMemoryCredentialsRepository,
+  InMemoryPersonalAccessTokenRepository,
   InMemoryUserProfileRepository,
   InMemoryWorkflowAssistantInstructionsRepository,
   InMemoryTaskAttachmentRepository,
@@ -51,6 +52,7 @@ import type {
   UserProfileRepository,
   WorkflowAssistantInstructionsRepository,
   CredentialsRepository,
+  PersonalAccessTokenRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
 import { DEFAULT_DRIFT_SETTINGS } from '@mediforce/platform-core';
@@ -226,6 +228,7 @@ export interface TestScopeOverrides {
   readonly userProfileRepo?: UserProfileRepository;
   readonly assistantInstructionsRepo?: WorkflowAssistantInstructionsRepository;
   readonly credentialsRepo?: CredentialsRepository;
+  readonly personalAccessTokenRepo?: PersonalAccessTokenRepository;
   readonly userDirectory?: UserDirectoryService | null;
   readonly platformSettingsRepo?: PlatformSettingsRepository;
   readonly emailProviderInfo?: EmailProviderInfo | null;
@@ -277,6 +280,8 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     assistantInstructionsRepo:
       overrides.assistantInstructionsRepo ?? new InMemoryWorkflowAssistantInstructionsRepository(),
     credentialsRepo: overrides.credentialsRepo ?? new InMemoryCredentialsRepository(),
+    personalAccessTokenRepo:
+      overrides.personalAccessTokenRepo ?? new InMemoryPersonalAccessTokenRepository(),
     oauthProviderRepo: overrides.oauthProviderRepo ?? new InMemoryOAuthProviderRepository(),
     agentOAuthTokenRepo: overrides.agentOAuthTokenRepo ?? new InMemoryAgentOAuthTokenRepository(),
     modelRegistryRepo: overrides.modelRegistryRepo ?? stubModelRegistry,
@@ -333,6 +338,48 @@ export function userCaller(
     namespaces: new Set(namespaces),
     namespaceRoles,
     namespaceProcessRoles: processRoles ?? new Map(),
+    isSystemActor: false,
+  };
+}
+
+/**
+ * A user caller authenticated with a personal access token (ADR-0032): the
+ * same identity as `userCaller`, plus the token id that audit attribution and
+ * the token-management handlers read.
+ */
+export function tokenCaller(
+  uid: string,
+  namespaces: readonly string[],
+  tokenId: string,
+): CallerIdentity {
+  const namespaceRoles = new Map<string, 'owner' | 'admin' | 'member'>(
+    namespaces.map((handle) => [handle, 'member'] as const),
+  );
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set(namespaces),
+    namespaceRoles,
+    namespaceProcessRoles: new Map(),
+    tokenId,
+    isSystemActor: false,
+  };
+}
+
+/**
+ * A personal access token restricted to one workspace (ADR-0032 §2): its
+ * caller sees that membership alone, and carries the restriction for handlers
+ * that act on the user's own account.
+ */
+export function restrictedTokenCaller(uid: string, workspace: string, tokenId: string): CallerIdentity {
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set([workspace]),
+    namespaceRoles: new Map([[workspace, 'member']]),
+    namespaceProcessRoles: new Map(),
+    tokenId,
+    restrictedTo: workspace,
     isSystemActor: false,
   };
 }

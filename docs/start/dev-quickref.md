@@ -105,7 +105,7 @@ pnpm exec mediforce workflow list          # example read
 pnpm exec mediforce workflow list --json   # machine-readable
 ```
 
-Auth: `MEDIFORCE_API_KEY`. Base URL: `MEDIFORCE_BASE_URL` (default `http://localhost:9003`).
+Auth: `MEDIFORCE_API_KEY` — `PLATFORM_API_KEY` (system) or a personal access token `mf_pat_…` (acts as you; mint one in workspace settings). Base URL: `MEDIFORCE_BASE_URL` (default `http://localhost:9003`).
 **Never hit production.** Missing a command? Add it in the same PR (see the skill).
 
 ## Repo checks

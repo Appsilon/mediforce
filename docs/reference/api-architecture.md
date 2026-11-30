@@ -45,8 +45,12 @@ file does not change.
 
 `createRouteAdapter` runs these in order, short-circuiting on the first failure:
 
-1. **Auth.** `resolveCallerIdentity` (`lib/api-auth.ts`) reads `X-Api-Key` or
-   the NextAuth session cookie → `CallerIdentity`. Failure → `401`. This runs
+1. **Auth.** `resolveCallerIdentity` (`lib/api-auth.ts`) reads, in order, the
+   system `X-Api-Key`, a personal access token (`mf_pat_…` in
+   `Authorization: Bearer` or `X-Api-Key`,
+   [ADR-0032](../adr/0032-personal-access-tokens.md)), or the NextAuth session
+   cookie → `CallerIdentity`. A token resolves to the same `user` caller as its
+   user's session (plus `tokenId`), so handlers gate it identically. Failure → `401`. This runs
    *before* input parsing, so an unauthenticated request with a malformed body
    gets `401`, not `400`. `src/proxy.ts` separately gates `/api/*` for
    credential presence ([ADR-0002](../adr/0002-firebase-auth-to-nextauth.md));

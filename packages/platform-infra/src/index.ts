@@ -75,6 +75,7 @@ export { PostgresWorkflowSecretsRepository } from './postgres/repositories/workf
 export { PostgresUserProfileRepository } from './postgres/repositories/user-profile-repository';
 export { PostgresWorkflowAssistantInstructionsRepository } from './postgres/repositories/workflow-assistant-instructions-repository';
 export { PostgresCredentialsRepository } from './postgres/repositories/credentials-repository';
+export { PostgresPersonalAccessTokenRepository } from './postgres/repositories/personal-access-token-repository';
 export { PostgresPlatformSettingsRepository } from './postgres/repositories/platform-settings-repository';
 export { createPostgresClient, getSharedPostgresClient } from './postgres/client';
 export type { Database } from './postgres/client';

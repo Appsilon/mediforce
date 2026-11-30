@@ -9,6 +9,7 @@ import type {
   BlobStore,
   CoworkSessionRepository,
   CredentialsRepository,
+  PersonalAccessTokenRepository,
   EmailProviderInfo,
   HandoffRepository,
   HumanTaskRepository,
@@ -97,6 +98,7 @@ export interface CallerScopeServices {
   readonly userProfileRepo: UserProfileRepository;
   readonly assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
   readonly credentialsRepo: CredentialsRepository;
+  readonly personalAccessTokenRepo: PersonalAccessTokenRepository;
   readonly oauthProviderRepo: OAuthProviderRepository;
   readonly agentOAuthTokenRepo: AgentOAuthTokenRepository;
   readonly modelRegistryRepo: ModelRegistryRepository;
@@ -187,6 +189,7 @@ export function createCallerScope(
     workspaces: services.namespaceRepo,
     userProfiles: services.userProfileRepo,
     credentials: services.credentialsRepo,
+    personalAccessTokens: services.personalAccessTokenRepo,
 
     system: {
       engine: services.engine,

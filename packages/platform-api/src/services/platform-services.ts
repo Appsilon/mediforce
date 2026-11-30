@@ -3,6 +3,7 @@ import {
   PostgresUserProfileRepository,
   PostgresWorkflowAssistantInstructionsRepository,
   PostgresCredentialsRepository,
+  PostgresPersonalAccessTokenRepository,
   PostgresHandoffRepository,
   PostgresAgentDefinitionRepository,
   PostgresModelRegistryRepository,
@@ -68,6 +69,7 @@ import type {
   UserDirectoryService,
   UserProfileRepository,
   CredentialsRepository,
+  PersonalAccessTokenRepository,
   WorkflowAssistantInstructionsRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
@@ -160,6 +162,7 @@ export interface PlatformServices {
   userProfileRepo: UserProfileRepository;
   assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
   credentialsRepo: CredentialsRepository;
+  personalAccessTokenRepo: PersonalAccessTokenRepository;
   oauthProviderRepo: OAuthProviderRepository;
   agentOAuthTokenRepo: AgentOAuthTokenRepository;
   modelRegistryRepo: ModelRegistryRepository;
@@ -297,6 +300,8 @@ export function getPlatformServices(): PlatformServices {
   const assistantInstructionsRepo: WorkflowAssistantInstructionsRepository =
     new PostgresWorkflowAssistantInstructionsRepository(pg);
   const credentialsRepo: CredentialsRepository = new PostgresCredentialsRepository(pg);
+  const personalAccessTokenRepo: PersonalAccessTokenRepository =
+    new PostgresPersonalAccessTokenRepository(pg);
   const oauthProviderRepo: OAuthProviderRepository = new PostgresOAuthProviderRepository(pg);
   const agentOAuthTokenRepo: AgentOAuthTokenRepository =
     new PostgresAgentOAuthTokenRepository(pg);
@@ -475,6 +480,7 @@ export function getPlatformServices(): PlatformServices {
     userProfileRepo,
     assistantInstructionsRepo,
     credentialsRepo,
+    personalAccessTokenRepo,
     oauthProviderRepo,
     agentOAuthTokenRepo,
     modelRegistryRepo,

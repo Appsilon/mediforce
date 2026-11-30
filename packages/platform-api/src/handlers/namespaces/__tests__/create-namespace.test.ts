@@ -6,7 +6,7 @@ import {
 } from '@mediforce/platform-core/testing';
 import { DEFAULT_IMAGE_CATALOG_ENTRIES } from '@mediforce/platform-core';
 import type { UserDirectoryService } from '@mediforce/platform-core';
-import { InMemoryNamespaceRepo, createTestScope, stubUserDirectory, userCaller } from '../../../testing/index';
+import { InMemoryNamespaceRepo, createTestScope, restrictedTokenCaller, stubUserDirectory, userCaller } from '../../../testing/index';
 import { createNamespace } from '../create-namespace';
 import { ConflictError, ForbiddenError } from '../../../errors';
 
@@ -160,6 +160,15 @@ describe('createNamespace handler', () => {
     );
 
     expect(result.namespace.bio).toBe('A widget company.');
+  });
+
+  it('refuses a token restricted to one workspace, which may not reach beyond it', async () => {
+    const scope = createTestScope({ namespaceRepo, auditRepo, caller: restrictedTokenCaller('uid-marek', 'alpha', 'tok-1') });
+
+    await expect(
+      createNamespace({ handle: 'acme', displayName: 'Acme Co.' }, scope),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(namespaceRepo.namespaces.has('acme')).toBe(false);
   });
 
   it('throws ConflictError when the handle already exists', async () => {

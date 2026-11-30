@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAuditRepository, InMemoryScoreRepository } from '@mediforce/platform-core/testing';
 import { recordScore, type RecordScoreInput } from '../record-score';
 import { ForbiddenError } from '../../../errors';
-import { createTestScope, userCaller } from '../../../repositories/__tests__/create-test-scope';
+import { createTestScope, tokenCaller, userCaller } from '../../../repositories/__tests__/create-test-scope';
 
 const input: RecordScoreInput = {
   subject: { type: 'agent_run', id: '3d7e0c4a-5b1f-4e2a-8c9d-0a1b2c3d4e5f' },
@@ -39,6 +39,20 @@ describe('recordScore', () => {
       basis: 'Deterministic check: has result',
       outputSnapshot: { value: 1, label: null, comment: null },
     });
+  });
+
+  it('attributes a human score recorded through a personal access token to the token', async () => {
+    const auditRepo = new InMemoryAuditRepository();
+    const scope = createTestScope({
+      scoreRepo: new InMemoryScoreRepository(),
+      auditRepo,
+      caller: tokenCaller('u-1', ['team-alpha'], 'tok-1'),
+    });
+
+    const score = await recordScore({ ...input, source: 'human', createdBy: 'u-1', evaluatorId: null }, scope);
+
+    const [event] = await auditRepo.getByEntity('score', score.id);
+    expect(event).toMatchObject({ actorId: 'u-1', actorType: 'pat', actorRole: 'reviewer', tokenId: 'tok-1' });
   });
 
   it('refuses a user writing into a workspace they are not a member of', async () => {

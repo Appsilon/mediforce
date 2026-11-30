@@ -4,6 +4,7 @@ import type {
   GetWorkflowSecretsFullOutput,
 } from '../../contract/secrets';
 import { assertNamespaceAccess } from '../../auth';
+import { actorFromCaller } from '../_helpers';
 
 /**
  * Value-revealing read of workflow-scoped secrets. Used by the secrets-management
@@ -21,11 +22,8 @@ export async function getWorkflowSecretsFull(
 
   const secrets = await scope.workflowSecrets.getSecrets(input.namespace, input.workflow);
 
-  const isUser = scope.caller.kind === 'user';
   await scope.system.audit.append({
-    actorId: isUser ? scope.caller.uid : 'api',
-    actorType: isUser ? 'user' : 'system',
-    actorRole: 'operator',
+    ...actorFromCaller(scope, 'operator', 'api'),
     action: 'workflow_secret.values_revealed',
     description: `Workflow secret values revealed for workflow '${input.workflow}' in namespace '${input.namespace}' (${Object.keys(secrets).length} key(s))`,
     timestamp: new Date().toISOString(),

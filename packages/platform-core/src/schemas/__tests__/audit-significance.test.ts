@@ -29,6 +29,10 @@ describe('auditSignificance', () => {
     expect(auditSignificance(event({ action: 'task.completed', actorType: 'user' }))).toBe('decision');
   });
 
+  it('counts a user resolving a task through a personal access token as a decision', () => {
+    expect(auditSignificance(event({ action: 'task.completed', actorType: 'pat' }))).toBe('decision');
+  });
+
   it('does not count the engine closing a task as a decision', () => {
     expect(auditSignificance(event({ action: 'task.completed', actorType: 'system' }))).toBe('routine');
   });

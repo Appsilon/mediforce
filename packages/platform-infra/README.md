@@ -42,7 +42,10 @@ SHA-256 of a join token, so `find` and `claim` take a hash and no read can
 reconstruct the plaintext. `claim` is also the one place `uses` is incremented,
 and it takes the row `FOR UPDATE` before checking the cap — without that, two
 attendees redeeming the last seat of a capped link both read `uses = maxUses - 1`
-and both succeed.
+and both succeed. `PostgresPersonalAccessTokenRepository`
+([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)) follows the same
+rule, and a workspace-restricted token's row cascades with its workspace rather
+than nulling — a NULL `namespace` means "every workspace", so nulling would widen it.
 
 **This package does not know about workflows.** It depends on `platform-core`
 and nothing else internal — not `workflow-engine`, not `agent-runtime`. Business

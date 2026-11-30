@@ -237,7 +237,11 @@ export async function leaveNamespace(
   const namespace = await scope.workspaces.getNamespace(input.handle);
   if (namespace === null) throw new NotFoundError(`Namespace "${input.handle}" not found`);
 
-  const member = await scope.workspaces.getMember(input.handle, uid);
+  // `caller.namespaces` first: a token restricted to another workspace must not
+  // reach this one through the uid's own membership (ADR-0032 §2).
+  const member = scope.caller.namespaces.has(input.handle)
+    ? await scope.workspaces.getMember(input.handle, uid)
+    : null;
   if (member === null) {
     // Anti-enum 404: do not leak "namespace exists, you are not a member".
     throw new NotFoundError(`Namespace "${input.handle}" not found`);
@@ -383,7 +387,11 @@ export async function setMyModelSettings(
   const namespace = await scope.workspaces.getNamespace(input.handle);
   if (namespace === null) throw new NotFoundError(`Namespace "${input.handle}" not found`);
 
-  const member = await scope.workspaces.getMember(input.handle, uid);
+  // `caller.namespaces` first: a token restricted to another workspace must not
+  // reach this one through the uid's own membership (ADR-0032 §2).
+  const member = scope.caller.namespaces.has(input.handle)
+    ? await scope.workspaces.getMember(input.handle, uid)
+    : null;
   if (member === null) {
     // Anti-enum 404: do not leak "namespace exists, you are not a member".
     throw new NotFoundError(`Namespace "${input.handle}" not found`);

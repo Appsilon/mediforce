@@ -693,6 +693,8 @@ export type {
   WorkflowAssistantInstructions,
   WorkflowAssistantInstructionsRepository,
   CredentialsRepository,
+  CreatePersonalAccessTokenRecord,
+  PersonalAccessTokenRepository,
   WorkflowSecretsRepository,
   SendEmailParams,
   SendEmailResult,
@@ -821,6 +823,18 @@ export {
   type OAuthProviderRepository,
 } from './repositories/oauth-provider-repository';
 export type { AgentOAuthTokenRepository } from './repositories/agent-oauth-token-repository';
+export {
+  PERSONAL_ACCESS_TOKEN_PREFIX,
+  PERSONAL_ACCESS_TOKEN_LAST_USED_DEBOUNCE_MS,
+  PersonalAccessTokenSchema,
+  PersonalAccessTokenStatusSchema,
+  personalAccessTokenStatus,
+  shouldRecordPersonalAccessTokenUse,
+} from './schemas/personal-access-token';
+export type {
+  PersonalAccessToken,
+  PersonalAccessTokenStatus,
+} from './schemas/personal-access-token';
 
 // Parser (YAML process definition parsing)
 export { parseProcessDefinition, type ParseResult } from './parser/index';
