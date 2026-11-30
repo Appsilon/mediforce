@@ -136,6 +136,7 @@ async function buildUserCaller(
     ...('sessionToken' in credential
       ? { sessionToken: credential.sessionToken }
       : { tokenId: credential.tokenId }),
+    ...(credential.restrictTo !== null ? { restrictedTo: credential.restrictTo } : {}),
     isSystemActor: false,
   };
 }

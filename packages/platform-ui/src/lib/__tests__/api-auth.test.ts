@@ -226,6 +226,7 @@ describe('resolveCallerIdentity — personal access tokens (ADR-0032)', () => {
     expect([...caller.namespaces]).toEqual(['org-a']);
     expect([...caller.namespaceRoles.keys()]).toEqual(['org-a']);
     expect([...caller.namespaceProcessRoles.keys()]).toEqual(['org-a']);
+    expect(caller.restrictedTo).toBe('org-a');
   });
 
   it.each([

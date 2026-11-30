@@ -202,6 +202,18 @@ describe('middleware personal access tokens (ADR-0032)', () => {
     expect(res.status).toBe(401);
   });
 
+  it('returns 401 for a dead token even when a valid session cookie rides along', async () => {
+    mockFindByHash.mockResolvedValue(null);
+    mockResolveSessionUserId.mockResolvedValue('u-1');
+    const res = await proxy(
+      makeRequest('/api/tickets', {
+        headers: { Authorization: `Bearer ${PAT}`, cookie: 'authjs.session-token=session-token-abc' },
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(mockResolveSessionUserId).not.toHaveBeenCalled();
+  });
+
   it('allows the Authorization header in CORS preflight', async () => {
     const res = await proxy(
       makeRequest('/api/workflow-definitions', { method: 'OPTIONS', headers: { origin: 'http://localhost:3000' } }),

@@ -62,6 +62,13 @@ export type CallerIdentity =
        * handlers that a token may not call (a PAT cannot mint or revoke PATs).
        */
       readonly tokenId?: string;
+      /**
+       * The one workspace a restricted personal access token is limited to
+       * (ADR-0032 §2). `namespaces` and the role maps are already narrowed to
+       * it; handlers that act on the user's own account rather than on a
+       * workspace resource (`getMe`, `createNamespace`) read it to stay inside.
+       */
+      readonly restrictedTo?: string;
       readonly isSystemActor: false;
     };
 

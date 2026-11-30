@@ -38,7 +38,11 @@ Who may approve a step stays defined in the workflow, not in the credential.
 
 **2. The only narrowing is one optional workspace.** A token restricted to a
 workspace sees only that membership (and the roles held there); unrestricted,
-it reaches every workspace its user belongs to. There are no per-token read/act
+it reaches every workspace its user belongs to. The caller carries the
+restriction as `restrictedTo`, so handlers that act on the user's own account
+stay inside it too: `getMe` lists that workspace alone and bootstraps nothing,
+`createNamespace` refuses, and self-service member handlers (leave, model
+settings) 404 any other workspace. There are no per-token read/act
 scopes in v1. A `scopes` column is reserved and written by nothing.
 
 **3. `PLATFORM_API_KEY` keeps its meaning.** It stays the role-bypassing system

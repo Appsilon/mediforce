@@ -367,6 +367,24 @@ export function tokenCaller(
 }
 
 /**
+ * A personal access token restricted to one workspace (ADR-0032 §2): its
+ * caller sees that membership alone, and carries the restriction for handlers
+ * that act on the user's own account.
+ */
+export function restrictedTokenCaller(uid: string, workspace: string, tokenId: string): CallerIdentity {
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set([workspace]),
+    namespaceRoles: new Map([[workspace, 'member']]),
+    namespaceProcessRoles: new Map(),
+    tokenId,
+    restrictedTo: workspace,
+    isSystemActor: false,
+  };
+}
+
+/**
  * A `processRepo` carrying the Workflow Definition that `buildProcessInstance()`
  * runs are pinned to, in each of `namespaces`.
  *

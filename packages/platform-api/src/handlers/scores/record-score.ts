@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Score } from '@mediforce/platform-core';
 import type { CallerScope } from '../../repositories/index';
+import { personActorFrom } from '../../audit-helpers';
 
 export type RecordScoreInput = Omit<Score, 'id' | 'createdAt'> & {
   /** The rule the judgment was made under, for the audit event's `basis`. */
@@ -27,10 +28,14 @@ export async function recordScore(input: RecordScoreInput, scope: CallerScope): 
     createdAt: new Date().toISOString(),
   });
 
+  // A human score is its caller's decision: a token caller records as `pat`
+  // with the token id (ADR-0032 §7), like every other handler-written event.
+  const person = score.source === 'human' ? personActorFrom(scope.caller, 'reviewer') : null;
   await scope.system.audit.append({
     actorId: score.createdBy ?? `${score.source}:${score.evaluatorId ?? score.name}`,
-    actorType: ACTOR_TYPE_BY_SOURCE[score.source],
+    actorType: person?.actorType ?? ACTOR_TYPE_BY_SOURCE[score.source],
     actorRole: score.source === 'human' ? 'reviewer' : score.source,
+    ...(person?.tokenId !== undefined ? { tokenId: person.tokenId } : {}),
     action: 'score.created',
     description: `Score '${score.name}' = ${score.value} recorded on ${score.subject.type} '${score.subject.id}'`,
     timestamp: score.createdAt,

@@ -48,13 +48,14 @@ function hasValidApiKey(req: NextRequest): boolean {
 }
 
 /**
- * A live personal access token in `Authorization: Bearer` or `X-Api-Key`
- * (ADR-0032). Revoked and expired tokens fail here, as a deleted session does
- * below. What the token's user may touch is the route's call, not this one's.
+ * Whether the personal access token in `Authorization: Bearer` or `X-Api-Key`
+ * (ADR-0032) is live, or `null` when none was presented. Revoked and expired
+ * tokens fail here, as a deleted session does below. What the token's user may
+ * touch is the route's call, not this one's.
  */
-async function hasValidPersonalAccessToken(req: NextRequest): Promise<boolean> {
+async function personalAccessTokenIsLive(req: NextRequest): Promise<boolean | null> {
   const presented = presentedPersonalAccessToken(req.headers);
-  if (presented === null) return false;
+  if (presented === null) return null;
   const { db } = getSharedPostgresClient();
   const token = await findLivePersonalAccessToken(
     new PostgresPersonalAccessTokenRepository(db),
@@ -80,10 +81,16 @@ async function hasValidSession(req: NextRequest): Promise<boolean> {
   return uid !== null;
 }
 
-/** The system API key, a personal access token, or a session — any one gets a request past the gate. */
+/**
+ * The system API key, a personal access token, or a session — any one gets a
+ * request past the gate. A presented token that is not live is final: it never
+ * falls through to a session cookie riding the same request (ADR-0032 §5),
+ * because inline routes that read only the cookie would then serve it.
+ */
 async function hasValidCredential(req: NextRequest): Promise<boolean> {
   if (hasValidApiKey(req)) return true;
-  if (await hasValidPersonalAccessToken(req)) return true;
+  const tokenIsLive = await personalAccessTokenIsLive(req);
+  if (tokenIsLive !== null) return tokenIsLive;
   return hasValidSession(req);
 }
 

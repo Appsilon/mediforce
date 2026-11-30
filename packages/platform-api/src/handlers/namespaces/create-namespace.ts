@@ -26,6 +26,11 @@ export async function createNamespace(
       'POST /api/namespaces requires an authenticated user (owner has no uid otherwise)',
     );
   }
+  if (scope.caller.restrictedTo !== undefined) {
+    throw new ForbiddenError(
+      `POST /api/namespaces: this token is restricted to workspace '${scope.caller.restrictedTo}' and cannot create another`,
+    );
+  }
   const uid = scope.caller.uid;
 
   const existing = await scope.workspaces.getNamespace(input.handle);
