@@ -128,6 +128,24 @@ describe('buildCompletionPayloadSchema', () => {
       expectRejected(task, { kind: 'params', paramValues: { site: '' } }, 'ui-only');
       expectRejected(task, { kind: 'params', paramValues: { site: 'S-01', count: '3' } }, 'ui-only');
     });
+
+    it('types select, datetime and object params as the strings the form sends', () => {
+      const typed = baseTask({
+        params: [
+          { name: 'arm', type: 'select', required: true, options: ['A', 'B'] },
+          { name: 'visitAt', type: 'datetime', required: false },
+          { name: 'extra', type: 'object', required: false },
+        ],
+      });
+      expectAccepted(typed, {
+        kind: 'params',
+        paramValues: { arm: 'B', visitAt: '2026-06-18T09:15:00.000Z', extra: '{"a":1}' },
+      });
+      expectRejected(typed, { kind: 'params', paramValues: { arm: 'C' } }, 'ui-only');
+      expectRejected(typed, { kind: 'params', paramValues: { arm: 1 } }, 'ui-only');
+      expectRejected(typed, { kind: 'params', paramValues: { arm: 'A', visitAt: 1750237200000 } }, 'ui-only');
+      expectRejected(typed, { kind: 'params', paramValues: { arm: 'A', extra: { a: 1 } } }, 'ui-only');
+    });
   });
 
   describe('verdict-with-params', () => {

@@ -93,29 +93,39 @@ function paramValuesSchema(
 ): z.ZodType {
   const shape: Record<string, z.ZodType> = {};
   for (const param of params) {
-    const value = paramValueSchema(param.type, isRequired(param));
+    const value = paramValueSchema(param, isRequired(param));
     shape[param.name] = isRequired(param) ? value : value.optional();
   }
   return z.looseObject(shape);
 }
 
-/** Value types as the param form submits them. A widget hint this does not
- *  know stays unconstrained rather than guessed. */
-function paramValueSchema(type: string, required: boolean): z.ZodType {
-  switch (type) {
+/** Value types as the param form submits them: a picked option, an ISO
+ *  datetime and the JSON text of an `object` param all arrive as strings. A
+ *  widget hint this does not know stays unconstrained rather than guessed. */
+function paramValueSchema(param: StepParam, required: boolean): z.ZodType {
+  const options = param.options ?? [];
+  switch (param.type) {
     case 'number':
       return z.number();
     case 'boolean':
       return z.boolean();
     case 'multiselect':
-      return z.array(z.string());
+      return z.array(options.length > 0 ? z.enum(options) : z.string());
+    case 'select':
+      return options.length > 0 ? z.enum(options) : textSchema(required);
     case 'string':
     case 'textarea':
     case 'date':
-      return required ? z.string().regex(NON_BLANK) : z.string();
+    case 'datetime':
+    case 'object':
+      return textSchema(required);
     default:
       return z.unknown();
   }
+}
+
+function textSchema(required: boolean): z.ZodType {
+  return required ? z.string().regex(NON_BLANK) : z.string();
 }
 
 function attachmentsSchema(task: HumanTask): z.ZodType {
