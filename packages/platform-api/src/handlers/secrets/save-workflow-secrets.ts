@@ -3,6 +3,7 @@ import type {
   SaveWorkflowSecretsInput,
   SaveWorkflowSecretsOutput,
 } from '../../contract/secrets';
+import { actorFromCaller } from '../_helpers';
 
 /**
  * Atomic bulk replace of workflow-scoped secrets. Used by the secrets-management
@@ -21,11 +22,8 @@ export async function saveWorkflowSecrets(
   await scope.workflowSecrets.setSecrets(input.namespace, input.workflow, input.secrets);
 
   const savedKeys = Object.keys(input.secrets);
-  const isUser = scope.caller.kind === 'user';
   await scope.system.audit.append({
-    actorId: isUser ? scope.caller.uid : 'api',
-    actorType: isUser ? 'user' : 'system',
-    actorRole: 'operator',
+    ...actorFromCaller(scope, 'operator', 'api'),
     action: 'workflow_secret.bulk_saved',
     description: `Workflow secrets atomically replaced for workflow '${input.workflow}' in namespace '${input.namespace}' (${savedKeys.length} key(s))`,
     timestamp: new Date().toISOString(),
