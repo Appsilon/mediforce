@@ -149,6 +149,10 @@ export { revokeJoinLink } from './join-links/revoke-join-link';
 export { previewJoinLink } from './join-links/preview-join-link';
 export { redeemJoinLink } from './join-links/redeem-join-link';
 
+export { createPersonalAccessToken } from './tokens/create-personal-access-token';
+export { listPersonalAccessTokens } from './tokens/list-personal-access-tokens';
+export { revokePersonalAccessToken } from './tokens/revoke-personal-access-token';
+
 export { listToolCatalogEntries } from './tool-catalog/list-entries';
 export { getToolCatalogEntry } from './tool-catalog/get-entry';
 export { createToolCatalogEntry } from './tool-catalog/create-entry';

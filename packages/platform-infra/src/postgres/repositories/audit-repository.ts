@@ -74,6 +74,7 @@ export class PostgresAuditRepository implements AuditRepository {
           basis: event.basis,
           inputSnapshot: event.inputSnapshot,
           outputSnapshot: event.outputSnapshot,
+          ...(event.tokenId === undefined ? {} : { tokenId: event.tokenId }),
         },
       })
       .returning();
@@ -197,6 +198,7 @@ function toAuditEvent(row: typeof auditEvents.$inferSelect): AuditEvent {
     actorId: row.actorId,
     actorType: row.actorType,
     actorRole: row.actorRole,
+    tokenId: payload.tokenId,
     action: row.action,
     description: payload.description,
     timestamp: row.timestamp.toISOString(),

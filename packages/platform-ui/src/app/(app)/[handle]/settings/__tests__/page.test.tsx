@@ -22,6 +22,7 @@ vi.mock('@/lib/mediforce', () => ({
     // `useWorkspaceRoles` unions the roles the workspace's workflows declare
     // into the members table's pick-list; this page asserts nothing about it.
     workflows: { list: async () => ({ definitions: [] }) },
+    tokens: { list: async () => ({ tokens: [] }) },
   },
 }));
 
@@ -68,6 +69,10 @@ vi.mock('@/hooks/use-namespace-mutations', () => {
     useSetMyModelSettings: stub,
   };
 });
+
+vi.mock('@/hooks/use-all-user-namespaces', () => ({
+  useAllUserNamespaces: () => ({ namespaces: [], loading: false, isError: false, error: null }),
+}));
 
 vi.mock('@/components/namespace/namespace-secrets-editor', () => ({
   NamespaceSecretsEditor: () => null,

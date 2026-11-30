@@ -11,6 +11,7 @@ import { startRun } from '../start-run';
 import { ForbiddenError, HandlerError, NotFoundError } from '../../../errors';
 import {
   createTestScope,
+  tokenCaller,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
 import { stubUserDirectory } from '../../../testing/stub-user-directory';
@@ -85,6 +86,31 @@ describe('startRun handler', () => {
     expect(kicker.kicks).toEqual([
       { instanceId: 'inst-new', triggeredBy: 'u-1' },
     ]);
+  });
+
+  it('records the token’s user as triggeredBy when a personal access token starts the run', async () => {
+    await processRepo.saveWorkflowDefinition(
+      buildWorkflowDefinition({ name: 'intake', namespace: 'team-alpha', version: 1 }),
+    );
+    await instanceRepo.create(buildProcessInstance({ id: 'inst-new', namespace: 'team-alpha' }));
+    const fireWorkflow = vi.fn().mockResolvedValue({ instanceId: 'inst-new', status: 'created' as const });
+    const kicker = noopRunKicker();
+    const scope = createTestScope({
+      processRepo,
+      instanceRepo,
+      auditRepo,
+      runKicker: kicker,
+      caller: tokenCaller('u-1', ['team-alpha'], 'tok-1'),
+    });
+    Object.assign(scope.system, { manualTrigger: { fireWorkflow } });
+
+    await startRun(
+      { namespace: 'team-alpha', definitionName: 'intake', triggerName: 'manual', triggeredBy: 'mediforce-cli' },
+      scope,
+    );
+
+    expect(fireWorkflow).toHaveBeenCalledWith(expect.objectContaining({ triggeredBy: 'u-1' }));
+    expect(kicker.kicks).toEqual([{ instanceId: 'inst-new', triggeredBy: 'u-1' }]);
   });
 
   it('fires with a declared default for an optional field the caller omitted', async () => {

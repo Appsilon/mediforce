@@ -6,6 +6,7 @@ import type {
   CreateNamespaceOutput,
 } from '../../contract/namespaces';
 import { seedDefaultImageCatalogEntries } from '../image-catalog/_seed';
+import { actorFromCaller } from '../_helpers';
 
 /**
  * Create an organization workspace. Atomic write of namespace doc + owner
@@ -81,9 +82,7 @@ export async function createNamespace(
   const seededImageCatalogEntries = await seedDefaultImageCatalogEntries(input.handle, scope);
 
   await scope.system.audit.append({
-    actorId: uid,
-    actorType: 'user',
-    actorRole: 'operator',
+    ...actorFromCaller(scope),
     action: 'namespace.created',
     description: `User '${uid}' created namespace '${input.handle}'`,
     timestamp: now,

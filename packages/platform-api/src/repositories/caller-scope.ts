@@ -9,6 +9,7 @@ import type {
   ImageCatalogRepository,
   ModelRegistryRepository,
   NamespaceRepository,
+  PersonalAccessTokenRepository,
   PlatformSettingsRepository,
   TriggerRepository,
   UserDirectoryService,
@@ -102,6 +103,11 @@ export interface CallerScope {
   readonly workspaces: NamespaceRepository;
   readonly userProfiles: UserProfileRepository;
   readonly credentials: CredentialsRepository;
+  /**
+   * Personal access tokens (ADR-0032). Per-user, like `credentials`: the
+   * token handlers decide whose tokens a caller may reach, not a workspace gate.
+   */
+  readonly personalAccessTokens: PersonalAccessTokenRepository;
 
   // System services (engine, manual trigger, etc.) — handlers use these
   // when delegating to engine machinery (resume, advance, create-run).

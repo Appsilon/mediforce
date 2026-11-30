@@ -1,11 +1,22 @@
 import { NextResponse } from 'next/server';
 import {
+  PostgresPersonalAccessTokenRepository,
   getSharedPostgresClient,
+  type Database,
   getWorkspaceProcessRoles,
   resolveSessionUserId,
 } from '@mediforce/platform-infra';
-import type { NamespaceRepository } from '@mediforce/platform-core';
+import {
+  shouldRecordPersonalAccessTokenUse,
+  type NamespaceRepository,
+  type PersonalAccessToken,
+  type PersonalAccessTokenRepository,
+} from '@mediforce/platform-core';
 import type { CallerIdentity } from '@mediforce/platform-api/auth';
+import {
+  findLivePersonalAccessToken,
+  presentedPersonalAccessToken,
+} from '@mediforce/platform-api/personal-access-token';
 import { getSessionCookieFromHeader } from './session-cookie';
 
 // Re-export the canonical type from platform-api so route handlers can import
@@ -16,11 +27,18 @@ export type { CallerIdentity };
 export { callerCanAccess, assertNamespaceAccess, filterByCaller } from '@mediforce/platform-api/auth';
 
 /**
- * Resolve caller identity from a request.
- * API-key callers get unrestricted access. Browser callers are resolved from
- * the NextAuth httpOnly session cookie (ADR-0002 §6) — no `Authorization`
- * header — into their namespace membership. Returns NextResponse 401 on auth
- * failure.
+ * Resolve caller identity from a request, trying in order:
+ *
+ *   1. `X-Api-Key` equal to `PLATFORM_API_KEY` / `PLATFORM_ADMIN_API_KEY` —
+ *      the role-bypassing system actor.
+ *   2. A personal access token (`mf_pat_…`) in `Authorization: Bearer` or
+ *      `X-Api-Key` (ADR-0032) — the user who minted it, built exactly like a
+ *      session caller and narrowed to the token's workspace when it has one.
+ *      A presented token that does not resolve is a 401; it never falls
+ *      through to a cookie riding the same request.
+ *   3. The NextAuth httpOnly session cookie (ADR-0002 §6).
+ *
+ * Returns NextResponse 401 on auth failure.
  *
  * For routes built on `createRouteAdapter`, the adapter calls this internally —
  * you don't need to invoke it directly. Inline (non-adapted) routes still
@@ -33,9 +51,8 @@ export async function resolveCallerIdentity(
   // Both PLATFORM_API_KEY and PLATFORM_ADMIN_API_KEY mint the same apiKey
   // identity (`isSystemActor: true`). The two env vars exist for operator
   // ergonomics — historic deployments used distinct keys per tier — but at
-  // the auth boundary they're interchangeable. Per-user PATs (#376) replace
-  // this whole branch once issued; until then both keys are operator-issued
-  // and trusted.
+  // the auth boundary they're interchangeable. Integrations that should be
+  // held to a step's `allowedRoles` use a personal access token instead.
   const apiKey = request.headers.get('X-Api-Key');
   const expectedKey = process.env.PLATFORM_API_KEY;
   const adminKey = process.env.PLATFORM_ADMIN_API_KEY;
@@ -47,18 +64,57 @@ export async function resolveCallerIdentity(
     return { kind: 'apiKey', isSystemActor: true };
   }
 
+  const { db } = getSharedPostgresClient();
+
+  const presentedToken = presentedPersonalAccessToken(request.headers);
+  if (presentedToken !== null) {
+    const tokens = new PostgresPersonalAccessTokenRepository(db);
+    const now = new Date();
+    const token = await findLivePersonalAccessToken(tokens, presentedToken, now);
+    if (token === null) {
+      return NextResponse.json({ error: 'Unauthorized — invalid, revoked or expired token' }, { status: 401 });
+    }
+    await recordTokenUse(tokens, token, now);
+    return buildUserCaller(db, namespaceRepo, token.uid, {
+      restrictTo: token.namespace,
+      tokenId: token.id,
+    });
+  }
+
   const sessionToken = getSessionCookieFromHeader(request.headers.get('cookie'));
   if (sessionToken === null) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { db } = getSharedPostgresClient();
   const uid = await resolveSessionUserId(db, sessionToken);
   if (uid === null) {
     return NextResponse.json({ error: 'Unauthorized — invalid session' }, { status: 401 });
   }
 
-  const memberships = await namespaceRepo.getMembershipsForUser(uid);
+  // Carried so a handler that revokes the user's sessions (password change)
+  // can spare the one making the request.
+  return buildUserCaller(db, namespaceRepo, uid, { restrictTo: null, sessionToken });
+}
+
+/**
+ * The user caller for `uid`, shared by the session and token branches so a
+ * token cannot see — or be refused — anything its user's session would not.
+ * `restrictTo` narrows membership to one workspace (a restricted token); the
+ * role map follows, since a role outside the token's workspace authorises
+ * nothing through it.
+ */
+async function buildUserCaller(
+  db: Database,
+  namespaceRepo: NamespaceRepository,
+  uid: string,
+  credential:
+    | { readonly restrictTo: null; readonly sessionToken: string }
+    | { readonly restrictTo: string | null; readonly tokenId: string },
+): Promise<CallerIdentity> {
+  const allMemberships = await namespaceRepo.getMembershipsForUser(uid);
+  const memberships = credential.restrictTo === null
+    ? allMemberships
+    : allMemberships.filter((membership) => membership.handle === credential.restrictTo);
   // Membership and process roles are independent reads, so resolve them
   // together: ADR-0019 wants the caller's roles on hand without the role gate
   // paying a second round-trip per request.
@@ -77,11 +133,28 @@ export async function resolveCallerIdentity(
         .map((m) => [m.handle, processRoles.get(m.handle) ?? new Set<string>()] as const)
         .filter(([, roles]) => roles.size > 0),
     ),
-    // Carried so a handler that revokes the user's sessions (password change)
-    // can spare the one making the request.
-    sessionToken,
+    ...('sessionToken' in credential
+      ? { sessionToken: credential.sessionToken }
+      : { tokenId: credential.tokenId }),
     isSystemActor: false,
   };
+}
+
+/**
+ * Stamp `lastUsedAt` at most once an hour. Bookkeeping: a failed write is
+ * logged and the request goes ahead, because the token itself was valid.
+ */
+async function recordTokenUse(
+  tokens: Pick<PersonalAccessTokenRepository, 'recordUse'>,
+  token: PersonalAccessToken,
+  now: Date,
+): Promise<void> {
+  if (shouldRecordPersonalAccessTokenUse(token, now) === false) return;
+  try {
+    await tokens.recordUse(token.id, now);
+  } catch (err) {
+    console.warn('[api-auth] could not record personal access token use:', err);
+  }
 }
 
 /**

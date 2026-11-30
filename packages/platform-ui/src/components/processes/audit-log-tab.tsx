@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import { format } from 'date-fns';
-import { Check, CheckCircle2, ChevronRight, Printer, RotateCcw, Settings, User, UserCheck, XCircle, Bot } from 'lucide-react';
+import { Check, CheckCircle2, ChevronRight, KeyRound, Printer, RotateCcw, Settings, User, UserCheck, XCircle, Bot } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { auditSignificance } from '@mediforce/platform-core';
 import type { AuditEvent } from '@mediforce/platform-core';
@@ -18,6 +18,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACTOR: Record<string, { Icon: LucideIcon; chip: string; text: string }> = {
   user: {
     Icon: User,
+    chip: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/20 dark:text-orange-300 dark:border-orange-800',
+    text: 'text-orange-700 dark:text-orange-300',
+  },
+  // A person acting through a personal access token: still a human, so the
+  // human colour, with the key marking that a machine carried the request.
+  pat: {
+    Icon: KeyRound,
     chip: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/20 dark:text-orange-300 dark:border-orange-800',
     text: 'text-orange-700 dark:text-orange-300',
   },
@@ -304,13 +311,14 @@ function DetailGroup({ events, open }: { events: AuditEvent[]; open: boolean }) 
   );
 }
 
-type ActorFilter = 'all' | 'user' | 'agent' | 'system';
+type ActorFilter = 'all' | 'user' | 'pat' | 'agent' | 'system';
 
 /** Written out rather than capitalised in CSS: `capitalize` changes the glyphs
  *  a sighted reader sees and nothing a screen reader hears. */
 const ACTOR_FILTERS: ReadonlyArray<{ value: ActorFilter; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'user', label: 'Human' },
+  { value: 'pat', label: 'Access token' },
   { value: 'agent', label: 'Agent' },
   { value: 'system', label: 'System' },
 ];

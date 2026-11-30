@@ -3,6 +3,7 @@
 export {
   createTestScope,
   userCaller,
+  tokenCaller,
   processRepoForFixtureRuns,
 } from '../repositories/__tests__/create-test-scope';
 export type { TestScopeOverrides } from '../repositories/__tests__/create-test-scope';
