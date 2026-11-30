@@ -285,7 +285,11 @@ server.registerTool(
       'Common payload shapes: ' +
       '{"kind":"params","paramValues":{...}} for form steps, ' +
       '{"kind":"verdict","verdict":"approve"} for review steps, ' +
-      '{"kind":"verdict-with-params","verdict":"approve","paramValues":{...}} for review+form steps.',
+      '{"kind":"verdict-with-params","verdict":"approve","paramValues":{...}} for review+form steps. ' +
+      'Upload steps take {"kind":"upload","attachments":[{name,size,type,storagePath,downloadUrl}]}: ' +
+      'this tool does not transfer files, so upload each one first (client `tasks.attachments.upload`, ' +
+      'or `mediforce task complete <taskId> --file <path>`, which uploads and completes in one go); ' +
+      'storagePath is the attachment id, downloadUrl its /api/attachments/<id>/blob URL.',
     inputSchema: {
       taskId: z.string().min(1).describe('Task ID to complete (UUID from list_run_tasks)'),
       payload: z.record(z.string(), z.unknown()).describe(

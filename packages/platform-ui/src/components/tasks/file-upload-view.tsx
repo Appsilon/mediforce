@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { FileUploadUiConfigSchema } from '@mediforce/platform-core';
+import { FileUploadUiConfigSchema, uploadCompletionAttachment } from '@mediforce/platform-core';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { CheckCircle, FileText, Download, Loader2 } from 'lucide-react';
@@ -49,15 +49,9 @@ export function FileUploadView({ task }: TaskBodyProps) {
           contentType: file.type || 'application/octet-stream',
           content,
         });
-        attachments.push({
-          name: attachment.name,
-          size: attachment.sizeBytes,
-          type: attachment.contentType,
-          // `storagePath` now carries the attachment id (not a blob path);
-          // `downloadUrl` is the authenticated blob endpoint.
-          storagePath: attachment.id,
-          downloadUrl: mediforce.attachments.blobUrl(attachment.id),
-        });
+        attachments.push(
+          uploadCompletionAttachment(attachment, mediforce.attachments.blobUrl(attachment.id)),
+        );
         setUploadCount({ completed: index + 1, total: files.length });
       }
 

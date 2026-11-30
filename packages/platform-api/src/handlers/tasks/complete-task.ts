@@ -11,13 +11,12 @@ import type {
 import type { CompleteTaskInput, CompleteTaskOutput } from '../../contract/tasks';
 import type { CallerScope } from '../../repositories/index';
 import {
-  ForbiddenError,
   HandlerError,
   NotFoundError,
   PreconditionFailedError,
 } from '../../errors';
 import { actorFromCaller, loadOr404 } from '../_helpers';
-import { assertCallerMayActOnTask } from './_role-gate';
+import { assertCallerMayActOnTask, assertNotClaimedByAnother } from './_role-gate';
 import { recordHumanVerdictScore } from '../scores/record-human-verdict';
 import { settleRunWaits } from '../processes/settle-run-waits';
 
@@ -49,13 +48,7 @@ async function loadTaskContext(
   taskId: string,
 ): Promise<TaskContext> {
   const task = await loadOr404(scope.tasks.getById(taskId), 'Task not found');
-  if (
-    scope.caller.kind === 'user' &&
-    task.assignedUserId !== null &&
-    task.assignedUserId !== scope.caller.uid
-  ) {
-    throw new ForbiddenError('Task is claimed by another user');
-  }
+  assertNotClaimedByAnother(scope, task);
   await assertCallerMayActOnTask(scope, task);
   const actor = actorFromCaller(scope);
   // Fall back to the task's prior assignee for apiKey callers so the audit

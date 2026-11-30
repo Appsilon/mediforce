@@ -55,6 +55,7 @@ export async function seedPostgresNamespace(
     //   journeys   – other, acme-labs, invited-personal, bio-clear-labs,
     //                bio-clear-owner, journey-user, bootstrap-journey,
     //                branding-personal, img-seed, role-gate-org, role-gate-org-2,
+    //                files-gate-org,
     //                member-roles-labs, personal-manager (the workspace
     //                default-workflow-access.journey has GET /api/users/me
     //                bootstrap for it, so each run asserts the write rather
@@ -95,6 +96,7 @@ export async function seedPostgresNamespace(
       'img-seed',
       'role-gate-org',
       'role-gate-org-2',
+      'files-gate-org',
       'member-roles-labs',
       'personal-manager',
       'model-settings-org',
@@ -151,6 +153,18 @@ export async function seedPostgresNamespace(
           role = EXCLUDED.role,
           joined_at = EXCLUDED.joined_at
       `;
+      // An owner holds the workspace-wide `workflow-manager` grant in every
+      // real workspace (ADR-0020, migration 0046) — the same reasoning as
+      // `seedPostgresOrganizationNamespace`. Without it the owner is refused
+      // every gated step here, e.g. finalizing the `analyst` cowork session.
+      if (member.role === 'owner') {
+        await sql`
+          INSERT INTO user_roles (uid, role, namespace, workflow_name)
+          SELECT ${member.uid as string}, ${WORKFLOW_MANAGER_ROLE}, ${TEST_ORG_HANDLE}, NULL
+          WHERE EXISTS (SELECT 1 FROM auth_users WHERE id = ${member.uid as string})
+          ON CONFLICT DO NOTHING
+        `;
+      }
     }
 
     // ── 3. workflow_definitions + workflow_meta ─────────────────────────────

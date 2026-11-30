@@ -357,6 +357,7 @@ export {
   ATTACHMENT_MAX_BYTES,
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
+  uploadCompletionAttachment,
   type TaskAttachment,
   type NewTaskAttachment,
 } from './task-attachment';

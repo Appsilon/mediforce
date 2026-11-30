@@ -6,7 +6,8 @@ supported way to drive Mediforce from a script, an agent, or your shell.
 ```bash
 pnpm exec mediforce workflow list
 pnpm exec mediforce run start <workflow>
-pnpm exec mediforce task complete <taskId>
+pnpm exec mediforce task complete <taskId> --payload '{"kind":"verdict","verdict":"approve"}'
+pnpm exec mediforce task complete <taskId> --file protocol.pdf --file sap.pdf   # upload step
 ```
 
 ## Why it exists

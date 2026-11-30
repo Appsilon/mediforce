@@ -22,12 +22,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   InMemoryHumanTaskRepository,
   InMemoryProcessInstanceRepository,
+  InMemoryProcessRepository,
   InMemoryTaskAttachmentRepository,
   buildHumanTask,
   buildProcessInstance,
 } from '@mediforce/platform-core/testing';
 import type { CallerIdentity } from '@mediforce/platform-api/auth';
-import { createTestScope, userCaller } from '@mediforce/platform-api/testing';
+import {
+  createTestScope,
+  processRepoForFixtureRuns,
+  userCaller,
+} from '@mediforce/platform-api/testing';
 import { FilesystemBlobStore } from '@mediforce/platform-infra';
 import { makeGET as makeListGET, makePOST } from '@/app/api/tasks/[taskId]/attachments/route';
 import { makeGET as makeBlobGET } from '@/app/api/attachments/[id]/blob/route';
@@ -45,6 +50,9 @@ describe('attachments routes ↔ FilesystemBlobStore (route-level integration)',
   let instanceRepo: InMemoryProcessInstanceRepository;
   let humanTaskRepo: InMemoryHumanTaskRepository;
   let attachmentRepo: InMemoryTaskAttachmentRepository;
+  // Pins the run's Workflow Definition: changing a task's files is gated on
+  // its step (ADR-0019), which refuses a run whose definition is unreadable.
+  let processRepo: InMemoryProcessRepository;
   let blobStore: FilesystemBlobStore;
   let savedMaxBytes: string | undefined;
 
@@ -53,6 +61,7 @@ describe('attachments routes ↔ FilesystemBlobStore (route-level integration)',
       caller,
       instanceRepo,
       humanTaskRepo,
+      processRepo,
       taskAttachmentRepo: attachmentRepo,
       blobStore,
     });
@@ -108,6 +117,7 @@ describe('attachments routes ↔ FilesystemBlobStore (route-level integration)',
     instanceRepo = new InMemoryProcessInstanceRepository();
     humanTaskRepo = new InMemoryHumanTaskRepository(instanceRepo);
     attachmentRepo = new InMemoryTaskAttachmentRepository();
+    processRepo = await processRepoForFixtureRuns([WORKSPACE]);
     blobStore = new FilesystemBlobStore(tmpRoot);
     savedMaxBytes = process.env.MEDIFORCE_ATTACHMENT_MAX_BYTES;
     delete process.env.MEDIFORCE_ATTACHMENT_MAX_BYTES;

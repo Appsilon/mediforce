@@ -611,6 +611,7 @@ export {
   ATTACHMENT_MAX_BYTES,
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
+  uploadCompletionAttachment,
 } from './schemas/index';
 export {
   AddStepToolSchema,
@@ -942,6 +943,7 @@ export { createLineStreamReader } from './utils/line-stream';
 export type { LineStreamReader } from './utils/line-stream';
 export { calculateEstimatedCost } from './utils/cost';
 export { formatBytes } from './utils/format';
+export { contentTypeForFilePath, extensionOf, mimeTypeForFilePath } from './utils/file-name';
 export { unfence } from './utils/code-fence';
 export { isRecord } from './utils/is-record';
 export { invalidTimeoutMessage, parseIsoDurationMs } from './utils/iso-duration';
