@@ -54,5 +54,6 @@ export function contentTypeForFilePath(filePath: string): string {
  * what an upload declares and what a step's `acceptedTypes` is matched against.
  */
 export function mimeTypeForFilePath(filePath: string): string {
-  return contentTypeForFilePath(filePath).split(';')[0]!.trim();
+  const [mimeType] = contentTypeForFilePath(filePath).split(';');
+  return (mimeType ?? '').trim();
 }

@@ -49,6 +49,11 @@ export const NewTaskAttachmentSchema = TaskAttachmentSchema.omit({
 export type TaskAttachment = z.infer<typeof TaskAttachmentSchema>;
 export type NewTaskAttachment = z.infer<typeof NewTaskAttachmentSchema>;
 
+/** The authenticated blob endpoint of an attachment, relative to the app origin. */
+export function attachmentBlobPath(attachmentId: string): string {
+  return `/api/attachments/${encodeURIComponent(attachmentId)}/blob`;
+}
+
 /**
  * The descriptor an upload completion (`{kind:'upload', attachments}`) carries
  * for a stored attachment — what lands in `completion_data.files` and the next

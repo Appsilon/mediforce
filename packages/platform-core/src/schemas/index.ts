@@ -358,6 +358,7 @@ export {
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
   uploadCompletionAttachment,
+  attachmentBlobPath,
   type TaskAttachment,
   type NewTaskAttachment,
 } from './task-attachment';

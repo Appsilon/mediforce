@@ -289,7 +289,8 @@ server.registerTool(
       'Upload steps take {"kind":"upload","attachments":[{name,size,type,storagePath,downloadUrl}]}: ' +
       'this tool does not transfer files, so upload each one first (client `tasks.attachments.upload`, ' +
       'or `mediforce task complete <taskId> --file <path>`, which uploads and completes in one go); ' +
-      'storagePath is the attachment id, downloadUrl its /api/attachments/<id>/blob URL.',
+      'storagePath is the attachment id. Only this task\'s attachments are accepted, and the server ' +
+      'describes each file from the stored attachment, ignoring the name, size, type and downloadUrl sent.',
     inputSchema: {
       taskId: z.string().min(1).describe('Task ID to complete (UUID from list_run_tasks)'),
       payload: z.record(z.string(), z.unknown()).describe(

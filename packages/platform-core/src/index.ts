@@ -612,6 +612,7 @@ export {
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
   uploadCompletionAttachment,
+  attachmentBlobPath,
 } from './schemas/index';
 export {
   AddStepToolSchema,

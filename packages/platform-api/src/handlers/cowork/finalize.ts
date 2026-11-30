@@ -31,7 +31,7 @@ export async function finalizeCoworkSession(
     scope.coworkSessions.getById(input.sessionId),
     `Cowork session '${input.sessionId}' not found`,
   );
-  await assertCallerMayActOnStep(scope, session, { sessionId: session.id });
+  await assertCallerMayActOnStep(scope, session, 'cowork session', { sessionId: session.id });
 
   if (session.status !== 'active') {
     throw new PreconditionFailedError(

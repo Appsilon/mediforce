@@ -4,11 +4,14 @@ import { ForbiddenError, PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import { loadPinnedDefinition } from '../_helpers';
 
-export const UNREADABLE_DEFINITION_MESSAGE =
-  'Cannot check who may act on this step: the workflow version this run is ' +
-  'pinned to is not readable in this workspace. It was deleted, moved to ' +
-  'another workspace, or replaced by a workflow registered under the same ' +
-  'name after this run started.';
+function unreadableDefinitionMessage(subject: string): string {
+  return (
+    `Cannot check who may act on this ${subject}: the workflow version this run is ` +
+    'pinned to is not readable in this workspace. It was deleted, moved to ' +
+    'another workspace, or replaced by a workflow registered under the same ' +
+    'name after this run started.'
+  );
+}
 
 /** The step of a run a human action targets — a Human Task or a cowork session. */
 export interface StepRef {
@@ -24,7 +27,7 @@ export async function assertCallerMayActOnTask(
   scope: CallerScope,
   task: HumanTask,
 ): Promise<void> {
-  await assertCallerMayActOnStep(scope, task, { taskId: task.id });
+  await assertCallerMayActOnStep(scope, task, 'task', { taskId: task.id });
 }
 
 /**
@@ -57,6 +60,7 @@ export async function assertCallerMayActOnTask(
 export async function assertCallerMayActOnStep(
   scope: CallerScope,
   step: StepRef,
+  subject: string,
   refusalDetails: Record<string, unknown>,
 ): Promise<void> {
   // System actors bypass the gate anyway; returning here spares them the reads.
@@ -67,7 +71,7 @@ export async function assertCallerMayActOnStep(
   const gate = resolveStepGate(step, run, definition);
 
   if (gate.kind === 'unreadable') {
-    throw new ForbiddenError(UNREADABLE_DEFINITION_MESSAGE, {
+    throw new ForbiddenError(unreadableDefinitionMessage(subject), {
       ...refusalDetails,
       processInstanceId: step.processInstanceId,
     });

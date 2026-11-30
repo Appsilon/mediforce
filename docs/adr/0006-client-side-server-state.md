@@ -150,7 +150,11 @@ default placement:
 - **CRITICAL LIVE — 1–2 s** while resource non-terminal; `null` key
   when terminal. Use for: operator-watching-execution surfaces (run
   detail, step detail, agent run detail, task detail page, audit feed
-  during a running run, cowork turns during active POST).
+  during a running run, cowork turns during active POST). A read gated
+  on its *parent run's* status stops via `useLiveUntilTerminal`
+  ([`packages/platform-ui/src/hooks/use-live-until-terminal.ts`](../../packages/platform-ui/src/hooks/use-live-until-terminal.ts)),
+  which fetches once more after the run is seen turning terminal — the
+  last human step's completion otherwise races the run poll and is lost.
 - **STANDARD LIVE — 5 s.** Use for: operator worklists (tasks page,
   workspace home, runs list, workflow list).
 - **NICE LIVE — 30 s** (and `refetchOnWindowFocus: true` as
