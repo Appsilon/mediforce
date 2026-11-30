@@ -15,8 +15,9 @@ import type { CallerScope } from '../../repositories/index';
  * The same `assertCallerHoldsRole` the step gate uses, so all three verbs
  * answer to one predicate and there is a single rule to learn: absent or empty
  * means any workspace member, a listed role means the caller must hold one of
- * them for *this* workflow, and system actors bypass — which is why a cron or
- * webhook firing is unaffected by a `run` gate.
+ * them for *this* workflow, and system actors bypass — which is why a cron
+ * firing, or a webhook fired with the system API key, is unaffected by a `run`
+ * gate. A webhook fired by a user (token or session) is held to it (#1734).
  *
  * Membership is a separate, earlier question that the wrapper layer already
  * answers (ADR-0004 §4): these helpers add capability on top of reachability,

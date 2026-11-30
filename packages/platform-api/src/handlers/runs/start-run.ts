@@ -54,7 +54,7 @@ export async function startRun(
   // non-member still cannot tell "gated" from "does not exist", and before the
   // payload validation so a refusal reads as a refusal rather than as a
   // complaint about the fields. System actors bypass inside the gate, which is
-  // what leaves cron and webhook firings unaffected.
+  // what leaves cron and system-key webhook firings unaffected.
   await assertCallerMayRunWorkflow(scope, definition.namespace, definition.name);
 
   // Unconditional (ADR-0012): `triggerInput` is the workflow's *total* input

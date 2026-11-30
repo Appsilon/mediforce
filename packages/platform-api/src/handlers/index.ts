@@ -60,6 +60,7 @@ export { validateWorkflow } from './workflows/validate-workflow';
 export { getWorkflowSchema } from './workflows/get-workflow-schema';
 export { setWorkflowVisibility } from './workflows/set-visibility';
 export { getWorkflowAccess, setWorkflowAccess } from './workflows/workflow-access';
+export { assertCallerMayRunWorkflow } from './workflows/_access-gate';
 export {
   archiveWorkflow,
   archiveWorkflowVersion,

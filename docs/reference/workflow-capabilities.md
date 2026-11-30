@@ -377,7 +377,7 @@ router, do not author it):
 | `type` | Routed by | Notes |
 |--------|-----------|-------|
 | `manual` | [`manual-trigger.ts`](../../packages/workflow-engine/src/triggers/manual-trigger.ts) | form values come from `triggerInput`; no transport, so `triggerContext` is empty |
-| `webhook` | [`webhook-router.ts`](../../packages/workflow-engine/src/triggers/webhook-router.ts) | typed `method` + `path` (exact match, no globbing) narrowed by `WebhookTriggerConfigSchema`; the JSON body's **top-level keys map 1:1 onto `triggerInput`** and are validated (400 + per-field `details` on mismatch); the remaining HTTP envelope goes to `triggerContext` — credential headers are stripped |
+| `webhook` | [`webhook-router.ts`](../../packages/workflow-engine/src/triggers/webhook-router.ts) | typed `method` + `path` (exact match, no globbing) narrowed by `WebhookTriggerConfigSchema`; the JSON body's **top-level keys map 1:1 onto `triggerInput`** and are validated (400 + per-field `details` on mismatch); the remaining HTTP envelope goes to `triggerContext` — credential headers are stripped. A user caller (personal access token or session) must be a member of the URL's workspace and hold the workflow's `run` role, and the run records their uid as `createdBy`; the system `PLATFORM_API_KEY` bypasses both and records `webhook` |
 | `cron` | [`cron-trigger.ts`](../../packages/workflow-engine/src/triggers/cron-trigger.ts) | `schedule` cron string; scheduler is deployment-side. An optional static `config.payload` per row is the tick's input, validated at attach time and again at fire time (drift skips the tick with a reason); `schedule`/`firedAt` go to `triggerContext` |
 
 `triggerInput` (`TriggerInputFieldSchema`) is the contract every trigger
