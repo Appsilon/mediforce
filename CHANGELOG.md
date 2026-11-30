@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.6] - 2026-11-30
+
+### Added
+
+- **Image Pruning:** Self-hosted servers delete old workflow images that nothing needs any more once a day, so they stop filling the disk. Only images Mediforce built itself and can rebuild at step start are removed, and only when they are older than 14 days and no workflow version, agent, active run or recently failed run still uses them. Uploaded, pulled and published images are never touched. `mediforce system prune-images` runs it on demand, with `--dry-run` to see what would go. Set `ENABLE_IMAGE_PRUNE=false` in the server's `.env` to turn it off ([#1726](https://github.com/Appsilon/mediforce/pull/1726)).
+
+### Removed
+
+- The Redis host probe is gone, since the Grafana Cloud alerts from host monitoring cover everything it checked. `MEDIFORCE_ALERT_WEBHOOK` is no longer read, and the next deploy removes the probe's crontab line by itself. To keep getting Redis and disk warnings, turn on host monitoring as described in `docs/guides/monitoring.md` ([#1724](https://github.com/Appsilon/mediforce/pull/1724)).
+
+### Fixed
+
+- Self-hosted servers no longer fill their disk with the working copies of finished runs. A completed run's copy is removed straight away and a failed run's after 24 hours without changes. Output Files stay downloadable, and a failed run can still be retried or resumed ([#1725](https://github.com/Appsilon/mediforce/pull/1725)).
+- With host monitoring on, the Grafana host dashboard lists each server under its hostname instead of a new container ID after every deploy, so you can pick any server again ([#1723](https://github.com/Appsilon/mediforce/pull/1723)).
+
 ## [1.4.5] - 2026-11-27
 
 ### Fixed
