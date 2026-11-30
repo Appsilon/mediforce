@@ -124,6 +124,13 @@ export {
 } from './agent-run';
 
 export {
+  StepAgentOutputSchema,
+  resolveStepAgentOutput,
+  type EscalationReason,
+  type StepAgentOutput,
+} from './step-agent-output';
+
+export {
   AgentTrajectoryEntrySchema,
   StoredAgentTrajectoryEntrySchema,
   AgentTrajectorySchema,

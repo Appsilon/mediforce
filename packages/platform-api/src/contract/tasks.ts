@@ -7,12 +7,15 @@ import {
   AttachmentSchema,
   AssignmentItemSchema,
   TableEditorRowSchema,
+  StepAgentOutputSchema,
+  InstanceStatusSchema,
   type HumanTaskStatus,
   type Attachment,
   type AssignmentItem,
   type TableEditorRow,
   type CompleteHumanTaskPayload,
 } from '@mediforce/platform-core';
+import { RunOutputFileEntrySchema } from './runs';
 
 /**
  * Contract for `GET /api/tasks`.
@@ -128,6 +131,74 @@ export const GetTaskOutputSchema = HumanTaskSchema;
 
 export type GetTaskInput = z.infer<typeof GetTaskInputSchema>;
 export type GetTaskOutput = z.infer<typeof GetTaskOutputSchema>;
+
+/**
+ * Contract for `GET /api/tasks/:taskId/context`.
+ *
+ * Everything a reviewer needs to decide a task, in one read shared by the
+ * step page and headless callers: the task and who may act on it, its run,
+ * the output of the step before it, the agent output under review, the files
+ * to inspect, and the JSON Schema of the completion payload this task
+ * accepts. Read-gated like `GET /api/tasks/:taskId`; acting stays role-gated
+ * in `complete`.
+ */
+export const GetTaskContextInputSchema = z.object({
+  taskId: z.string().min(1),
+});
+
+const TaskContextFileSchema = z.discriminatedUnion('source', [
+  RunOutputFileEntrySchema.extend({
+    source: z.literal('output'),
+    /** Authenticated download path, relative to the platform base URL. */
+    downloadPath: z.string().min(1),
+  }),
+  z.object({
+    source: z.literal('attachment'),
+    attachmentId: z.string().min(1),
+    name: z.string().min(1),
+    contentType: z.string().min(1),
+    size: z.number().int().nonnegative(),
+    downloadPath: z.string().min(1),
+  }),
+]);
+
+export const GetTaskContextOutputSchema = z.object({
+  task: HumanTaskSchema.extend({
+    /**
+     * Roles that may act on this task, `workflow-manager` floor included.
+     * `null` when the step restricts nothing. `[]` when the run's workflow
+     * version cannot be read, so no user may act.
+     */
+    allowedRoles: z.array(z.string()).nullable(),
+  }),
+  run: z.object({
+    id: z.string().min(1),
+    namespace: z.string().optional(),
+    definitionName: z.string().min(1),
+    definitionVersion: z.string().min(1),
+    status: InstanceStatusSchema,
+    currentStepId: z.string().nullable(),
+    triggerPayload: z.record(z.string(), z.unknown()),
+  }),
+  /** The completed step execution that led into this entry of the task's step. */
+  previousStepOutput: z.object({
+    stepId: z.string().min(1),
+    executionId: z.string().min(1),
+    output: z.record(z.string(), z.unknown()),
+  }).nullable(),
+  agentOutput: StepAgentOutputSchema.nullable(),
+  files: z.array(TaskContextFileSchema),
+  /** `null` once the task is completed or cancelled. */
+  completion: z.object({
+    kind: z.enum(['verdict', 'params', 'verdict-with-params', 'upload', 'assignment', 'rows']),
+    /** JSON Schema of the body `POST /api/tasks/:taskId/complete` accepts. */
+    schema: z.record(z.string(), z.unknown()),
+  }).nullable(),
+});
+
+export type GetTaskContextInput = z.infer<typeof GetTaskContextInputSchema>;
+export type GetTaskContextOutput = z.infer<typeof GetTaskContextOutputSchema>;
+export type TaskContextFile = z.infer<typeof TaskContextFileSchema>;
 
 /**
  * Contract for `POST /api/tasks/:taskId/claim`.

@@ -265,6 +265,13 @@ export const DownloadRunOutputFileInputSchema = z.object({
 
 export type DownloadRunOutputFileInput = z.infer<typeof DownloadRunOutputFileInputSchema>;
 
+/** `GET` path of one Output File. `path` keeps its slashes; each segment is
+ *  encoded. */
+export function runOutputFileUrlPath(runId: string, path: string): string {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  return `/api/runs/${encodeURIComponent(runId)}/files/${encodedPath}`;
+}
+
 /**
  * Client-side input for `GET /api/runs/<runId>/files/archive` (zip download).
  * The response is a zip stream, so there is no output schema — the client

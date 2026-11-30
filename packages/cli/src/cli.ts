@@ -98,6 +98,7 @@ import { secretListCommand } from './commands/secret-list';
 import { secretDeleteCommand } from './commands/secret-delete';
 import { taskListCommand } from './commands/task-list';
 import { taskGetCommand } from './commands/task-get';
+import { taskContextCommand } from './commands/task-context';
 import { taskClaimCommand } from './commands/task-claim';
 import { taskCompleteCommand } from './commands/task-complete';
 import { coworkGetCommand } from './commands/cowork-get';
@@ -261,10 +262,11 @@ export const TREE: Record<string, BranchEntry> = {
     },
   },
   task: {
-    description: 'Human tasks (list, get, claim, complete)',
+    description: 'Human tasks (list, get, context, claim, complete)',
     leaves: {
       list: { description: 'List tasks by role or instance', fn: taskListCommand },
       get: { description: 'Fetch a single task', fn: taskGetCommand },
+      context: { description: 'Fetch a task\'s decision context and completion schema', fn: taskContextCommand },
       claim: { description: 'Claim a pending task', fn: taskClaimCommand },
       complete: { description: 'Complete a human task with a payload', fn: taskCompleteCommand },
     },

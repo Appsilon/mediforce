@@ -3,17 +3,18 @@
 import * as React from 'react';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { ChevronDown, Clock, DollarSign, ExternalLink, FileText, Gauge } from 'lucide-react';
-import type { InstanceStatus } from '@mediforce/platform-core';
-import type { AgentOutputData } from '@/components/tasks/task-utils';
+import type { InstanceStatus, StepAgentOutput } from '@mediforce/platform-core';
+import type { RunOutputFileEntry } from '@mediforce/platform-api/contract';
 import { formatCostUsd, formatDuration } from '@/lib/format';
 import { cn, isBrowsableRepoUrl } from '@/lib/utils';
 import { StepOutputViewer } from './step-output-viewer';
 
 interface AgentOutputDisplayProps {
-  agentOutput: AgentOutputData;
+  agentOutput: StepAgentOutput;
   runId: string;
   stepId: string;
   runStatus: InstanceStatus | undefined;
+  runFiles?: RunOutputFileEntry[];
 }
 
 /**
@@ -22,21 +23,21 @@ interface AgentOutputDisplayProps {
  * Shared between the human-task review wrapper and the workflow step detail
  * page.
  */
-export function AgentOutputDisplay({ agentOutput, runId, stepId, runStatus }: AgentOutputDisplayProps) {
+export function AgentOutputDisplay({ agentOutput, runId, stepId, runStatus, runFiles }: AgentOutputDisplayProps) {
   return (
     <div>
       <MetricsHeader agentOutput={agentOutput} />
       {agentOutput.gitMetadata && agentOutput.gitMetadata.changedFiles.length > 0 && (
         <GeneratedFiles git={agentOutput.gitMetadata} />
       )}
-      <StepOutputViewer result={agentOutput.result} runId={runId} stepId={stepId} runStatus={runStatus} />
+      <StepOutputViewer result={agentOutput.result} runId={runId} stepId={stepId} runStatus={runStatus} runFiles={runFiles} />
     </div>
   );
 }
 
 // ── Metrics header ──────────────────────────────────────────────────────────
 
-function MetricsHeader({ agentOutput }: { agentOutput: AgentOutputData }) {
+function MetricsHeader({ agentOutput }: { agentOutput: StepAgentOutput }) {
   const confidencePct = agentOutput.confidence !== null
     ? Math.round(agentOutput.confidence * 100)
     : null;
@@ -109,7 +110,7 @@ function MetricsHeader({ agentOutput }: { agentOutput: AgentOutputData }) {
 function GeneratedFiles({
   git,
 }: {
-  git: NonNullable<AgentOutputData['gitMetadata']>;
+  git: NonNullable<StepAgentOutput['gitMetadata']>;
 }) {
   const browsable = isBrowsableRepoUrl(git.repoUrl);
   const files = git.changedFiles;

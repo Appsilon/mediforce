@@ -6,6 +6,14 @@ import type {
   ListRunOutputFilesOutput,
 } from '../../contract/runs';
 
+/** Reads a run's Output Files from git. Injectable so tests need no repo. */
+export type OutputFileReader = {
+  listOutputFiles: (
+    workflow: { name: string; namespace?: string },
+    runId: string,
+  ) => Promise<OutputFileEntry[]>;
+};
+
 /**
  * List the Output Files of one run — artifacts the runtime committed under
  * `.mediforce/output/<stepId>/` on the run branch `run/<runId>` of the
@@ -22,12 +30,7 @@ import type {
 export async function listRunOutputFiles(
   input: ListRunOutputFilesInput,
   scope: CallerScope,
-  workspaceReader: {
-    listOutputFiles: (
-      workflow: { name: string; namespace?: string },
-      runId: string,
-    ) => Promise<OutputFileEntry[]>;
-  } = new WorkspaceReader(),
+  workspaceReader: OutputFileReader = new WorkspaceReader(),
 ): Promise<ListRunOutputFilesOutput> {
   const run = await scope.runs.getById(input.runId);
   if (run === null) {
