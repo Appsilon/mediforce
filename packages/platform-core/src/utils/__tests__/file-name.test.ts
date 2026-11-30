@@ -19,4 +19,15 @@ describe('file-name helpers', () => {
     expect(mimeTypeForFilePath('protocol.pdf')).toBe('application/pdf');
     expect(mimeTypeForFilePath('blob.bin')).toBe('application/octet-stream');
   });
+
+  it('declares the MIME type a browser would for common upload formats, so `image/*` steps accept them', () => {
+    expect(mimeTypeForFilePath('photo.gif')).toBe('image/gif');
+    expect(mimeTypeForFilePath('photo.webp')).toBe('image/webp');
+    expect(mimeTypeForFilePath('scan.TIFF')).toBe('image/tiff');
+    expect(mimeTypeForFilePath('legacy.xls')).toBe('application/vnd.ms-excel');
+    expect(mimeTypeForFilePath('deck.pptx')).toBe(
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    );
+    expect(mimeTypeForFilePath('listing.tsv')).toBe('text/tab-separated-values');
+  });
 });

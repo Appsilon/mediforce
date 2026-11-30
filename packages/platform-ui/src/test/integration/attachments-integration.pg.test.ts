@@ -28,7 +28,12 @@ import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { NextRequest, NextResponse } from 'next/server';
 import type { CallerIdentity } from '@mediforce/platform-api/auth';
-import { createTestScope, userCaller } from '@mediforce/platform-api/testing';
+import { buildProcessInstance, type InMemoryProcessRepository } from '@mediforce/platform-core/testing';
+import {
+  createTestScope,
+  processRepoForFixtureRuns,
+  userCaller,
+} from '@mediforce/platform-api/testing';
 import type { TestScopeOverrides } from '@mediforce/platform-api/testing';
 import {
   FilesystemBlobStore,
@@ -63,6 +68,9 @@ const INSTANCE_ID = 'inst-attach-pg-1';
 const TASK_ID = 'task-attach-pg-1';
 
 const memberCaller = userCaller('uid-uploader', [WORKSPACE]);
+// The run pins the fixture Workflow Definition: changing a task's files is
+// gated on its step (ADR-0019), which refuses a run whose definition is unreadable.
+const PINNED_RUN = buildProcessInstance();
 
 interface UploadBody {
   attachment: {
@@ -100,6 +108,7 @@ describe.skipIf(skipPg)(
     let tmpRoot: string;
     let blobStore: FilesystemBlobStore;
     let savedMaxBytes: string | undefined;
+    let processRepo: InMemoryProcessRepository;
 
     function buildScopeFor(caller: CallerIdentity): CallerScope {
       const instanceRepo = new PostgresProcessInstanceRepository(pg.db);
@@ -113,6 +122,7 @@ describe.skipIf(skipPg)(
         caller,
         instanceRepo,
         humanTaskRepo,
+        processRepo,
         taskAttachmentRepo: attachmentRepo,
         blobStore,
       };
@@ -207,6 +217,7 @@ describe.skipIf(skipPg)(
     beforeEach(async () => {
       tmpRoot = await mkdtemp(join(tmpdir(), 'mf-attach-pg-'));
       blobStore = new FilesystemBlobStore(tmpRoot);
+      processRepo = await processRepoForFixtureRuns([WORKSPACE]);
       savedMaxBytes = process.env.MEDIFORCE_ATTACHMENT_MAX_BYTES;
       delete process.env.MEDIFORCE_ATTACHMENT_MAX_BYTES;
 
@@ -229,8 +240,8 @@ describe.skipIf(skipPg)(
         `INSERT INTO "${schemaName}"."process_instances" ` +
           `(id, workspace, definition_name, definition_version, status, ` +
           `variables, trigger_type, trigger_payload, created_by) ` +
-          `VALUES ($1, $2, 'stub-def', '1.0.0', 'completed', '{}'::jsonb, 'manual', '{}'::jsonb, 'uid-seed')`,
-        [INSTANCE_ID, WORKSPACE],
+          `VALUES ($1, $2, $3, $4, 'completed', '{}'::jsonb, 'manual', '{}'::jsonb, 'uid-seed')`,
+        [INSTANCE_ID, WORKSPACE, PINNED_RUN.definitionName, PINNED_RUN.definitionVersion],
       );
       await adminClient.unsafe(
         `INSERT INTO "${schemaName}"."human_tasks" ` +
