@@ -101,6 +101,15 @@ output precedence (latest Agent Run envelope, else the review task's copy) is
 `resolveStepAgentOutput` in platform-core; the page's agent-step view calls the
 same function. Do not rebuild either answer client-side.
 
+**Token management stays with the person signed in.** A personal access token
+is a `user` caller carrying `tokenId`
+([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)), so every gate
+treats it as its user. Only `handlers/tokens/` reads `tokenId` to refuse it:
+`createPersonalAccessToken` is session-only, and `revokePersonalAccessToken`
+refuses a token caller. Audit attribution comes from `actorFromCaller`, which
+writes `actorType: 'pat'` and the token id — build actor fields through it, not
+by hand, or a token's actions are recorded as a click in the UI.
+
 **Every Score goes through `recordScore`** (`handlers/scores/record-score.ts`),
 which appends its `score.created` audit event. There is no generic Score write
 route: Scores arrive from task completion (Control Mode 3 verdicts and human

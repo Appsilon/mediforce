@@ -600,6 +600,18 @@ import {
   type ListJoinLinksOutput,
   type RevokeJoinLinkInput,
   type RevokeJoinLinkOutput,
+  CreatePersonalAccessTokenInputSchema,
+  CreatePersonalAccessTokenOutputSchema,
+  ListPersonalAccessTokensInputSchema,
+  ListPersonalAccessTokensOutputSchema,
+  RevokePersonalAccessTokenInputSchema,
+  RevokePersonalAccessTokenOutputSchema,
+  type CreatePersonalAccessTokenInput,
+  type CreatePersonalAccessTokenOutput,
+  type ListPersonalAccessTokensInput,
+  type ListPersonalAccessTokensOutput,
+  type RevokePersonalAccessTokenInput,
+  type RevokePersonalAccessTokenOutput,
 } from '../contract/index';
 import {
   AddEvaluatorVersionInputSchema,
@@ -1159,6 +1171,16 @@ export class Mediforce {
     create: (input: CreateJoinLinkInput) => Promise<CreateJoinLinkOutput>;
     list: (input: ListJoinLinksInput) => Promise<ListJoinLinksOutput>;
     revoke: (input: RevokeJoinLinkInput) => Promise<RevokeJoinLinkOutput>;
+  };
+
+  /**
+   * Personal access tokens (ADR-0032). `create` is session-only and returns
+   * the plaintext exactly once; `revoke` refuses a token caller.
+   */
+  readonly tokens: {
+    create: (input: CreatePersonalAccessTokenInput) => Promise<CreatePersonalAccessTokenOutput>;
+    list: (input?: ListPersonalAccessTokensInput) => Promise<ListPersonalAccessTokensOutput>;
+    revoke: (input: RevokePersonalAccessTokenInput) => Promise<RevokePersonalAccessTokenOutput>;
   };
 
   readonly agentRuns: {
@@ -3219,6 +3241,35 @@ export class Mediforce {
           undefined,
           RevokeJoinLinkOutputSchema,
           'mediforce.joinLinks.revoke',
+        );
+      },
+    };
+
+    this.tokens = {
+      create: async (input) => {
+        const validated = CreatePersonalAccessTokenInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          '/api/tokens',
+          validated,
+          CreatePersonalAccessTokenOutputSchema,
+          'mediforce.tokens.create',
+        );
+      },
+      list: async (input = {}) => {
+        const validated = ListPersonalAccessTokensInputSchema.parse(input);
+        const res = await this.request(`/api/tokens${toSearchParams({ uid: validated.uid })}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.tokens.list');
+        return ListPersonalAccessTokensOutputSchema.parse(body);
+      },
+      revoke: async (input) => {
+        const validated = RevokePersonalAccessTokenInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/tokens/${encodeURIComponent(validated.id)}`,
+          undefined,
+          RevokePersonalAccessTokenOutputSchema,
+          'mediforce.tokens.revoke',
         );
       },
     };

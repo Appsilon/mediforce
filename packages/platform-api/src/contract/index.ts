@@ -1035,3 +1035,20 @@ export {
   type RedeemJoinLinkInput,
   type RedeemJoinLinkOutput,
 } from './join-links';
+export {
+  PersonalAccessTokenViewSchema,
+  MAX_PERSONAL_ACCESS_TOKEN_EXPIRY_DAYS,
+  CreatePersonalAccessTokenInputSchema,
+  CreatePersonalAccessTokenOutputSchema,
+  ListPersonalAccessTokensInputSchema,
+  ListPersonalAccessTokensOutputSchema,
+  RevokePersonalAccessTokenInputSchema,
+  RevokePersonalAccessTokenOutputSchema,
+  type PersonalAccessTokenView,
+  type CreatePersonalAccessTokenInput,
+  type CreatePersonalAccessTokenOutput,
+  type ListPersonalAccessTokensInput,
+  type ListPersonalAccessTokensOutput,
+  type RevokePersonalAccessTokenInput,
+  type RevokePersonalAccessTokenOutput,
+} from './tokens';

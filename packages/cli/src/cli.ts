@@ -172,6 +172,8 @@ import { namespaceSetMyModelSettingsCommand } from './commands/namespace-set-my-
 import { namespaceCreateJoinLinkCommand } from './commands/namespace-create-join-link';
 import { namespaceListJoinLinksCommand } from './commands/namespace-list-join-links';
 import { namespaceRevokeJoinLinkCommand } from './commands/namespace-revoke-join-link';
+import { tokenListCommand } from './commands/token-list';
+import { tokenRevokeCommand } from './commands/token-revoke';
 import { processesAgentEventsCommand } from './commands/processes-agent-events';
 import { configSetCommand } from './commands/config-set';
 import { configGetCommand } from './commands/config-get';
@@ -420,6 +422,13 @@ export const TREE: Record<string, BranchEntry> = {
       'create-join-link': { description: 'Mint a join link (printed once — the token is never recoverable)', fn: namespaceCreateJoinLinkCommand },
       'list-join-links': { description: 'List join links, live and spent', fn: namespaceListJoinLinksCommand },
       'revoke-join-link': { description: 'Revoke a join link (removes nobody who already joined)', fn: namespaceRevokeJoinLinkCommand },
+    },
+  },
+  token: {
+    description: 'Personal access tokens — credentials that act as a user (ADR-0032)',
+    leaves: {
+      list: { description: 'List personal access tokens, live and spent (system API key: --uid)', fn: tokenListCommand },
+      revoke: { description: 'Revoke a personal access token by id (system API key only)', fn: tokenRevokeCommand },
     },
   },
   processes: {

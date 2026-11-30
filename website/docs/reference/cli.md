@@ -6,8 +6,11 @@ sidebar_position: 8
 
 # CLI reference
 
-The CLI talks to the same API as the app and authenticates with the deployment's
-`PLATFORM_API_KEY`. Anything you can do in the app you can script.
+The CLI talks to the same API as the app and authenticates with whatever
+`MEDIFORCE_API_KEY` holds: the deployment's `PLATFORM_API_KEY` (acts as the
+system, bypassing step roles) or a personal access token `mf_pat_…` from
+workspace settings (acts as you, held to every step's allowed roles). Anything
+you can do in the app you can script.
 
 ```bash
 pnpm exec mediforce <command> [options]
@@ -101,6 +104,8 @@ prints its real arguments; the tables below name the ones that are required.
 | `namespace delete --handle` | Remove it |
 | `users me` | Who the current key authenticates as |
 | `users clear-must-change-password --uid` | Release someone stuck in first-password setup |
+| `token list [--uid]` | Personal access tokens, live and spent (`--uid` with the system key) |
+| `token revoke <id>` | Revoke a personal access token (system key only; a token cannot revoke tokens) |
 
 ## Images
 

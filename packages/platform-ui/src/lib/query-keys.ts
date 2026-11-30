@@ -155,6 +155,9 @@ export const queryKeys = {
   /** Join links of a workspace (ADR-0021). Owner/admin-only read, so it lives
    *  under its own key rather than riding the members list. */
   namespaceJoinLinks: (handle: string) => ['namespace-join-links', handle] as const,
+  /** The signed-in user's own personal access tokens (ADR-0032). Keyed by uid so
+   *  a session change in the same tab never shows the previous user's tokens. */
+  personalAccessTokens: (uid: string) => ['personal-access-tokens', uid] as const,
   /** One person's standing instructions for the workflow assistant in a
    *  workspace. The authenticated uid partitions this private cache across
    *  session changes in the same browser tab. */

@@ -13,7 +13,7 @@ that lands here is reachable from the browser and from nowhere else.
 | `src/app/(app)/[handle]/` | Workspace-scoped pages |
 | `src/app/api/` | HTTP route adapters over `platform-api` handlers |
 | `src/app/join/` | Public `/join/<token>` join-link landing page (no session) |
-| `src/proxy.ts` | NextAuth session / API-key auth and CORS |
+| `src/proxy.ts` | Credential gate (system API key, personal access token, NextAuth session) and CORS |
 | `src/components/`, `src/hooks/`, `src/contexts/` | UI surface |
 | `src/instrumentation*.ts` | OTel wiring ([ADR-0007](../../docs/adr/0007-llm-evaluation-observability.md)) |
 | `e2e/` | L3 API and L4 UI Playwright suites |
