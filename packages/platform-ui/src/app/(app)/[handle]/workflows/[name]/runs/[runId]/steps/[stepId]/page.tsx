@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { format } from 'date-fns';
 import { CheckCircle2, Clock, XCircle, Circle, Pause, Bot, User, ExternalLink, FileText, GitBranch, Gauge, ChevronDown, ChevronRight, MessageSquare, DollarSign } from 'lucide-react';
-import type { StepExecution, Step, AgentEvent, HumanTask, WorkflowStep } from '@mediforce/platform-core';
+import { resolveStepAgentOutput, type StepExecution, type Step, type AgentEvent, type WorkflowStep } from '@mediforce/platform-core';
 import { useProcessInstance } from '@/hooks/use-process-instances';
 import { useStepExecutions } from '@/hooks/use-step-executions';
 import { useAgentEvents } from '@/hooks/use-agent-events';
@@ -13,13 +13,11 @@ import { useWorkflowVersion } from '@/hooks/use-workflow-versions';
 import { useStepTasks } from '@/hooks/use-tasks';
 import { useViewerIdentity } from '@/hooks/use-viewer-identity';
 import { useAgentRunsForStep } from '@/hooks/use-agent-runs';
-import { getAgentOutput, type AgentOutputData } from '@/components/tasks/task-utils';
 import { resolveStepView } from '@/components/tasks/resolve-step-view';
 import { HumanStepView } from '@/components/tasks/human-step-view';
 import { AgentOutputDisplay } from '@/components/agents/agent-output-display';
 import { StepOutputViewer } from '@/components/agents/step-output-viewer';
 import { StepQualificationBadge } from '@/components/evaluation/step-qualification-badge';
-import { agentOutputFromEnvelope } from './agent-output-from-envelope';
 import { isEntryStep } from './step-input';
 import { cn, isBrowsableRepoUrl } from '@/lib/utils';
 import { downloadViaApiFetch } from '@/lib/save-blob';
@@ -104,34 +102,18 @@ export default function StepDetailPage() {
       .find((e) => e.type === 'prompt') ?? null;
   }, [agentEvents, decodedStepId]);
 
-  // Locate the agent output for this step. Two sources, in order:
-  //   1. AgentRun envelope (always present for any agent step — L2/L3) —
-  //      this is the source of truth.
-  //   2. HumanTask.completionData.agentOutput (only for L3 review steps) —
-  //      fallback for older runs where envelope wasn't queryable.
+  // The agent output of this step — the same resolution `tasks.context`
+  // gives the human-step view, so the two cannot drift.
   const { data: agentRuns } = useAgentRunsForStep(runId ?? null, decodedStepId || null);
   const { tasks: stepTasks, loading: tasksLoading } = useStepTasks(
     runId ?? null,
     decodedStepId || null,
     instance?.status,
   );
-  const agentOutput = useMemo((): AgentOutputData | null => {
-    const latestRun = agentRuns
-      .slice()
-      .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
-    if (latestRun?.envelope) {
-      return agentOutputFromEnvelope(latestRun.envelope);
-    }
-    const candidates = [...stepTasks].sort(
-      (a: HumanTask, b: HumanTask) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-    for (const task of candidates) {
-      const output = getAgentOutput(task);
-      if (output) return output;
-    }
-    return null;
-  }, [agentRuns, stepTasks]);
+  const agentOutput = useMemo(
+    () => resolveStepAgentOutput({ agentRuns, tasks: stepTasks }),
+    [agentRuns, stepTasks],
+  );
 
   const viewer = useViewerIdentity();
   const stepView = useMemo(
@@ -190,7 +172,6 @@ export default function StepDetailPage() {
           task={stepView.task}
           access={stepView.access}
           processInstance={instance}
-          agentOutput={agentOutput}
           executionPanel={executionPanel}
         />
       </div>

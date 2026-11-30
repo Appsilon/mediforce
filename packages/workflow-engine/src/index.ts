@@ -40,6 +40,7 @@ export {
   type TaskKind,
   type CompletionShape,
 } from './engine/complete-human-task';
+export { buildCompletionPayloadSchema } from './engine/completion-schema';
 
 // Review
 export { ReviewTracker } from './review/review-tracker';

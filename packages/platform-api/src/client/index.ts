@@ -3,6 +3,8 @@ import {
   ListTasksOutputSchema,
   GetTaskInputSchema,
   GetTaskOutputSchema,
+  GetTaskContextInputSchema,
+  GetTaskContextOutputSchema,
   RegisterWorkflowInputSchema,
   RegisterWorkflowOutputSchema,
   ImportWorkflowOutputSchema,
@@ -375,6 +377,8 @@ import {
   type ListTasksOutput,
   type GetTaskInput,
   type GetTaskOutput,
+  type GetTaskContextInput,
+  type GetTaskContextOutput,
   type ClaimTaskInput,
   type ClaimTaskOutput,
   type RecordTaskViewedInput,
@@ -854,6 +858,9 @@ export class Mediforce {
   readonly tasks: {
     list: (input: ListTasksInput) => Promise<ListTasksOutput>;
     get: (input: GetTaskInput) => Promise<GetTaskOutput>;
+    /** Everything a reviewer needs to decide the task, plus the JSON Schema
+     *  of the completion payload it accepts. */
+    context: (input: GetTaskContextInput) => Promise<GetTaskContextOutput>;
     claim: (input: ClaimTaskInput) => Promise<ClaimTaskOutput>;
     recordViewed: (input: RecordTaskViewedInput) => Promise<RecordTaskViewedOutput>;
     complete: (input: CompleteTaskInput) => Promise<CompleteTaskOutput>;
@@ -1303,6 +1310,14 @@ export class Mediforce {
         );
         const body = await parseJsonOrThrow(res, 'mediforce.tasks.get');
         return GetTaskOutputSchema.parse(body);
+      },
+      context: async (input) => {
+        const validated = GetTaskContextInputSchema.parse(input);
+        const res = await this.request(
+          `/api/tasks/${encodeURIComponent(validated.taskId)}/context`,
+        );
+        const body = await parseJsonOrThrow(res, 'mediforce.tasks.context');
+        return GetTaskContextOutputSchema.parse(body);
       },
       claim: async (input) => {
         const validated = ClaimTaskInputSchema.parse(input);

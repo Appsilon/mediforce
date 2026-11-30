@@ -48,6 +48,10 @@ export const queryKeys = {
       actionable?: boolean;
       namespaces?: readonly string[];
     }) => ['tasks', { caller: 'me', ...filters }] as const,
+    /** One task's decision context. Under the list prefix on purpose: it
+     *  bundles task, run and execution state, so any task mutation that
+     *  invalidates `['tasks']` must refresh it too. */
+    context: (taskId: string) => ['tasks', { context: taskId }] as const,
   },
   task: (taskId: string) => ['task', taskId] as const,
 

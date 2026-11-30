@@ -111,7 +111,8 @@ test.describe('Step Output Viewer Journey', () => {
 
     const picker = stepOutputFile(page);
     await expect(picker).toHaveValue('result.json');
-    await expect(page.getByTestId('step-result-json')).toBeVisible();
+    // The agent output under review — the Agent Run envelope `tasks.context` resolved.
+    await expect(page.getByTestId('step-result-json').getByText('Summary')).toBeVisible();
 
     await picker.selectOption(`.mediforce/output/${STEP_ID}/summary.md`);
     await expect(page.getByRole('heading', { name: SUMMARY_HEADING })).toBeVisible({ timeout: 10_000 });

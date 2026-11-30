@@ -12,6 +12,8 @@ import type { AgentOutputData } from '../task-utils';
 
 function buildAgentOutput(overrides: Partial<AgentOutputData> = {}): AgentOutputData {
   return {
+    agentRunId: null,
+    annotations: [],
     confidence: null,
     confidence_rationale: null,
     reasoning: null,

@@ -10,6 +10,7 @@ import { AgentOutputReviewPanel } from './agent-output-review-panel';
 import { NextStepCard } from './next-step-card';
 import { resolveTaskBody } from './task-body-registry';
 import { getTaskDisplayTitle, isAgentReviewTask, type AgentOutputData } from './task-utils';
+import { useTaskContext } from '@/hooks/use-task-context';
 import type { HumanStepAccess } from './resolve-step-view';
 import { useMyActionableTasksByRole } from '@/hooks/use-tasks';
 import { useUserDisplayNames, usePersonalHandles } from '@/hooks/use-users';
@@ -30,8 +31,6 @@ interface HumanStepViewProps {
   task: HumanTask;
   access: HumanStepAccess;
   processInstance: ProcessInstance | null;
-  /** Agent output for this step, envelope-first (resolved by the page). */
-  agentOutput: AgentOutputData | null;
   /** Extra right-column content — the execution's raw input/output. */
   executionPanel?: React.ReactNode;
 }
@@ -50,9 +49,11 @@ export function HumanStepView({
   task,
   access,
   processInstance,
-  agentOutput,
   executionPanel,
 }: HumanStepViewProps) {
+  // One read for the evidence — the same answer a headless caller gets.
+  const { data: context, loading: contextLoading } = useTaskContext(task.id);
+
   const handle = useHandleFromPath();
   const userNames = useUserDisplayNames(handle);
   const personalHandles = usePersonalHandles(handle);
@@ -119,13 +120,16 @@ export function HumanStepView({
         <AgentOutputSection
           task={task}
           processInstance={processInstance}
-          agentOutput={agentOutput}
+          agentOutput={context?.agentOutput ?? null}
+          loading={contextLoading}
         />
 
         {!bodyIsWide && (
           <TaskContextPanel
-            processInstanceId={task.processInstanceId}
-            stepId={task.stepId}
+            runId={task.processInstanceId}
+            previousStepOutput={context?.previousStepOutput ?? null}
+            runStatus={context?.run.status ?? processInstance?.status}
+            loading={contextLoading}
           />
         )}
 
@@ -241,13 +245,15 @@ function AgentOutputSection({
   task,
   processInstance,
   agentOutput,
+  loading,
 }: {
   task: HumanTask;
   processInstance: ProcessInstance | null;
   agentOutput: AgentOutputData | null;
+  loading: boolean;
 }) {
   const isAgentReview = isAgentReviewTask(task, processInstance);
-  if (!isAgentReview) return null;
+  if (!isAgentReview || loading) return null;
 
   if (!agentOutput) {
     return (

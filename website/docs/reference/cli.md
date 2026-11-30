@@ -62,6 +62,7 @@ prints its real arguments; the tables below name the ones that are required.
 |---|---|
 | `task list` | Tasks waiting on people |
 | `task get <id>` | One task |
+| `task context <id>` | What a reviewer sees — previous step output, agent output, files — plus the JSON Schema of the payload `task complete` accepts |
 | `task claim <id>` | Take it |
 | `task complete <id> --payload` | Submit a JSON payload — `{"kind":"verdict","verdict":"approve"}` |
 
