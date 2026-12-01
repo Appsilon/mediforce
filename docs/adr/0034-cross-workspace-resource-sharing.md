@@ -4,7 +4,7 @@ audience: engineers
 last_reviewed: 2026-11-30
 ---
 
-# ADR-0032: A private Skill or Agent can be shared with specific other Namespaces
+# ADR-0034: A private Skill or Agent can be shared with specific other Namespaces
 
 **Date:** 2026-11-30
 **Deciders:** Dan Tataru
