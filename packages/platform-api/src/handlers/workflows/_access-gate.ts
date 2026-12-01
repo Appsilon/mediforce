@@ -17,7 +17,7 @@ import type { CallerScope } from '../../repositories/index';
  * means any workspace member, a listed role means the caller must hold one of
  * them for *this* workflow, and system actors bypass — which is why a cron
  * firing, or a webhook fired with the system API key, is unaffected by a `run`
- * gate. A webhook fired by a user (token or session) is held to it (#1734).
+ * gate. A webhook fired by a user (token or session) is held to it.
  *
  * Membership is a separate, earlier question that the wrapper layer already
  * answers (ADR-0004 §4): these helpers add capability on top of reachability,

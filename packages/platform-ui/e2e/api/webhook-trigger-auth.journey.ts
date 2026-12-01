@@ -13,7 +13,7 @@ import {
 } from '../helpers/multi-namespace';
 
 /**
- * API-level journey for who may fire a webhook trigger (issue #1734).
+ * API-level journey for who may fire a webhook trigger.
  *
  * The webhook URL is a run start like any other: a user caller — personal
  * access token (ADR-0032) or session — must be a member of the workspace in
@@ -124,10 +124,14 @@ async function buildFixture(request: APIRequestContext): Promise<Callers> {
   return callers;
 }
 
-async function mintToken(request: APIRequestContext, caller: UserCaller): Promise<Record<string, string>> {
+async function mintToken(
+  request: APIRequestContext,
+  caller: UserCaller,
+  restrictTo?: string,
+): Promise<Record<string, string>> {
   const res = await request.post('/api/tokens', {
     headers: sessionCookieHeaders(caller),
-    data: { name: `webhook journey ${Date.now()}` },
+    data: { name: `webhook journey ${Date.now()}`, ...(restrictTo === undefined ? {} : { namespace: restrictTo }) },
   });
   expect(res.status(), await res.text()).toBe(201);
   const { plaintext } = (await res.json()) as { plaintext: string };
@@ -197,6 +201,17 @@ test.describe('Webhook trigger auth — API E2E', () => {
     expect(res.status(), await res.text()).toBe(202);
     const { runId } = (await res.json()) as { runId: string };
     expect(await initiatorOf(request, runId)).toBe(callers.runner.uid);
+  });
+
+  test('a token restricted to another workspace gets 403 even though its user holds the run role', async ({ request }) => {
+    const callers = await ensureFixture(request);
+    const elsewhere = `${ORG_HANDLE}-runner-home`;
+    await seedPostgresPersonalNamespace(elsewhere, callers.runner.uid, 'Webhook Runner Home');
+    const headers = await mintToken(request, callers.runner, elsewhere);
+
+    const res = await fire(request, GATED_WD, headers);
+
+    expect(res.status(), await res.text()).toBe(403);
   });
 
   test('a member session fires an open workflow as that user', async ({ request }) => {

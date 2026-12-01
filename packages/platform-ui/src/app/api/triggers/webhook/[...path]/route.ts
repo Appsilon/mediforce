@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { HandlerError } from '@mediforce/platform-api/errors';
 import { assertNamespaceAccess } from '@mediforce/platform-api/auth';
 import { assertCallerMayRunWorkflow } from '@mediforce/platform-api/handlers';
-import { getPlatformServices, getAppBaseUrl } from '@/lib/platform-services';
+import { getPlatformServices } from '@/lib/platform-services';
 import { defaultBuildScope, defaultResolveCaller, jsonErrorResponse } from '@/lib/route-adapter';
 
 /**
@@ -11,7 +11,7 @@ import { defaultBuildScope, defaultResolveCaller, jsonErrorResponse } from '@/li
  *
  * The proxy proves the caller is authenticated (system X-Api-Key, a personal
  * access token, or a session). A user caller is then held to the same gates a
- * manual start applies (#1734): Membership of the URL's workspace — checked
+ * manual start applies: Membership of the URL's workspace — checked
  * before anything is looked up, so a non-member cannot probe which workflows
  * exist — and the workflow's `run` role (ADR-0019). The run is recorded as
  * theirs. The system API key bypasses both and records `webhook`, as before.
@@ -44,12 +44,14 @@ export async function POST(
 
   const caller = await defaultResolveCaller(req);
   if (caller instanceof NextResponse) return caller;
+  const scope = defaultBuildScope(caller);
   try {
     assertNamespaceAccess(caller, namespace);
-    await assertCallerMayRunWorkflow(defaultBuildScope(caller), namespace, workflowName);
+    await assertCallerMayRunWorkflow(scope, namespace, workflowName);
   } catch (err) {
     if (err instanceof HandlerError) return jsonErrorResponse(err);
-    throw err;
+    console.error('[webhook] access check failed:', err);
+    return jsonErrorResponse(new HandlerError('internal', 'Internal error'));
   }
   const triggeredBy = caller.kind === 'user' ? caller.uid : 'webhook';
 
@@ -122,17 +124,7 @@ export async function POST(
     );
   }
 
-  const baseUrl = getAppBaseUrl();
-  fetch(`${baseUrl}/api/processes/${result.runId}/run`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Api-Key': apiKey,
-    },
-    body: JSON.stringify({ triggeredBy }),
-  }).catch((err) => {
-    console.error(`[webhook] Failed to kick auto-runner for ${result.runId}:`, err);
-  });
+  void scope.system.runKicker.kick(result.runId, { triggeredBy });
 
   return NextResponse.json(
     { runId: result.runId, statusUrl: result.statusUrl },
