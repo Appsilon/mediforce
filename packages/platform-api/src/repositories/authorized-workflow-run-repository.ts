@@ -12,7 +12,7 @@ import type {
   RunStatusQueryOptions,
   WorkflowDisplayStatusCounts,
 } from '@mediforce/platform-core';
-import type { ListInstancesOptions } from '@mediforce/platform-core';
+import type { ListInstancesOptions, UpdateRunOptions } from '@mediforce/platform-core';
 import type { CallerIdentity } from '../auth';
 import { ForbiddenError } from '../errors';
 import { AuthorizedScope } from './authorized-repository';
@@ -196,9 +196,9 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
     return this.raw.summarizeRunsByWorkflow(namespace, name, includeCompleted);
   };
 
-  update = async (id: string, updates: Partial<ProcessInstance>): Promise<void> => {
+  update = async (id: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void> => {
     await this.assertMayUpdate(id, updates);
-    await this.raw.update(id, updates);
+    await this.raw.update(id, updates, options);
   };
 
   /** Same gates as `update`; see `ProcessInstanceRepository.updateIfPaused`. */

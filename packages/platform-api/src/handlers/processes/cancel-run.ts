@@ -32,7 +32,7 @@ export async function cancelRun(
     status: 'failed',
     error: reason,
     updatedAt: now,
-  });
+  }, { cause: 'cancel' });
 
   const stepExecutions = await scope.runs.getStepExecutions(input.runId);
   const runningStepExecutions = stepExecutions.filter(

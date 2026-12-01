@@ -17,7 +17,7 @@ consumers depend on the interface and receive an instance.
 | `src/postgres/migrations/` | Numbered `NNNN_*.sql` — forward-only, applied in order |
 | `src/auth/` | NextAuth session store, credentials, invites, join links, user directory, sign-in audit |
 | `src/email/` | Mailgun and SMTP clients, sender resolution |
-| `src/notifications/` | Email and webhook notification services |
+| `src/notifications/` | Email notification service; the sync-failure alert webhook |
 | `src/crypto/` | `secrets-cipher.ts` — workflow/namespace secret encryption |
 | `src/storage/` | Filesystem blob store for run artefacts |
 | `src/sync/` | OpenRouter model-registry sync and scheduling |
@@ -46,6 +46,12 @@ and both succeed. `PostgresPersonalAccessTokenRepository`
 ([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)) follows the same
 rule, and a workspace-restricted token's row cascades with its workspace rather
 than nulling — a NULL `namespace` means "every workspace", so nulling would widen it.
+
+`PostgresWebhookRepository` ([ADR-0033](../../docs/adr/0033-outbound-event-webhooks.md))
+stores a subscription's signing secret encrypted with `secrets-cipher`, not
+hashed: every delivery is signed with the plaintext. `claimDue` leases due
+rows (`FOR UPDATE SKIP LOCKED`, then pushes `next_attempt_at` past the lease)
+so two drains running at once never send the same attempt twice.
 
 **This package does not know about workflows.** It depends on `platform-core`
 and nothing else internal — not `workflow-engine`, not `agent-runtime`. Business

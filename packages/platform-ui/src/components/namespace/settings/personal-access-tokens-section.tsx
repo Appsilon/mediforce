@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, KeyRound } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { MAX_PERSONAL_ACCESS_TOKEN_EXPIRY_DAYS } from '@mediforce/platform-api/contract';
 import type {
   CreatePersonalAccessTokenOutput,
   PersonalAccessTokenView,
 } from '@mediforce/platform-api/contract';
+import { OneTimeSecretCard } from './one-time-secret-card';
 import { mediforce } from '@/lib/mediforce';
 import { useAllUserNamespaces } from '@/hooks/use-all-user-namespaces';
 import { usePersonalAccessTokens } from '@/hooks/use-personal-access-tokens';
@@ -34,7 +35,6 @@ export function PersonalAccessTokensSection({ handle, userId }: { handle: string
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [minted, setMinted] = useState<CreatePersonalAccessTokenOutput | null>(null);
-  const [copied, setCopied] = useState(false);
 
   function openForm() {
     setError(null);
@@ -56,7 +56,6 @@ export function PersonalAccessTokensSection({ handle, userId }: { handle: string
         ...(parsedExpiry !== undefined ? { expiresInDays: parsedExpiry } : {}),
       });
       setMinted(result);
-      setCopied(false);
       setShowForm(false);
       await refresh();
     } catch (err: unknown) {
@@ -75,17 +74,6 @@ export function PersonalAccessTokensSection({ handle, userId }: { handle: string
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to revoke access token.');
-    }
-  }
-
-  async function handleCopy(plaintext: string) {
-    try {
-      await navigator.clipboard.writeText(plaintext);
-      setCopied(true);
-    } catch {
-      // Clipboard access can be denied; the token is selectable in the field
-      // beside the button, so there is nothing to recover from.
-      setCopied(false);
     }
   }
 
@@ -114,45 +102,15 @@ export function PersonalAccessTokensSection({ handle, userId }: { handle: string
       </p>
 
       {minted !== null && (
-        <div className="mb-4 rounded-lg border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30 px-4 py-4">
-          <div className="flex items-start gap-2">
-            <KeyRound className="h-4 w-4 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                Token &ldquo;{minted.token.name}&rdquo; created — copy it now
-              </p>
-              <div className="flex items-center gap-2">
-                <input
-                  readOnly
-                  aria-label="Access token"
-                  value={minted.plaintext}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 font-mono text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(minted.plaintext)}
-                  className="flex items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
-                >
-                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <p className="text-xs text-green-700 dark:text-green-300">
-                Only a hash is stored, so this token cannot be shown again. Lost it? Create another
-                and revoke this one.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMinted(null)}
-              className="text-green-500 hover:text-green-700 transition-colors text-lg leading-none"
-              aria-label="Dismiss"
-            >
-              ×
-            </button>
-          </div>
-        </div>
+        <OneTimeSecretCard
+          key={minted.plaintext}
+          icon={<KeyRound className="h-4 w-4" />}
+          title={<>Token &ldquo;{minted.token.name}&rdquo; created — copy it now</>}
+          value={minted.plaintext}
+          valueLabel="Access token"
+          note="Only a hash is stored, so this token cannot be shown again. Lost it? Create another and revoke this one."
+          onDismiss={() => setMinted(null)}
+         />
       )}
 
       {error !== null && (

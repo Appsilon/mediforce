@@ -32,6 +32,7 @@ export { InMemoryUserProfileRepository } from './in-memory-user-profile-reposito
 export { InMemoryWorkflowAssistantInstructionsRepository } from './in-memory-workflow-assistant-instructions-repository';
 export { InMemoryCredentialsRepository } from './in-memory-credentials-repository';
 export { InMemoryPersonalAccessTokenRepository } from './in-memory-personal-access-token-repository';
+export { InMemoryWebhookRepository } from './in-memory-webhook-repository';
 export { InMemoryUserDirectoryService } from './in-memory-user-directory-service';
 export type { InMemoryDirectoryUser } from './in-memory-user-directory-service';
 

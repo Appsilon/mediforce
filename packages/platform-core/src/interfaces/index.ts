@@ -3,6 +3,7 @@ export type { AuditRepository, GetByNamespaceOptions, GetByNamespacePage } from 
 export type { ProcessRepository, WorkflowDefinitionListResult, WorkflowDefinitionGroup } from './process-repository';
 export type {
   ProcessInstanceRepository,
+  UpdateRunOptions,
   ListInstancesOptions,
   ListInstancesPageOptions,
   ListInstancesPage,
@@ -43,6 +44,14 @@ export type {
   CreatePersonalAccessTokenRecord,
   PersonalAccessTokenRepository,
 } from './personal-access-token-repository';
+export type {
+  ClaimedWebhookDelivery,
+  CreateWebhookSubscriptionRecord,
+  EnqueueWebhookDeliveryRecord,
+  ListWebhookDeliveriesOptions,
+  WebhookAttemptRecord,
+  WebhookRepository,
+} from './webhook-repository';
 export type { WorkflowSecretsRepository } from './workflow-secrets-repository';
 export type {
   WorkflowAssistantInstructions,

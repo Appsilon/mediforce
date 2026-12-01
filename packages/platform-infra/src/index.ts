@@ -40,7 +40,6 @@ export type {
 
 // Notifications + email
 export { EmailNotificationService } from './notifications/mailgun-notification-service';
-export { WebhookNotificationService } from './notifications/webhook-notification-service';
 export { createMailgunSender } from './email/mailgun-client';
 export type { MailgunConfig } from './email/mailgun-client';
 export { createSmtpSender } from './email/smtp-client';
@@ -76,6 +75,7 @@ export { PostgresUserProfileRepository } from './postgres/repositories/user-prof
 export { PostgresWorkflowAssistantInstructionsRepository } from './postgres/repositories/workflow-assistant-instructions-repository';
 export { PostgresCredentialsRepository } from './postgres/repositories/credentials-repository';
 export { PostgresPersonalAccessTokenRepository } from './postgres/repositories/personal-access-token-repository';
+export { PostgresWebhookRepository } from './postgres/repositories/webhook-repository';
 export { PostgresPlatformSettingsRepository } from './postgres/repositories/platform-settings-repository';
 export { createPostgresClient, getSharedPostgresClient } from './postgres/client';
 export type { Database } from './postgres/client';

@@ -655,6 +655,7 @@ export type {
   WorkflowDefinitionListResult,
   WorkflowDefinitionGroup,
   ProcessInstanceRepository,
+  UpdateRunOptions,
   ListInstancesOptions,
   ListInstancesPageOptions,
   ListInstancesPage,
@@ -701,6 +702,12 @@ export type {
   CredentialsRepository,
   CreatePersonalAccessTokenRecord,
   PersonalAccessTokenRepository,
+  ClaimedWebhookDelivery,
+  CreateWebhookSubscriptionRecord,
+  EnqueueWebhookDeliveryRecord,
+  ListWebhookDeliveriesOptions,
+  WebhookAttemptRecord,
+  WebhookRepository,
   WorkflowSecretsRepository,
   SendEmailParams,
   SendEmailResult,
@@ -841,6 +848,26 @@ export type {
   PersonalAccessToken,
   PersonalAccessTokenStatus,
 } from './schemas/personal-access-token';
+export {
+  WebhookEventTypeSchema,
+  WEBHOOK_EVENT_TYPES,
+  WebhookEventSchema,
+  WebhookSubscriptionSchema,
+  WEBHOOK_SIGNING_SECRET_PREFIX,
+  WebhookDeliveryStatusSchema,
+  WebhookDeliverySchema,
+  WEBHOOK_DELIVERY_RETENTION_MS,
+  nextWebhookAttemptAt,
+} from './schemas/webhook';
+export type {
+  WebhookEventType,
+  WebhookTaskKind,
+  WebhookEvent,
+  WebhookPingEvent,
+  WebhookSubscription,
+  WebhookDeliveryStatus,
+  WebhookDelivery,
+} from './schemas/webhook';
 
 // Parser (YAML process definition parsing)
 export { parseProcessDefinition, type ParseResult } from './parser/index';

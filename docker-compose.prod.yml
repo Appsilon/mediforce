@@ -219,6 +219,10 @@ services:
       # mediforce-built:* images no workflow, agent, catalog entry or live run
       # names. On unless set to `false`; `mediforce system prune-images` still works.
       - ENABLE_IMAGE_PRUNE=${ENABLE_IMAGE_PRUNE:-}
+      # Outbound event webhooks refuse receivers on private, loopback and
+      # link-local addresses. `true` allows them, for an on-prem estate whose
+      # receivers live on the internal network (ADR-0033 §8).
+      - ALLOW_PRIVATE_WEBHOOK_URLS=${ALLOW_PRIVATE_WEBHOOK_URLS:-}
       # Boot refuses to start without an email provider unless this is true.
       - MEDIFORCE_DISABLE_EMAIL=${MEDIFORCE_DISABLE_EMAIL:-}
       - EMAIL_PROVIDER=${EMAIL_PROVIDER:-}

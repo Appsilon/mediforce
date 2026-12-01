@@ -353,6 +353,16 @@ expiring. A token cannot mint or revoke tokens.
 _Avoid_: "API key" — that is the deployment-wide `PLATFORM_API_KEY`, which acts
 as the system and bypasses Roles.
 
+**Webhook Subscription** *(outbound events)*:
+A Workspace's URL that receives a signed POST when one of its chosen events
+happens — `task.created`, `task.completed`, `run.paused`, `run.completed`,
+`run.failed`, `run.cancelled` ([ADR-0033](docs/adr/0033-outbound-event-webhooks.md)).
+The payload carries ids and links only; the receiver reads the rest with its
+own **Personal Access Token**. Each event to each subscription is a
+**Webhook Delivery**, retried for a day before it is `dead`.
+_Avoid_: "webhook" alone — a **webhook trigger** is the inbound call that
+starts a Run.
+
 **Membership** *(workspace governance level)*:
 The kind of seat a User holds inside one Workspace: `owner | admin | member`.
 Owners can delete the Workspace and

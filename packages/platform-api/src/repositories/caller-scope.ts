@@ -14,6 +14,7 @@ import type {
   TriggerRepository,
   UserDirectoryService,
   UserProfileRepository,
+  WebhookRepository,
 } from '@mediforce/platform-core';
 import type {
   CronTrigger,
@@ -108,6 +109,11 @@ export interface CallerScope {
    * token handlers decide whose tokens a caller may reach, not a workspace gate.
    */
   readonly personalAccessTokens: PersonalAccessTokenRepository;
+  /**
+   * Outbound event webhooks (ADR-0033). Raw, like `personalAccessTokens`: the
+   * webhook handlers gate every call on workspace admin themselves.
+   */
+  readonly webhooks: WebhookRepository;
 
   // System services (engine, manual trigger, etc.) — handlers use these
   // when delegating to engine machinery (resume, advance, create-run).

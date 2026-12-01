@@ -154,6 +154,12 @@ export { redeemJoinLink } from './join-links/redeem-join-link';
 export { createPersonalAccessToken } from './tokens/create-personal-access-token';
 export { listPersonalAccessTokens } from './tokens/list-personal-access-tokens';
 export { revokePersonalAccessToken } from './tokens/revoke-personal-access-token';
+export { listWebhookSubscriptions } from './webhooks/list-webhook-subscriptions';
+export { createWebhookSubscription } from './webhooks/create-webhook-subscription';
+export { updateWebhookSubscription } from './webhooks/update-webhook-subscription';
+export { deleteWebhookSubscription } from './webhooks/delete-webhook-subscription';
+export { testWebhookSubscription } from './webhooks/test-webhook-subscription';
+export { listWebhookDeliveries } from './webhooks/list-webhook-deliveries';
 
 export { listToolCatalogEntries } from './tool-catalog/list-entries';
 export { getToolCatalogEntry } from './tool-catalog/get-entry';

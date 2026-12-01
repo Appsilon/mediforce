@@ -17,6 +17,7 @@ import { WorkspaceRolesSection } from '@/components/namespace/settings/workspace
 import { WorkspaceSecretsSection } from '@/components/namespace/settings/workspace-secrets-section';
 import { ModelSettingsSection } from '@/components/namespace/settings/model-settings-section';
 import { PersonalAccessTokensSection } from '@/components/namespace/settings/personal-access-tokens-section';
+import { WebhookSubscriptionsSection } from '@/components/namespace/settings/webhook-subscriptions-section';
 
 export default function WorkspaceConfigPage() {
   const params = useParams();
@@ -150,6 +151,10 @@ export default function WorkspaceConfigPage() {
         {canEditProfile && user !== null && user.id !== '' && (
           <WorkspaceSecretsSection handle={handle} userId={user.id} />
         )}
+
+        {/* Outbound event webhooks (ADR-0033): every endpoint is owner/admin
+            only, so a plain member is not shown a section that would 403. */}
+        {canEditProfile && <WebhookSubscriptionsSection handle={handle} />}
 
         {canEditProfile && <WorkspaceAdministrationSection handle={handle} />}
 

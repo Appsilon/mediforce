@@ -106,6 +106,8 @@ prints its real arguments; the tables below name the ones that are required.
 | `users clear-must-change-password --uid` | Release someone stuck in first-password setup |
 | `token list [--uid]` | Personal access tokens, live and spent (`--uid` with the system key) |
 | `token revoke <id>` | Revoke a personal access token (system key only; a token cannot revoke tokens) |
+| `webhook-subscription list\|create\|enable\|disable\|delete\|test --namespace` | Outbound event webhooks (owners and admins). `create --url --events task.created,run.failed [--workflow]` prints the signing secret once; `test <id>` sends one signed ping |
+| `webhook-subscription deliveries --namespace [--subscription] [--status pending\|delivered\|dead]` | The delivery outbox: what was sent, what is retrying, what gave up |
 
 ## Images
 

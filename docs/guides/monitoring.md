@@ -285,7 +285,10 @@ at the server, or ports 80/443 are blocked.
 ### Heartbeat (healthchecks.io)
 
 No successful heartbeat ping for 30 minutes. Cron triggers, the
-stranded-run sweep and the removal of finished runs' worktrees have stopped. First check: `crontab -l | grep mediforce-heartbeat`
+stranded-run sweep, retries of outbound webhook deliveries
+([ADR-0033](../adr/0033-outbound-event-webhooks.md); first sends still go out),
+the deletion of month-old finished deliveries
+and the removal of finished runs' worktrees have stopped. First check: `crontab -l | grep mediforce-heartbeat`
 and `tail /opt/mediforce/logs/heartbeat.log`. `FAIL <code>` lines mean the POST
 got an error status, and a bare `FAIL` means nothing answered. Behind Cloudflare,
 a `FAIL 403` that `platform-ui`'s logs don't explain is usually Cloudflare's
