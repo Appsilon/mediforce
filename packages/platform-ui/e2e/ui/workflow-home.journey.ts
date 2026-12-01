@@ -29,14 +29,14 @@ test.describe('Workflow Home Journey', () => {
     // Close popover
     await page.locator('body').click({ position: { x: 0, y: 0 } });
 
-    // Navigate to run detail by clicking an active run row scoped to the
-    // Supply Chain Review card specifically — the shared `test` namespace
-    // now has running seed instances under other workflow definitions too
-    // (e.g. L3 API journey fixtures), so an unscoped "first In Progress on
-    // the page" click is no longer guaranteed to land on Supply Chain
-    // Review.
-    const supplyChainCard = page.locator('div.rounded-lg', { hasText: 'Supply Chain Review' }).first();
-    await supplyChainCard.getByText('In Progress').first().click();
+    // Navigate to run detail via the dedicated runs list, filtered to Supply
+    // Chain Review — the home card only previews its 3 most-recently-updated
+    // runs, and with 9 active runs under this workflow the one seeded as
+    // 'running' is not guaranteed to be among them (same class of ordering
+    // issue the comment above used to describe for the whole page).
+    await page.goto(`/${TEST_ORG_HANDLE}/runs?workflow=${encodeURIComponent('Supply Chain Review')}`);
+    const row = page.locator('tbody tr', { hasText: 'In Progress' }).first();
+    await row.getByRole('link', { name: 'View' }).click();
     await expect(page.getByRole('heading', { name: 'Supply Chain Review' })).toBeVisible({ timeout: 30_000 });
   });
 });
