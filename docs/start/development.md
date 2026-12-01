@@ -248,8 +248,10 @@ default version (`mediforce workflow set-default-version <name> --namespace
 --namespace <handle>` reads it back. A member who holds neither sees the
 controls greyed out with the reason on them — Start on the Runs tab, and Save,
 Edit and the workflow's ⋯ menu for `edit` — rather than a 403 arriving as a raw
-error once they click. Cron and webhook firings are
-unaffected: they run as the system, and a Role is something a person holds.
+error once they click. Cron firings, and webhooks fired with the system
+`PLATFORM_API_KEY`, are unaffected: they run as the system, and a Role is
+something a person holds. A webhook fired with a personal access token or a
+session is that person starting the run, so it needs the `run` role too.
 An empty list still means any member of the workspace, and that is where a
 workflow registered by the CLI, an import or the seeded builtins stays.
 

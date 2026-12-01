@@ -207,12 +207,13 @@ afterEach(() => {
 
 describe('food-log-proxy: webhook → http → reshape → polling', () => {
   it('chains two action steps and reshapes the upstream response', async () => {
-    const payload = { meal: 'oats with spinach', kcal: 420 };
+    const entry = { meal: 'oats with spinach', kcal: 420 };
+    const payload = { entry };
     const webhookReq = new NextRequest(
       'http://localhost/api/triggers/webhook/examples/food-log-proxy/food-log',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key' },
         body: JSON.stringify(payload),
       },
     );
@@ -261,7 +262,7 @@ describe('food-log-proxy: webhook → http → reshape → polling', () => {
     expect(polledStatus).toBe('completed');
     expect(polledFinalOutput).toEqual({
       proxyStatus: 200,
-      echoedPayload: payload,
+      echoedPayload: entry,
       echoedMethod: 'POST',
       source: 'food-log-proxy',
     });

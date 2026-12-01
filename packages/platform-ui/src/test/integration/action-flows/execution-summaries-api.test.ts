@@ -248,7 +248,7 @@ describe('execution-summaries-api: webhook → http action → polling → echo 
       'http://localhost/api/triggers/webhook/examples/execution-summaries-api/execution-summaries',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key' },
         body: JSON.stringify(payload),
       },
     );
@@ -318,13 +318,15 @@ describe('execution-summaries-api: webhook → http action → polling → echo 
 
   it('returns 500 when PLATFORM_API_KEY is missing instead of silently dropping the run', async () => {
     const savedApiKey = process.env.PLATFORM_API_KEY;
+    const savedAdminKey = process.env.PLATFORM_ADMIN_API_KEY;
     delete process.env.PLATFORM_API_KEY;
+    process.env.PLATFORM_ADMIN_API_KEY = 'test-admin-key';
     try {
       const webhookReq = new NextRequest(
         'http://localhost/api/triggers/webhook/examples/execution-summaries-api/execution-summaries',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-admin-key' },
           body: JSON.stringify({ summary: { hello: 'world' } }),
         },
       );
@@ -340,6 +342,11 @@ describe('execution-summaries-api: webhook → http action → polling → echo 
       expect(webhookJson.runId.length).toBeGreaterThan(0);
     } finally {
       process.env.PLATFORM_API_KEY = savedApiKey;
+      if (savedAdminKey === undefined) {
+        delete process.env.PLATFORM_ADMIN_API_KEY;
+      } else {
+        process.env.PLATFORM_ADMIN_API_KEY = savedAdminKey;
+      }
     }
   });
 });
