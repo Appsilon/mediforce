@@ -205,10 +205,12 @@ export const queryKeys = {
    *  (ADR-0025). Summaries only; one Skill's files live under `skill`. */
   skills: (handle: string) => ['skills', handle] as const,
   skill: (namespace: string, id: string) => ['skill', namespace, id] as const,
+  skillShares: (namespace: string, id: string) => ['skill-shares', namespace, id] as const,
   /** Every agent definition the caller can see — what "used by" counts. */
   agentDefinitions: () => ['agent-definitions'] as const,
   /** One agent definition (singular `agent-definition`). */
   agentDefinition: (agentId: string) => ['agent-definition', agentId] as const,
+  agentShares: (agentId: string) => ['agent-shares', agentId] as const,
   /** Whether one image resolves one command. Keyed by reference, which a deploy
    *  can rebuild (`:latest`), so an answer is refreshed on a live interval. */
   imageCommandCheck: (handle: string, image: string, command: string) =>

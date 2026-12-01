@@ -52,6 +52,11 @@ entry is `<namespace>/<id>`, or a bare `<id>` for a Skill in the agent's own
 workspace; an empty list removes them all. The API refuses a Skill the agent may
 not hold (ADR-0025 decision 3), naming it.
 
+`skill share|unshare|list-shares <id> --namespace <ns> --target-namespace <ns>`
+and the equivalent `agent share|unshare|list-shares <id> --target-namespace <ns>`
+grant or revoke one other workspace's reachability to a private Skill or Agent,
+without making it public ([ADR-0032](../../docs/adr/0032-cross-workspace-resource-sharing.md)).
+
 `agent set-image <id> --image <tag>` sets the image an agent runs in; an empty
 tag falls back to `mediforce-golden-image`. `agent create --image` sets it on
 create.

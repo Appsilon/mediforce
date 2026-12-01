@@ -37,6 +37,28 @@ describe('deleteAgent handler', () => {
     expect(err).toBeInstanceOf(NotFoundError);
   });
 
+  it('revokes outstanding shares on delete (ADR-0032)', async () => {
+    const created = await agentDefinitionRepo.create({
+      kind: 'plugin',
+      name: 'Mapper',
+      iconName: 'Bot',
+      description: 'd',
+      foundationModel: 'm',
+      systemPrompt: 'p',
+      inputDescription: 'i',
+      outputDescription: 'o',
+      namespace: 'team-alpha',
+      visibility: 'private',
+    });
+    const scope = buildScope(['team-alpha']);
+    await scope.shares.grant({
+      resourceKind: 'agent', ownerNamespace: 'team-alpha', resourceId: created.id,
+      targetNamespace: 'team-beta', grantedBy: 'u-1',
+    });
+    await deleteAgent({ id: created.id }, scope);
+    expect(await scope.shares.listGrantedBy('agent', 'team-alpha', created.id)).toEqual([]);
+  });
+
   it('deleteAgent throws NotFoundError for a non-system member on a namespace-less public agent', async () => {
     const created = await agentDefinitionRepo.create({
       kind: 'plugin',

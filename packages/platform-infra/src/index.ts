@@ -52,6 +52,7 @@ export type { ResolvedEmailSender } from './email/resolve-sender';
 export { PostgresToolCatalogRepository } from './postgres/repositories/tool-catalog-repository';
 export { PostgresImageCatalogRepository } from './postgres/repositories/image-catalog-repository';
 export { PostgresSkillRepository } from './postgres/repositories/skill-repository';
+export { PostgresResourceShareRepository } from './postgres/repositories/resource-share-repository';
 export { PostgresNamespaceRepository } from './postgres/repositories/namespace-repository';
 export { PostgresAuditRepository } from './postgres/repositories/audit-repository';
 export { PostgresOAuthProviderRepository } from './postgres/repositories/oauth-provider-repository';

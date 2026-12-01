@@ -56,12 +56,19 @@ describe('resolveSkillsForStep', () => {
     for (const skill of skills) stored.set(`${skill.namespace}/${skill.id}`, skill);
   };
 
+  let shared: Map<string, string[]>;
+
   beforeEach(() => {
     agentRepo = new InMemoryAgentDefinitionRepository();
     stored = new Map();
+    shared = new Map();
     deps = {
       agentDefinitionRepo: agentRepo,
       skillRepo: { getById: async (namespace, id) => stored.get(`${namespace}/${id}`) ?? null },
+      shareRepo: {
+        listGrantedBy: async (_kind, ownerNamespace, resourceId) =>
+          (shared.get(`${ownerNamespace}/${resourceId}`) ?? []).map((targetNamespace) => ({ targetNamespace })),
+      },
     };
   });
 
@@ -111,6 +118,15 @@ describe('resolveSkillsForStep', () => {
     await holdingAgent([{ namespace: 'beta', id: 'internal-sop' }]);
 
     await expect(resolveSkillsForStep(makeStep({ agentId: 'mapper' }), deps, workflow)).rejects.toThrow(SkillNotFoundError);
+  });
+
+  it('[DATA] resolves another workspace\'s private skill once it is shared with the agent\'s namespace (ADR-0032)', async () => {
+    store(makeSkill('beta', 'internal-sop'));
+    await holdingAgent([{ namespace: 'beta', id: 'internal-sop' }]);
+    shared.set('beta/internal-sop', ['alpha']);
+
+    const skills = await resolveSkillsForStep(makeStep({ agentId: 'mapper' }), deps, workflow);
+    expect(skills?.map((skill) => `${skill.namespace}/${skill.id}`)).toEqual(['beta/internal-sop']);
   });
 
   it('[ERROR] refuses a private skill on a public agent, even from its own workspace', async () => {

@@ -10,6 +10,11 @@ export async function deleteAgent(
   // wrapper's `delete` will also enforce the namespace-write gate.
   const existing = await loadOr404(scope.agentDefinitions.getById(input.id), 'Agent not found');
   await scope.agentDefinitions.delete(input.id);
+  if (existing.namespace !== undefined) {
+    const shares = await scope.shares.listGrantedBy('agent', existing.namespace, input.id);
+    await Promise.all(shares.map((share) =>
+      scope.shares.revoke('agent', existing.namespace!, input.id, share.targetNamespace)));
+  }
   const actor = actorFromCaller(scope);
   await scope.system.audit.append({
     ...actor,

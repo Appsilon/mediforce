@@ -79,6 +79,9 @@ import {
   skillUpdateCommand,
   skillDeleteCommand,
   skillImportCommand,
+  skillShareCommand,
+  skillUnshareCommand,
+  skillListSharesCommand,
 } from './commands/skill';
 import { agentGetCommand } from './commands/agent-get';
 import { agentVersionsCommand } from './commands/agent-versions';
@@ -86,6 +89,7 @@ import { agentDeleteCommand } from './commands/agent-delete';
 import { agentSetVisibilityCommand } from './commands/agent-set-visibility';
 import { agentSetImageCommand } from './commands/agent-set-image';
 import { agentSetSkillsCommand } from './commands/agent-set-skills';
+import { agentShareCommand, agentUnshareCommand, agentListSharesCommand } from './commands/agent-share';
 import { agentCreateCommand } from './commands/agent-create';
 import { agentAssistantAskCommand } from './commands/agent-assistant-ask';
 import { modelListCommand } from './commands/model-list';
@@ -290,6 +294,9 @@ export const TREE: Record<string, BranchEntry> = {
       'set-skills': { description: 'Replace the Skills an agent holds', fn: agentSetSkillsCommand },
       'set-image': { description: 'Set the image an agent runs in', fn: agentSetImageCommand },
       'assistant-ask': { description: 'Ask the Agent catalog\'s AI Assistant a single question', fn: agentAssistantAskCommand },
+      share: { description: 'Share a private Agent with another workspace', fn: agentShareCommand },
+      unshare: { description: 'Revoke a workspace\'s access to a shared Agent', fn: agentUnshareCommand },
+      'list-shares': { description: 'List the workspaces an Agent is shared with', fn: agentListSharesCommand },
     },
   },
   'tool-catalog': {
@@ -309,6 +316,9 @@ export const TREE: Record<string, BranchEntry> = {
       update: { description: 'Replace a Skill\'s files or change its visibility', fn: skillUpdateCommand },
       delete: { description: 'Delete a Skill', fn: skillDeleteCommand },
       import: { description: 'Create or update Skills from a GitHub repo\'s skill folders', fn: skillImportCommand },
+      share: { description: 'Share a private Skill with another workspace', fn: skillShareCommand },
+      unshare: { description: 'Revoke a workspace\'s access to a shared Skill', fn: skillUnshareCommand },
+      'list-shares': { description: 'List the workspaces a Skill is shared with', fn: skillListSharesCommand },
     },
   },
   'agent-run': {

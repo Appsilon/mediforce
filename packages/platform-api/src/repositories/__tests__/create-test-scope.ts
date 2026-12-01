@@ -20,6 +20,7 @@ import {
   InMemoryProcessRepository,
   InMemoryToolCatalogRepository,
   InMemorySkillRepository,
+  InMemoryResourceShareRepository,
   InMemoryImageCatalogRepository,
   InMemoryTriggerRepository,
   InMemoryAgentOAuthTokenRepository,
@@ -206,6 +207,7 @@ export interface TestScopeOverrides {
   readonly triggerRepo?: InMemoryTriggerRepository;
   readonly toolCatalogRepo?: InMemoryToolCatalogRepository;
   readonly skillRepo?: InMemorySkillRepository;
+  readonly resourceShareRepo?: InMemoryResourceShareRepository;
   readonly imageCatalogRepo?: InMemoryImageCatalogRepository;
   readonly oauthProviderRepo?: InMemoryOAuthProviderRepository;
   readonly agentOAuthTokenRepo?: InMemoryAgentOAuthTokenRepository;
@@ -270,6 +272,7 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     triggerRepo: overrides.triggerRepo ?? new InMemoryTriggerRepository(),
     toolCatalogRepo: overrides.toolCatalogRepo ?? new InMemoryToolCatalogRepository(),
     skillRepo: overrides.skillRepo ?? new InMemorySkillRepository(),
+    resourceShareRepo: overrides.resourceShareRepo ?? new InMemoryResourceShareRepository(),
     imageCatalogRepo: overrides.imageCatalogRepo ?? new InMemoryImageCatalogRepository(),
     namespaceRepo: overrides.namespaceRepo ?? stubNamespaceRepo,
     userProfileRepo: overrides.userProfileRepo ?? new InMemoryUserProfileRepository(),

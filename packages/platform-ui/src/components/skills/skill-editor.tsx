@@ -10,6 +10,7 @@ import {
   Globe,
   Loader2,
   Lock,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import {
@@ -31,8 +32,9 @@ import { TextFilesPane } from '@/components/files/text-files-pane';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { secondaryButtonClass } from '@/components/ui/button-styles';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { ShareResourceDialog } from '@/components/sharing/share-resource-dialog';
 import { DeleteSkillDialog } from './delete-skill-dialog';
-import type { SkillWorkflow } from '@/hooks/use-skills';
+import { type SkillWorkflow, useSkillShares } from '@/hooks/use-skills';
 import { SkillHolders } from './skill-holders';
 
 const TEMPLATE: SkillFile[] = [
@@ -140,8 +142,10 @@ export function SkillEditor({
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [shareOpen, setShareOpen] = React.useState(false);
   const folderPickerRef = React.useRef<HTMLInputElement>(null);
   const zipPickerRef = React.useRef<HTMLInputElement>(null);
+  const shares = useSkillShares(skill?.namespace ?? '', skill?.id ?? '', shareOpen && skill !== null);
 
   const issues = findIssues(files, skill?.id ?? null);
   const valid = issues.byFile.size === 0 && issues.general.length === 0;
@@ -223,35 +227,49 @@ export function SkillEditor({
             Read-only
           </span>
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
-              label="Visibility"
-              value={visibility}
-              options={[
-                { value: 'private', label: <><Lock className="h-3.5 w-3.5" />Private</> },
-                { value: 'public', label: <><Globe className="h-3.5 w-3.5" />Public</> },
-              ]}
-              onChange={setVisibility}
-            />
-            {skill !== null && (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <SegmentedControl
+                label="Visibility"
+                value={visibility}
+                options={[
+                  { value: 'private', label: <><Lock className="h-3.5 w-3.5" />Private</> },
+                  { value: 'public', label: <><Globe className="h-3.5 w-3.5" />Public</> },
+                ]}
+                onChange={setVisibility}
+              />
+              {skill !== null && (
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  className={cn(secondaryButtonClass, 'text-muted-foreground')}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {skill !== null && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                  className={cn(secondaryButtonClass, 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive')}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setDeleteOpen(true)}
-                className={cn(secondaryButtonClass, 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive')}
+                onClick={() => void save()}
+                disabled={saving || valid === false || (skill !== null && changed === false)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {skill === null ? 'Create skill' : 'Save changes'}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void save()}
-              disabled={saving || valid === false || (skill !== null && changed === false)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {skill === null ? 'Create skill' : 'Save changes'}
-            </button>
+            </div>
           </div>
         )}
       </div>
@@ -360,6 +378,22 @@ export function SkillEditor({
 
       {deleteOpen && skill !== null && (
         <DeleteSkillDialog handle={handle} skill={skill} holders={holders} onClose={() => setDeleteOpen(false)} />
+      )}
+      {shareOpen && skill !== null && (
+        <ShareResourceDialog
+          label={`Skill '${skill.id}'`}
+          shares={shares.data}
+          loading={shares.isLoading}
+          onShare={async (targetNamespace) => {
+            await mediforce.skills.share({ namespace: skill.namespace, id: skill.id, targetNamespace });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.skillShares(skill.namespace, skill.id) });
+          }}
+          onUnshare={async (targetNamespace) => {
+            await mediforce.skills.unshare({ namespace: skill.namespace, id: skill.id, targetNamespace });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.skillShares(skill.namespace, skill.id) });
+          }}
+          onClose={() => setShareOpen(false)}
+        />
       )}
     </div>
   );

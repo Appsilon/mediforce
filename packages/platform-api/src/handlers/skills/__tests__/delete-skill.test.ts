@@ -58,4 +58,17 @@ describe('deleteSkill', () => {
     await kit.agentRepo.upsert('own', agentInput({ skills: [{ namespace: 'alpha', id: 'sdtm-mapping' }] }));
     await expect(deleteSkill({ namespace: 'alpha', id: 'sdtm-mapping' }, kit.outsider())).rejects.toBeInstanceOf(ForbiddenError);
   });
+
+  it('revokes outstanding shares on delete, so a later skill reusing the id starts unshared (ADR-0032)', async () => {
+    await createSkill({ namespace: 'alpha', files }, kit.member());
+    await kit.shareRepo.grant({
+      resourceKind: 'skill', ownerNamespace: 'alpha', resourceId: 'sdtm-mapping',
+      targetNamespace: 'beta', grantedBy: 'u-member',
+    });
+    await deleteSkill({ namespace: 'alpha', id: 'sdtm-mapping' }, kit.member());
+    expect(await kit.shareRepo.listGrantedBy('skill', 'alpha', 'sdtm-mapping')).toEqual([]);
+
+    await createSkill({ namespace: 'alpha', files }, kit.member());
+    expect(await kit.shareRepo.listGrantedBy('skill', 'alpha', 'sdtm-mapping')).toEqual([]);
+  });
 });

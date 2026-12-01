@@ -2,6 +2,7 @@ import type { CreateAgentDefinitionInput } from '@mediforce/platform-core';
 import {
   InMemoryAgentDefinitionRepository,
   InMemoryAuditRepository,
+  InMemoryResourceShareRepository,
   InMemorySkillRepository,
 } from '@mediforce/platform-core/testing';
 import {
@@ -35,12 +36,20 @@ export function createSkillTestKit() {
   const repo = new InMemorySkillRepository();
   const agentRepo = new InMemoryAgentDefinitionRepository();
   const auditRepo = new InMemoryAuditRepository();
+  const shareRepo = new InMemoryResourceShareRepository();
   const scopeFor = (uid: string, namespaces: string[]) =>
-    createTestScope({ skillRepo: repo, agentDefinitionRepo: agentRepo, auditRepo, caller: userCaller(uid, namespaces) });
+    createTestScope({
+      skillRepo: repo,
+      agentDefinitionRepo: agentRepo,
+      auditRepo,
+      resourceShareRepo: shareRepo,
+      caller: userCaller(uid, namespaces),
+    });
   return {
     repo,
     agentRepo,
     auditRepo,
+    shareRepo,
     member: () => scopeFor('u-member', ['alpha']),
     outsider: () => scopeFor('u-out', ['beta']),
   };

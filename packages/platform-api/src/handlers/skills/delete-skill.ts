@@ -22,6 +22,10 @@ export async function deleteSkill(
   await scope.skills.delete(input.namespace, input.id);
 
   if (existing !== null) {
+    const shares = await scope.shares.listGrantedBy('skill', input.namespace, input.id);
+    await Promise.all(shares.map((share) =>
+      scope.shares.revoke('skill', input.namespace, input.id, share.targetNamespace)));
+
     await scope.system.audit.append({
       ...actorFromCaller(scope),
       action: 'skill.deleted',

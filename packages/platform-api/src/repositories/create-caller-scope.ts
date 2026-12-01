@@ -25,6 +25,7 @@ import type {
   EvaluationRepository,
   ToolCatalogRepository,
   SkillRepository,
+  ResourceShareRepository,
   TriggerRepository,
   UserDirectoryService,
   UserProfileRepository,
@@ -57,6 +58,7 @@ import { AuthorizedHandoffRepository } from './authorized-handoff-repository';
 import { AuthorizedHumanTaskRepository } from './authorized-human-task-repository';
 import { AuthorizedImageCatalogRepository } from './authorized-image-catalog-repository';
 import { AuthorizedOAuthProviderRepository } from './authorized-oauth-provider-repository';
+import { AuthorizedResourceShareRepository } from './authorized-resource-share-repository';
 import { AuthorizedScoreRepository } from './authorized-score-repository';
 import { AuthorizedEvaluationRepository } from './authorized-evaluation-repository';
 import { AuthorizedTaskAttachmentRepository } from './authorized-task-attachment-repository';
@@ -92,6 +94,7 @@ export interface CallerScopeServices {
   readonly triggerRepo: TriggerRepository;
   readonly toolCatalogRepo: ToolCatalogRepository;
   readonly skillRepo: SkillRepository;
+  readonly resourceShareRepo: ResourceShareRepository;
   readonly imageCatalogRepo: ImageCatalogRepository;
   readonly namespaceRepo: NamespaceRepository;
   readonly userProfileRepo: UserProfileRepository;
@@ -159,6 +162,7 @@ export function createCallerScope(
     handoffs: new AuthorizedHandoffRepository(caller, services.handoffRepo),
     toolCatalog: new AuthorizedToolCatalogRepository(caller, services.toolCatalogRepo),
     skills: new AuthorizedSkillRepository(caller, services.skillRepo),
+    shares: new AuthorizedResourceShareRepository(caller, services.resourceShareRepo),
     imageCatalog: new AuthorizedImageCatalogRepository(caller, services.imageCatalogRepo),
     oauthProviders: new AuthorizedOAuthProviderRepository(
       caller,

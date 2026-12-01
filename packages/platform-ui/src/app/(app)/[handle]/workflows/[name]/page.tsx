@@ -938,7 +938,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
             </select>
             <WorkflowActionErrorView
               error={transferError}
-              hint="This workflow uses private elements that the target workspace can't reach. To transfer it, make the elements below public, then try again."
+              hint="This workflow uses private elements that the target workspace can't reach. To transfer it, make the elements below public or share them with the target workspace, then try again."
             />
             <div className="flex items-center justify-end gap-2 mt-3">
               <button
@@ -1067,7 +1067,7 @@ function CopyWorkflowDialog({
         />
         <WorkflowActionErrorView
           error={copyError}
-          hint="This workflow uses private elements that the target workspace can't reach. To copy it, make the elements below public, then try again."
+          hint="This workflow uses private elements that the target workspace can't reach. To copy it, make the elements below public or share them with the target workspace, then try again."
         />
         {versions && versions.length > 0 && setCopyVersion && (
           <>

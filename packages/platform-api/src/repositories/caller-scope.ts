@@ -37,6 +37,7 @@ import type { AuthorizedHandoffRepository } from './authorized-handoff-repositor
 import type { AuthorizedHumanTaskRepository } from './authorized-human-task-repository';
 import type { AuthorizedImageCatalogRepository } from './authorized-image-catalog-repository';
 import type { AuthorizedOAuthProviderRepository } from './authorized-oauth-provider-repository';
+import type { AuthorizedResourceShareRepository } from './authorized-resource-share-repository';
 import type { AuthorizedScoreRepository } from './authorized-score-repository';
 import type { AuthorizedEvaluationRepository } from './authorized-evaluation-repository';
 import type { AuthorizedTaskAttachmentRepository } from './authorized-task-attachment-repository';
@@ -87,6 +88,7 @@ export interface CallerScope {
   readonly handoffs: AuthorizedHandoffRepository;
   readonly toolCatalog: AuthorizedToolCatalogRepository;
   readonly skills: AuthorizedSkillRepository;
+  readonly shares: AuthorizedResourceShareRepository;
   readonly imageCatalog: AuthorizedImageCatalogRepository;
   readonly oauthProviders: AuthorizedOAuthProviderRepository;
   readonly agentOAuthTokens: AuthorizedAgentOAuthTokenRepository;
