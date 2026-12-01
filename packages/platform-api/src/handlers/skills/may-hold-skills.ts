@@ -22,7 +22,9 @@ async function skillIssues(
   const shares = await Promise.all(
     refs.map((ref, index) => {
       const skill = skills[index] ?? null;
-      return skill === null ? [] : scope.shares.listGrantedByUnchecked('skill', ref.namespace, ref.id);
+      const needsShares = skill !== null && skill.visibility === 'private'
+        && holder.visibility === 'private' && holder.namespace !== undefined && holder.namespace !== skill.namespace;
+      return needsShares ? scope.shares.listGrantedByUnchecked('skill', ref.namespace, ref.id) : [];
     }),
   );
   const issues: Issue[] = [];

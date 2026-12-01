@@ -32,8 +32,7 @@ test.describe('Workflow Home Journey', () => {
     // Navigate to run detail via the dedicated runs list, filtered to Supply
     // Chain Review — the home card only previews its 3 most-recently-updated
     // runs, and with 9 active runs under this workflow the one seeded as
-    // 'running' is not guaranteed to be among them (same class of ordering
-    // issue the comment above used to describe for the whole page).
+    // 'running' is not guaranteed to be among them.
     await page.goto(`/${TEST_ORG_HANDLE}/runs?workflow=${encodeURIComponent('Supply Chain Review')}`);
     const row = page.locator('tbody tr', { hasText: 'In Progress' }).first();
     await row.getByRole('link', { name: 'View' }).click();

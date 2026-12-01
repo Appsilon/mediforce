@@ -382,6 +382,7 @@ export function SkillEditor({
       {shareOpen && skill !== null && (
         <ShareResourceDialog
           label={`Skill '${skill.id}'`}
+          visibility={skill.visibility}
           shares={shares.data}
           loading={shares.isLoading}
           onShare={async (targetNamespace) => {

@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, primaryKey } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, text, timestamp, primaryKey, index, check } from 'drizzle-orm/pg-core';
 import { workspaces } from './workspace';
 
 export const resourceShares = pgTable(
@@ -19,5 +20,8 @@ export const resourceShares = pgTable(
     pk: primaryKey({
       columns: [table.resourceKind, table.ownerWorkspace, table.resourceId, table.targetWorkspace],
     }),
+    // The workspace-delete cascade (both FKs above) scans by target_workspace too.
+    targetWorkspaceIdx: index('resource_shares_target_workspace_idx').on(table.targetWorkspace),
+    resourceKindCheck: check('resource_shares_resource_kind_check', sql`${table.resourceKind} IN ('skill', 'agent')`),
   }),
 );

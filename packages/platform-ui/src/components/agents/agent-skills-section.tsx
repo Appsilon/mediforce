@@ -39,7 +39,8 @@ export function AgentSkillsSection({ namespace, ownsNamespace, visibility, selec
 
   const selectedKeys = new Set(selected.map(refKey));
   const holder = { namespace: ownsNamespace ? namespace : undefined, visibility };
-  const mayHold = available.filter((skill) => mayHoldSkill(holder, skill));
+  // `available` already includes only Skills shared with `namespace` (ADR-0034), so it is always the one share that matters here.
+  const mayHold = available.filter((skill) => mayHoldSkill(holder, skill, [namespace]));
   const mayHoldKeys = new Set(mayHold.map(refKey));
   const options: SkillOption[] = [
     ...mayHold.map((skill) => ({ ref: { namespace: skill.namespace, id: skill.id }, description: skill.description })),

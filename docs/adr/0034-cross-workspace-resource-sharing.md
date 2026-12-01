@@ -59,20 +59,20 @@ decision 4) becomes:
 
 `mayHoldSkill` (`platform-core`) and the Step-agent reachability check
 (`collectStepAgentIssues` in `may-hold-skills.ts`) both gain the share lookup.
-Every Skill check in the codebase routes through `mayHoldSkill`, so a Share
-applies everywhere a Skill reference is validated — register, import,
-make-public, copy, transfer, and the runtime's own
+Every Skill and Agent reference check in the codebase routes through
+`assertStepsMayUseReferences`, so a Share applies everywhere one is validated —
+register, import, make-public, copy, transfer, and the runtime's own
 `resolveSkillsForStep` — with no caller changing its own logic.
 
-Agent reachability is narrower: `collectStepAgentIssues` is wired only into
-`assertStepsMayUseReferences` (copy and transfer). `register-workflow.ts`,
-`import-workflow.ts` and `set-visibility.ts` call the skills-only
-`assertStepsMayAddSkills` and have never validated a step's `agentId` against
-its own or any other Namespace — that asymmetry predates this ADR and is
-unrelated to sharing; it means a Share on an Agent only helps the copy/transfer
-path today, not register/import/make-public. Tracked as a follow-up, not fixed
-here: closing it changes what those three handlers accept, which is its own
-regression surface to review independently of this ADR.
+`register-workflow.ts`, `import-workflow.ts` and `set-visibility.ts` used to
+call the skills-only `assertStepsMayAddSkills` and never validated a step's
+`agentId` against its own or any other Namespace — an asymmetry that predated
+this ADR. This ADR closes it: all five call sites (register, import,
+make-public, copy, transfer) now share the one `assertStepsMayUseReferences`
+check, so a Share on an Agent helps every one of them, not just copy/transfer.
+Closing the gap means those three handlers now also refuse a step whose
+`agentId` names an Agent that does not exist, or that the step may not reach —
+cases they silently accepted before.
 
 ### 3. A Share is independent of visibility
 
@@ -95,8 +95,12 @@ is refused.
 
 Same shape as `workflow_access` (ADR-0019): one row per
 `(resourceKind, ownerNamespace, resourceId, targetNamespace)`, deleted on
-unshare rather than flagged inactive. Deleting the Skill/Agent or either
-Namespace cascades the delete — there is nothing left to grant.
+unshare rather than flagged inactive. Deleting either Namespace cascades the
+delete at the database level (`resource_shares` FKs to `workspaces.handle`,
+`ON DELETE CASCADE`). A Skill or Agent has no such FK — its id is not a key
+into a single table the share row could reference — so deleting it revokes
+its shares explicitly, before the delete, in `delete-skill.ts` /
+`delete-agent.ts`: there is nothing left to grant either way.
 
 ### 6. Deleting a shared Skill/Agent keeps today's rule
 
@@ -121,14 +125,19 @@ follow-up in #1742 if demand shows up).
 - `platform-core`: `ResourceShareSchema`; `mayHoldSkill` takes the share
   lookup instead of comparing Namespaces alone.
 - `platform-infra`: `resource_shares` table + migration, repository
-  (`grant` / `revoke` / `listGrantedBy`), mirroring `workflow-access.ts`. No
-  `listGrantedTo` in v1 — nothing surfaces "what's been shared with my
-  namespace" yet; add it when a concrete surface needs it.
+  (`grant` / `revoke` / `revokeAll` / `listGrantedBy` / `listGrantedTo`),
+  mirroring `workflow-access.ts`. `listGrantedTo` is what `listSkills`
+  (`includePublic`) uses to fold in Skills privately shared with the caller's
+  Namespace — without it, the Skill and Step Skill pickers could never
+  surface a shared-in private Skill to select, even though `mayHoldSkill`
+  would accept it once chosen.
 - `platform-api`: `contract/shares.ts`; handlers
-  `handlers/shares/{share,revoke,list}-resource.ts`; `may-hold-skills.ts`'s
-  two reachability functions consult the share repository; `CallerScope`
-  wires it. No new Server Actions (ADR-0005) — route adapters in
-  `platform-ui/src/app/api/`.
+  `handlers/shares/{share,unshare,list}-{skill,agent}.ts` — one pair per
+  resource kind rather than one generic `{share,revoke,list}-resource.ts`,
+  since `share-skill`/`share-agent` differ only in which repository they
+  look up; `may-hold-skills.ts`'s two reachability functions consult the
+  share repository; `CallerScope` wires it. No new Server Actions
+  (ADR-0005) — route adapters in `platform-ui/src/app/api/`.
 - `cli`: `skill share|unshare|list-shares`, `agent share|unshare|list-shares`.
 - `platform-ui`: a Share dialog on the Skill and Agent pages; the copy/transfer
   blocking-reference list (#1707) offers "share with `<namespace>`" next to

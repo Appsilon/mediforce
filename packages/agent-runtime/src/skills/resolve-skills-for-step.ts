@@ -123,8 +123,12 @@ async function resolveOfferedSkills(
   deps: ResolveSkillsForStepDeps,
 ): Promise<Skill[]> {
   const skills = await Promise.all(refs.map((ref) => deps.skillRepo.getById(ref.namespace, ref.id)));
-  const shares = await Promise.all(refs.map((ref, index) =>
-    skills[index] === null ? [] : deps.shareRepo.listGrantedBy('skill', ref.namespace, ref.id)));
+  const shares = await Promise.all(refs.map((ref, index) => {
+    const skill = skills[index] ?? null;
+    const needsShares = skill !== null && skill.visibility === 'private'
+      && owner.visibility === 'private' && owner.namespace !== undefined && owner.namespace !== skill.namespace;
+    return needsShares ? deps.shareRepo.listGrantedBy('skill', ref.namespace, ref.id) : [];
+  }));
   return refs.map((ref, index) => {
     const skill = skills[index] ?? null;
     const sharedWith = shares[index]?.map((share) => share.targetNamespace) ?? [];

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
 import type { CallerScope } from '../../../../repositories/index';
 import { EVALUATION_ASSISTANT_PLATFORM_TOOLS, type StoredAgentTrajectoryEntry } from '@mediforce/platform-core';
-import { InMemoryAgentTrajectoryRepository, buildAgentOutputEnvelope, buildAgentRun, buildProcessInstance, buildWorkflowDefinition } from '@mediforce/platform-core/testing';
+import { InMemoryAgentTrajectoryRepository, InMemoryResourceShareRepository, InMemorySkillRepository, buildAgentOutputEnvelope, buildAgentRun, buildProcessInstance, buildWorkflowDefinition } from '@mediforce/platform-core/testing';
 import { createTestScope } from '../../../../repositories/__tests__/create-test-scope';
 import { loadEvaluationSubject } from '../../../evaluation/_lib/evaluation-subject';
 import { createEvalCase } from '../../../evaluation/eval-cases';
@@ -299,6 +299,28 @@ describe('executeEvaluationTool', () => {
       skills: [{ namespace: context.definition.namespace, id: 'grade-aes', description: 'Grade AEs by CTCAE v5', instructions: skillMd }],
     });
     expect(plain).toMatchObject({ skills: [] });
+  });
+
+  it('offers a private Skill shared from another workspace, without the caller needing write there', async () => {
+    const fixture = await evaluationFixture();
+    const skillRepo = new InMemorySkillRepository();
+    const resourceShareRepo = new InMemoryResourceShareRepository();
+    const ownerNamespace = 'owner-ws';
+    const skillMd = '---\nname: ctcae-grading\ndescription: Grade AEs by CTCAE v5\n---\nGrade by CTCAE v5.';
+
+    const ownerScope = fixture.scope(userCaller('owner-1', [ownerNamespace]), { skillRepo, resourceShareRepo });
+    await createSkill({ namespace: ownerNamespace, visibility: 'private', files: [{ path: 'SKILL.md', contents: skillMd }] }, ownerScope);
+    await ownerScope.shares.grant({ resourceKind: 'skill', ownerNamespace, resourceId: 'ctcae-grading', targetNamespace: NAMESPACE, grantedBy: 'owner-1' });
+
+    const scope = fixture.scope(undefined, { skillRepo, resourceShareRepo });
+    const { definition, step, agent } = await loadEvaluationSubject(scope, STEP, 'read');
+    const withSkill = { ...step, agent: { ...step.agent, skills: [{ namespace: ownerNamespace, id: 'ctcae-grading' }] } };
+
+    const result = await executeEvaluationTool('get_step', {}, scope, { step: STEP, definition, workflowStep: withSkill, agent });
+
+    expect(result).toMatchObject({
+      skills: [{ namespace: ownerNamespace, id: 'ctcae-grading', description: 'Grade AEs by CTCAE v5', instructions: skillMd }],
+    });
   });
 
   it('refuses the report of an Eval Run of the same step in another namespace', async () => {

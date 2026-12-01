@@ -376,6 +376,7 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
       {shareOpen && (
         <ShareResourceDialog
           label={`Agent '${name}'`}
+          visibility={visibility}
           shares={shares.data}
           loading={shares.isLoading}
           onShare={async (targetNamespace) => {

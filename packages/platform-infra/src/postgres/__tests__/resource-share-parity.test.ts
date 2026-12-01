@@ -77,6 +77,15 @@ function contract(name: string, factory: () => Promise<ResourceShareRepository>)
       await repo.revoke('skill', 'appsilon', 'sdtm-mapping', 'other-ws');
       expect(await repo.listGrantedBy('skill', 'appsilon', 'sdtm-mapping')).toEqual([]);
     });
+
+    it('listGrantedTo is scoped to the exact (resourceKind, target) and ignores other kinds and targets', async () => {
+      await repo.grant(grant());
+      await repo.grant(grant({ resourceId: 'other-skill', targetNamespace: 'other-ws' }));
+      await repo.grant(grant({ resourceKind: 'agent', targetNamespace: 'other-ws' }));
+      await repo.grant(grant({ targetNamespace: 'aa-ws' }));
+      const listed = await repo.listGrantedTo('skill', 'other-ws');
+      expect(listed.map((share) => share.resourceId).sort()).toEqual(['other-skill', 'sdtm-mapping']);
+    });
   });
 }
 
@@ -121,6 +130,13 @@ describe.skipIf(skipPg)('PostgresResourceShareRepository (parity)', () => {
   contract('PostgresResourceShareRepository', async () => {
     await testClient.unsafe(`TRUNCATE TABLE "${schemaName}"."resource_shares"`);
     return new PostgresResourceShareRepository(drizzle(testClient, { schema }));
+  });
+
+  it('refuses a resource_kind outside the check constraint', async () => {
+    await expect(testClient.unsafe(`
+      INSERT INTO "${schemaName}"."resource_shares" (resource_kind, owner_workspace, resource_id, target_workspace, granted_by)
+      VALUES ('workflow', 'appsilon', 'sdtm-mapping', 'other-ws', 'user-1')
+    `)).rejects.toThrow(/resource_shares_resource_kind_check/);
   });
 
   it('cascades: deleting the target workspace deletes its grants', async () => {

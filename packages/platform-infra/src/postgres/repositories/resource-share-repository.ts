@@ -55,6 +55,22 @@ export class PostgresResourceShareRepository implements ResourceShareRepository 
       );
   }
 
+  async revokeAll(
+    resourceKind: ResourceShareKind,
+    ownerNamespace: string,
+    resourceId: string,
+  ): Promise<void> {
+    await this.db
+      .delete(resourceShares)
+      .where(
+        and(
+          eq(resourceShares.resourceKind, resourceKind),
+          eq(resourceShares.ownerWorkspace, ownerNamespace),
+          eq(resourceShares.resourceId, resourceId),
+        ),
+      );
+  }
+
   async listGrantedBy(
     resourceKind: ResourceShareKind,
     ownerNamespace: string,
@@ -71,6 +87,20 @@ export class PostgresResourceShareRepository implements ResourceShareRepository 
         ),
       )
       .orderBy(asc(resourceShares.targetWorkspace));
+    return rows.map(toResourceShare);
+  }
+
+  async listGrantedTo(resourceKind: ResourceShareKind, targetNamespace: string): Promise<ResourceShare[]> {
+    const rows = await this.db
+      .select()
+      .from(resourceShares)
+      .where(
+        and(
+          eq(resourceShares.resourceKind, resourceKind),
+          eq(resourceShares.targetWorkspace, targetNamespace),
+        ),
+      )
+      .orderBy(asc(resourceShares.ownerWorkspace));
     return rows.map(toResourceShare);
   }
 }

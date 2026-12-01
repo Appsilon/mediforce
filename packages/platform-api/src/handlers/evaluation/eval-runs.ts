@@ -151,7 +151,9 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
     agentServers.map((name) => [name, policy?.servers[name] ?? DEFAULT_MCP_EVAL_SERVER_POLICY]),
   );
   await assertModelsRunnable(scope, definition, agents, variant);
-  const fingerprint = await computeStepFingerprint({ agentDefinitions: agents, toolCatalog: scope.toolCatalog, skills: scope.skills, shares: scope.shares }, definition, workflowStep);
+  const skills = { getById: scope.skills.getByIdUnchecked };
+  const shares = { listGrantedBy: scope.shares.listGrantedByUnchecked };
+  const fingerprint = await computeStepFingerprint({ agentDefinitions: agents, toolCatalog: scope.toolCatalog, skills, shares }, definition, workflowStep);
   const caseIds = dataset.caseIds;
   // A Variant on another model makes the step's cost history say nothing of it.
   const estimate = await estimateEvalRun(scope, step, workflowStep, frozenEvaluators, caseIds.length * input.trialsPerCase, {

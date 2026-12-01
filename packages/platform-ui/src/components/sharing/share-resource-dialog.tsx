@@ -8,6 +8,7 @@ import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/button
 
 export function ShareResourceDialog({
   label,
+  visibility,
   shares,
   loading,
   onShare,
@@ -15,6 +16,7 @@ export function ShareResourceDialog({
   onClose,
 }: {
   label: string;
+  visibility: 'public' | 'private';
   shares: ResourceShare[] | undefined;
   loading: boolean;
   onShare: (targetNamespace: string) => Promise<void>;
@@ -69,7 +71,9 @@ export function ShareResourceDialog({
             </Dialog.Close>
           </div>
           <Dialog.Description className="text-sm text-muted-foreground">
-            {label} stays private. Share it with another workspace and only that workspace can reach it — nobody else.
+            {visibility === 'public'
+              ? `${label} is public — every workspace can already reach it. A share here only takes effect if it's made private again.`
+              : `${label} stays private. Share it with another workspace and only that workspace can reach it — nobody else.`}
           </Dialog.Description>
 
           <div className="mt-4 flex gap-2">

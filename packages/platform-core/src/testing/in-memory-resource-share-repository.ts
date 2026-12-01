@@ -24,6 +24,16 @@ export class InMemoryResourceShareRepository implements ResourceShareRepository 
     this.shares.delete(this.key(resourceKind, ownerNamespace, resourceId, targetNamespace));
   }
 
+  async revokeAll(
+    resourceKind: ResourceShareKind,
+    ownerNamespace: string,
+    resourceId: string,
+  ): Promise<void> {
+    for (const share of await this.listGrantedBy(resourceKind, ownerNamespace, resourceId)) {
+      this.shares.delete(this.key(resourceKind, ownerNamespace, resourceId, share.targetNamespace));
+    }
+  }
+
   async listGrantedBy(
     resourceKind: ResourceShareKind,
     ownerNamespace: string,
@@ -37,6 +47,13 @@ export class InMemoryResourceShareRepository implements ResourceShareRepository 
           share.resourceId === resourceId,
       )
       .sort((left, right) => (left.targetNamespace < right.targetNamespace ? -1 : 1))
+      .map((share) => structuredClone(share));
+  }
+
+  async listGrantedTo(resourceKind: ResourceShareKind, targetNamespace: string): Promise<ResourceShare[]> {
+    return [...this.shares.values()]
+      .filter((share) => share.resourceKind === resourceKind && share.targetNamespace === targetNamespace)
+      .sort((left, right) => (left.ownerNamespace < right.ownerNamespace ? -1 : 1))
       .map((share) => structuredClone(share));
   }
 }

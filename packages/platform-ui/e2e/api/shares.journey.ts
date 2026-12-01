@@ -3,6 +3,7 @@ import { agentStepWorkflow } from '../helpers/agent-step-runs';
 import {
   OUTSIDER_NAMESPACE,
   TEST_ORG_HANDLE,
+  apiKeyHeaders,
   sessionCookieHeaders,
   setupMultiNamespaceCallers,
   type MultiNamespaceFixture,
@@ -131,9 +132,86 @@ test.describe('resource shares API journey', () => {
         data: agentStepWorkflow(workflowName, { agentId, agent: { prompt: 'Map the data.' } }),
       });
       expect(allowed.status(), await allowed.text()).toBe(201);
+
+      const revoke = await request.delete(`/api/agents/${agentId}/shares/${TEST_ORG_HANDLE}`, { headers: outsider });
+      expect(revoke.status(), await revoke.text()).toBe(200);
+
+      const refusedAgain = await request.post(`/api/workflow-definitions?namespace=${TEST_ORG_HANDLE}`, {
+        headers: member,
+        data: agentStepWorkflow(`${workflowName}-2`, { agentId, agent: { prompt: 'Map the data.' } }),
+      });
+      expect(refusedAgain.status()).toBe(400);
+      expect(await refusedAgain.text()).toContain(`agent '${agentId}' does not exist`);
     } finally {
       await request.delete(`/api/workflow-definitions/${workflowName}?namespace=${TEST_ORG_HANDLE}`, { headers: member });
       await request.delete(`/api/agents/${agentId}`, { headers: outsider });
+    }
+  });
+
+  test('a shared Skill reaches the workspace it was shared with on copy and transfer, and not before', async ({ request }) => {
+    const api = apiKeyHeaders();
+    const stamp = Date.now();
+    const skillName = `e2e-share-copy-skill-${stamp}`;
+    const copyName = `e2e-share-copy-wd-${stamp}`;
+    const transferName = `e2e-share-transfer-wd-${stamp}`;
+
+    // Owned by TEST_ORG_HANDLE itself, so registering the source workflows there
+    // always succeeds regardless of sharing — only the copy/transfer target's
+    // reachability is what this proves.
+    const createSkill = await request.post(`/api/skills?namespace=${TEST_ORG_HANDLE}`, {
+      headers: api,
+      data: { files: [{ path: 'SKILL.md', contents: `---\nname: ${skillName}\ndescription: Derive ADaM ADSL\n---\n` }] },
+    });
+    expect(createSkill.status(), await createSkill.text()).toBe(201);
+
+    const skillRef = { agent: { prompt: 'Map the data.', skills: [{ namespace: TEST_ORG_HANDLE, id: skillName }] } };
+    for (const name of [copyName, transferName]) {
+      const register = await request.post(`/api/workflow-definitions?namespace=${TEST_ORG_HANDLE}`, {
+        headers: api,
+        data: agentStepWorkflow(name, skillRef),
+      });
+      expect(register.status(), await register.text()).toBe(201);
+    }
+
+    try {
+      const copyRefused = await request.post(
+        `/api/workflow-definitions/${copyName}/copy?namespace=${TEST_ORG_HANDLE}&targetNamespace=${OUTSIDER_NAMESPACE}`,
+        { headers: api, data: {} },
+      );
+      expect(copyRefused.status()).toBe(400);
+      expect(await copyRefused.text()).toContain(`skill '${TEST_ORG_HANDLE}/${skillName}' is private to workspace '${TEST_ORG_HANDLE}'`);
+
+      const transferRefused = await request.post(`/api/workflow-definitions/${transferName}/transfer`, {
+        headers: api,
+        data: { sourceNamespace: TEST_ORG_HANDLE, targetNamespace: OUTSIDER_NAMESPACE },
+      });
+      expect(transferRefused.status()).toBe(400);
+      expect(await transferRefused.text()).toContain(`skill '${TEST_ORG_HANDLE}/${skillName}' is private to workspace '${TEST_ORG_HANDLE}'`);
+
+      const grant = await request.post(`/api/skills/${skillName}/shares?namespace=${TEST_ORG_HANDLE}`, {
+        headers: api,
+        data: { targetNamespace: OUTSIDER_NAMESPACE },
+      });
+      expect(grant.status(), await grant.text()).toBe(200);
+
+      const copyAllowed = await request.post(
+        `/api/workflow-definitions/${copyName}/copy?namespace=${TEST_ORG_HANDLE}&targetNamespace=${OUTSIDER_NAMESPACE}`,
+        { headers: api, data: {} },
+      );
+      expect(copyAllowed.status(), await copyAllowed.text()).toBe(201);
+
+      const transferAllowed = await request.post(`/api/workflow-definitions/${transferName}/transfer`, {
+        headers: api,
+        data: { sourceNamespace: TEST_ORG_HANDLE, targetNamespace: OUTSIDER_NAMESPACE },
+      });
+      expect(transferAllowed.status(), await transferAllowed.text()).toBe(200);
+    } finally {
+      const noRuns = { data: { expectedRunCount: 0 } };
+      await request.delete(`/api/workflow-definitions/${copyName}?namespace=${TEST_ORG_HANDLE}`, { headers: api, ...noRuns });
+      await request.delete(`/api/workflow-definitions/${copyName}?namespace=${OUTSIDER_NAMESPACE}`, { headers: api, ...noRuns });
+      await request.delete(`/api/workflow-definitions/${transferName}?namespace=${TEST_ORG_HANDLE}`, { headers: api, ...noRuns });
+      await request.delete(`/api/workflow-definitions/${transferName}?namespace=${OUTSIDER_NAMESPACE}`, { headers: api, ...noRuns });
+      await request.delete(`/api/skills/${skillName}?namespace=${TEST_ORG_HANDLE}`, { headers: api });
     }
   });
 });
