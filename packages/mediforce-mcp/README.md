@@ -13,6 +13,7 @@ Runs over stdio: `mediforce-mcp`.
 | `dry_run_workflow` | Register a definition and start a dry run |
 | `get_run_status` | Run status and step progress |
 | `list_run_tasks` | Pending human tasks for a run |
+| `get_task_context` | Evidence for one task (previous output, agent output, files) and the JSON Schema of its completion payload |
 | `complete_task` | Complete a human task with a payload |
 | `get_run_logs` | Audit events and step executions |
 | `list_models` | Query the model registry |

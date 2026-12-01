@@ -1,6 +1,7 @@
 import type {
   ProcessInstance,
   RunDefinitionPin,
+  RunLifecycle,
   RunNameEntry,
   WorkflowDisplayStatus,
 } from '../schemas/process-instance';
@@ -61,6 +62,11 @@ export interface ListInstancesPage {
   readonly nextCursor?: string;
 }
 
+export interface RunStatusQueryOptions {
+  /** Only runs updated strictly after this instant. */
+  readonly updatedSince?: Date;
+}
+
 /** Per-`WorkflowDisplayStatus` counts for the Workflows tab's KPI cards —
  *  computed as a single grouped COUNT in Postgres, not by fetching rows and
  *  tallying in JS. Respects the same `namespace`/`dryRun`/`archived` filters
@@ -85,6 +91,11 @@ export interface WorkflowRunSummaryResult {
   total: number;
   active: number;
   latest: ProcessInstance[];
+}
+
+/** Why a run update changes its status, where the status alone cannot say (see `update`). */
+export interface UpdateRunOptions {
+  readonly cause?: 'cancel';
 }
 
 /**
@@ -182,8 +193,21 @@ export interface ProcessInstanceRepository {
     allowed: readonly string[],
   ): Promise<RunDefinitionPin[]>;
 
-  getByStatusAll(status: InstanceStatus): Promise<ProcessInstance[]>;
-  getByStatusInNamespaces(status: InstanceStatus, allowed: readonly string[]): Promise<ProcessInstance[]>;
+  /**
+   * Projected `RunLifecycle` view of the named runs, system actor only: the
+   * heartbeat's worktree sweep reads the status of every run with a worktree
+   * on disk in one query. Missing ids are absent from the result.
+   */
+  getLifecyclesAll(instanceIds: readonly string[]): Promise<RunLifecycle[]>;
+
+  /** `updatedSince` keeps only runs updated after that instant, filtered in
+   *  storage — for a status like `failed` whose history only grows. */
+  getByStatusAll(status: InstanceStatus, options?: RunStatusQueryOptions): Promise<ProcessInstance[]>;
+  getByStatusInNamespaces(
+    status: InstanceStatus,
+    allowed: readonly string[],
+    options?: RunStatusQueryOptions,
+  ): Promise<ProcessInstance[]>;
 
   /**
    * Every non-deleted run a `spawn` step fired from `parentInstanceId`,
@@ -197,7 +221,12 @@ export interface ProcessInstanceRepository {
     allowed: readonly string[],
   ): Promise<ProcessInstance[]>;
 
-  update(instanceId: string, updates: Partial<ProcessInstance>): Promise<void>;
+  /**
+   * `options.cause` says why a status changes when the status alone cannot:
+   * a cancelled run is stored as `failed`, and the outbound `run.cancelled`
+   * event (ADR-0033) needs to tell the two apart. Storage ignores it.
+   */
+  update(instanceId: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void>;
 
   /**
    * Compare-and-set: applies `updates` only while the run is still paused for

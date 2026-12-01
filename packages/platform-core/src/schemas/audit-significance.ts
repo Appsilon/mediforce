@@ -50,7 +50,10 @@ const ROUTINE_ACTIONS: ReadonlySet<string> = new Set([
 
 export function auditSignificance(event: Pick<AuditEvent, 'action' | 'actorType'>): AuditSignificance {
   if (DECISION_ACTIONS.has(event.action)) return 'decision';
-  if (event.actorType === 'user' && HUMAN_DECISION_ACTIONS.has(event.action)) return 'decision';
+  // A personal access token acts as its user (ADR-0032), so what that user
+  // decides through one is as much their decision as a click in the UI.
+  const isPerson = event.actorType === 'user' || event.actorType === 'pat';
+  if (isPerson && HUMAN_DECISION_ACTIONS.has(event.action)) return 'decision';
   if (TRANSITION_ACTIONS.has(event.action)) return 'transition';
   if (ROUTINE_ACTIONS.has(event.action)) return 'routine';
   // An action nobody has classified is shown, not collapsed. A new record type

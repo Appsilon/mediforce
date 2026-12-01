@@ -8,7 +8,8 @@ import { mediforce, ApiError } from '@/lib/mediforce';
 import { queryKeys } from '@/lib/query-keys';
 import { stopRetryOn4xx } from '@/lib/retry';
 
-import { CRITICAL_LIVE_INTERVAL_MS, STANDARD_LIVE_INTERVAL_MS, TERMINAL_STATUSES } from '@/lib/polling-cadence';
+import { CRITICAL_LIVE_INTERVAL_MS, STANDARD_LIVE_INTERVAL_MS } from '@/lib/polling-cadence';
+import { useLiveUntilTerminal } from './use-live-until-terminal';
 
 /**
  * Role-scoped actionable task queue, react-query backed (STANDARD LIVE per
@@ -184,8 +185,7 @@ export function useActiveTaskForInstance(
  * instance — powers the merged run-step page, which shows the actionable
  * task UI for waiting human steps. CRITICAL LIVE while the run is active so
  * claims by other users and L3 revise loops surface without a reload;
- * stops once the run is terminal. `instanceStatus === undefined` (not yet
- * known) is treated as active, mirroring `useStepExecutions`.
+ * stops once the run is terminal (see `useLiveUntilTerminal`).
  */
 export function useStepTasks(
   instanceId: string | null,
@@ -194,7 +194,7 @@ export function useStepTasks(
 ): { tasks: HumanTask[]; loading: boolean } {
   const enabled =
     instanceId !== null && instanceId.length > 0 && stepId !== null && stepId.length > 0;
-  const isTerminal = instanceStatus !== undefined && TERMINAL_STATUSES.has(instanceStatus);
+  const refetchInterval = useLiveUntilTerminal(instanceStatus, CRITICAL_LIVE_INTERVAL_MS);
 
   const query = useQuery({
     queryKey: enabled
@@ -208,10 +208,7 @@ export function useStepTasks(
       return result.tasks;
     },
     enabled,
-    refetchInterval: (q) => {
-      if (q.state.error !== null) return false;
-      return isTerminal ? false : CRITICAL_LIVE_INTERVAL_MS;
-    },
+    refetchInterval,
     retry: stopRetryOn4xx,
   });
 

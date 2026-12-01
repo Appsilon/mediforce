@@ -59,7 +59,7 @@ describe('deleteSkill', () => {
     await expect(deleteSkill({ namespace: 'alpha', id: 'sdtm-mapping' }, kit.outsider())).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it('revokes outstanding shares on delete, so a later skill reusing the id starts unshared (ADR-0032)', async () => {
+  it('revokes outstanding shares on delete, so a later skill reusing the id starts unshared (ADR-0034)', async () => {
     await createSkill({ namespace: 'alpha', files }, kit.member());
     await kit.shareRepo.grant({
       resourceKind: 'skill', ownerNamespace: 'alpha', resourceId: 'sdtm-mapping',

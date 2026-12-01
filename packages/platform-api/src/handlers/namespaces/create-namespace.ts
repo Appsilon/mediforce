@@ -6,6 +6,7 @@ import type {
   CreateNamespaceOutput,
 } from '../../contract/namespaces';
 import { seedDefaultImageCatalogEntries } from '../image-catalog/_seed';
+import { actorFromCaller } from '../_helpers';
 
 /**
  * Create an organization workspace. Atomic write of namespace doc + owner
@@ -23,6 +24,11 @@ export async function createNamespace(
   if (scope.caller.kind !== 'user') {
     throw new ForbiddenError(
       'POST /api/namespaces requires an authenticated user (owner has no uid otherwise)',
+    );
+  }
+  if (scope.caller.restrictedTo !== undefined) {
+    throw new ForbiddenError(
+      `POST /api/namespaces: this token is restricted to workspace '${scope.caller.restrictedTo}' and cannot create another`,
     );
   }
   const uid = scope.caller.uid;
@@ -81,9 +87,7 @@ export async function createNamespace(
   const seededImageCatalogEntries = await seedDefaultImageCatalogEntries(input.handle, scope);
 
   await scope.system.audit.append({
-    actorId: uid,
-    actorType: 'user',
-    actorRole: 'operator',
+    ...actorFromCaller(scope),
     action: 'namespace.created',
     description: `User '${uid}' created namespace '${input.handle}'`,
     timestamp: now,

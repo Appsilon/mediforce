@@ -13,6 +13,13 @@ services:
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
 
+  # Only staging's Redis has a password. bootstrap-server.py writes
+  # REDIS_PASSWORD into every .env, so forwarding it in the base file made
+  # Alloy send AUTH to production's password-less Redis, which refuses it.
+  monitoring:
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+
   stunnel:
     image: alpine:3.24
     restart: unless-stopped
@@ -50,13 +57,6 @@ services:
     environment:
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
 
-  # ADR-0001 — bind mount Postgres data dir on staging so `docker compose
-  # down -v` does NOT wipe production data (named volumes would be).
-  # Operator can see the files in /var/lib/mediforce/postgres-data, back
-  # them up via `tar`, and only an explicit `rm -rf` removes the data.
-  # Host dir must exist with the right ownership before first `up`:
-  #   sudo mkdir -p /var/lib/mediforce/postgres-data
-  #   sudo chown -R 999:999 /var/lib/mediforce/postgres-data   # postgres-alpine UID
   postgres:
     # ADR-0001 — staging-only planner tuning. The staging host has only
     # ~3.7GB total RAM shared across postgres + platform-ui +
@@ -74,8 +74,6 @@ services:
       - postgres
       - -c
       - effective_cache_size=1536MB
-    volumes:
-      - /var/lib/mediforce/postgres-data:/var/lib/postgresql/data
 
 volumes:
   phoenix-data:

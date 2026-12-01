@@ -225,14 +225,14 @@ _Avoid_: conflating with Skill — Plugin is the runtime; Skill is data.
 A named folder of text an agent can load — a `SKILL.md` plus any references,
 scripts and templates — owned by one Namespace, identified there by the name in
 its `SKILL.md`, and `private` (its Namespace only, plus any Namespace it has
-been explicitly **Share**d with — ADR-0032) or `public` like an Agent.
+been explicitly **Share**d with — ADR-0034) or `public` like an Agent.
 Given to an Agent, or added by one Workflow Step on top of its Agent's
 (`step.agent.skills`, ADR-0027). Offered, not imposed: the agent
 loads one when its description fits the task.
 _Avoid_: Conflating with Plugin — Plugin is the runtime; Skill is data.
 "Catalog skill" (there is no other kind of Skill).
 
-**Share** *(resource grant — ADR-0032)*:
+**Share** *(resource grant — ADR-0034)*:
 An explicit, revocable grant that lets one Namespace reach a `private` Skill or
 Agent owned by another, without making it `public` (which reaches every
 Namespace). Independent of visibility: granted and revoked on their own, they
@@ -355,6 +355,26 @@ A human or service account authenticated to a Deployment.
 A server-side record proving a User is currently signed in. Revocable
 immediately.
 _Avoid_: "JWT" (we explicitly chose database sessions, not JWT).
+
+**Personal Access Token** *(a machine acting as one User)*:
+A secret (`mf_pat_…`) a User mints from a signed-in Session so a machine can
+call the API as them ([ADR-0032](docs/adr/0032-personal-access-tokens.md)). It
+carries exactly that User's **Membership** and **Roles** — every step's
+`allowedRoles` applies — optionally narrowed to one Workspace; it adds no
+permission of its own. Shown once, stored as a hash, revocable, optionally
+expiring. A token cannot mint or revoke tokens.
+_Avoid_: "API key" — that is the deployment-wide `PLATFORM_API_KEY`, which acts
+as the system and bypasses Roles.
+
+**Webhook Subscription** *(outbound events)*:
+A Workspace's URL that receives a signed POST when one of its chosen events
+happens — `task.created`, `task.completed`, `run.paused`, `run.completed`,
+`run.failed`, `run.cancelled` ([ADR-0033](docs/adr/0033-outbound-event-webhooks.md)).
+The payload carries ids and links only; the receiver reads the rest with its
+own **Personal Access Token**. Each event to each subscription is a
+**Webhook Delivery**, retried for a day before it is `dead`.
+_Avoid_: "webhook" alone — a **webhook trigger** is the inbound call that
+starts a Run.
 
 **Membership** *(workspace governance level)*:
 The kind of seat a User holds inside one Workspace: `owner | admin | member`.

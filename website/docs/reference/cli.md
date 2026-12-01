@@ -6,8 +6,11 @@ sidebar_position: 8
 
 # CLI reference
 
-The CLI talks to the same API as the app and authenticates with the deployment's
-`PLATFORM_API_KEY`. Anything you can do in the app you can script.
+The CLI talks to the same API as the app and authenticates with whatever
+`MEDIFORCE_API_KEY` holds: the deployment's `PLATFORM_API_KEY` (acts as the
+system, bypassing step roles) or a personal access token `mf_pat_…` from
+workspace settings (acts as you, held to every step's allowed roles). Anything
+you can do in the app you can script.
 
 ```bash
 pnpm exec mediforce <command> [options]
@@ -62,6 +65,7 @@ prints its real arguments; the tables below name the ones that are required.
 |---|---|
 | `task list` | Tasks waiting on people |
 | `task get <id>` | One task |
+| `task context <id>` | What a reviewer sees — previous step output, agent output, files — plus the JSON Schema of the payload `task complete` accepts |
 | `task claim <id>` | Take it |
 | `task complete <id> --payload` | Submit a JSON payload — `{"kind":"verdict","verdict":"approve"}` |
 
@@ -100,6 +104,10 @@ prints its real arguments; the tables below name the ones that are required.
 | `namespace delete --handle` | Remove it |
 | `users me` | Who the current key authenticates as |
 | `users clear-must-change-password --uid` | Release someone stuck in first-password setup |
+| `token list [--uid]` | Personal access tokens, live and spent (`--uid` with the system key) |
+| `token revoke <id>` | Revoke a personal access token (system key only; a token cannot revoke tokens) |
+| `webhook-subscription list\|create\|enable\|disable\|delete\|test --namespace` | Outbound event webhooks (owners and admins). `create --url --events task.created,run.failed [--workflow]` prints the signing secret once; `test <id>` sends one signed ping |
+| `webhook-subscription deliveries --namespace [--subscription] [--status pending\|delivered\|dead]` | The delivery outbox: what was sent, what is retrying, what gave up |
 
 ## Images
 
@@ -124,6 +132,7 @@ See [Container images](../images/) for which path to take.
 | `cowork chat <id>` | Talk in a session |
 | `system status` | Docker health, images and disk |
 | `system images` / `system rmi <id>` / `system disk` | Inspect and prune step images |
+| `system prune-images [--dry-run]` | Delete workflow-built images nothing needs any more (also run daily by the heartbeat) |
 | `system credits --namespace` | Model credit remaining |
 | `email status` | Which mail transport is configured, and its from address |
 | `assistant ask <message> --definition` | Ask the workflow assistant about a canvas |

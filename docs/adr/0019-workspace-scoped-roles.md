@@ -17,7 +17,9 @@ last_reviewed: 2026-08-28
 > cascades (membership removal, workflow deletion, workflow transfer) are in
 > place. `assertCallerHoldsRole` in `packages/platform-api/src/auth.ts` is the
 > one predicate behind all three verbs: **`act`** gates task claim and complete
-> ([#1249](https://github.com/Appsilon/mediforce/issues/1249)) and answers the
+> ([#1249](https://github.com/Appsilon/mediforce/issues/1249)), a task's
+> attachment upload and delete, and cowork session finalize
+> ([#1732](https://github.com/Appsilon/mediforce/issues/1732)), and answers the
 > Human actions inbox
 > ([#1251](https://github.com/Appsilon/mediforce/issues/1251)), and **`run`**
 > and **`edit`** gate the workflow through its **Access** tab
@@ -172,7 +174,7 @@ The same role predicate gates three actions, at two levels:
 |---|---|---|
 | `run` — start a run | workflow | `workflow_access.run_roles` |
 | `edit` — register a version, archive, delete, transfer, set visibility, set the default version | workflow | `workflow_access.edit_roles` |
-| `act` — claim and complete a human task | step | `step.allowedRoles` |
+| `act` — claim and complete a human task, change its attachments, finalize a cowork session | step | `step.allowedRoles` |
 
 **`read` is deliberately not gated.** Every member of a workspace sees every
 workflow in it, and `visibility` keeps its existing meaning as the

@@ -46,6 +46,17 @@ else
   VERSION=latest
 fi
 
+# docker-compose.prod.yml keeps Postgres in a bind mount, which used to be the
+# named volume postgres-data. Starting on an empty bind dir while the data still
+# sits in that volume would init a blank database and serve it with no error.
+# The deploy user can't read the 0700 data dir, so the check runs in a container.
+if [ -n "$(docker volume ls -q --filter label=com.docker.compose.volume=postgres-data)" ] \
+  && ! docker run --rm -v /var/lib/mediforce:/host:ro alpine:latest test -e /host/postgres-data/PG_VERSION; then
+  log "ERROR: Postgres data is still in the named volume postgres-data and /var/lib/mediforce/postgres-data is empty."
+  log "Move it first: docs/guides/postgres-bind-mount-migration.md"
+  exit 1
+fi
+
 # docker-compose.prod.yml pins its images to MEDIFORCE_VERSION. Keeping it in
 # .env means a later manual `docker compose up` stays on this version.
 if grep -q '^MEDIFORCE_VERSION=' .env 2>/dev/null; then
@@ -81,6 +92,28 @@ docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 log "Platform deployed"
 docker compose -f "$COMPOSE_FILE" ps
 
+# Each release pulls ~5 GB and `docker image prune` never removes tagged
+# images. Keep the two newest X.Y.Z versions of each platform image plus the
+# running one; GHCR keeps every version for a deeper rollback. `latest` and
+# other tags are never touched. The background prune below frees the layers.
+remove_old_release_images() {
+  local image tag
+  for image in ghcr.io/appsilon/mediforce-{platform-ui,migrate,container-worker}; do
+    docker image ls "$image" --format '{{.Tag}}' \
+      | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
+      | sort -rV | tail -n +3 \
+      | while read -r tag; do
+          if [ "$tag" = "$VERSION" ]; then continue; fi
+          log "Removing old release image $image:$tag"
+          docker image rm "$image:$tag" 2>&1 | tee -a "$LOG_FILE" \
+            || log "WARNING: could not remove $image:$tag"
+        done
+  done
+}
+if [ "$VERSION" != "latest" ]; then
+  remove_old_release_images
+fi
+
 # Build agent images in the background — platform is already serving.
 # Workflows that need a container will fail until images are ready;
 # that's fine because the user still needs to set up workflows first.
@@ -92,7 +125,7 @@ nohup bash -c "
   echo \"[\$(date -Iseconds)] Agent images ready\" >> '$LOG_FILE'
 " >> "$LOG_FILE" 2>&1 &
 
-# Host cron jobs (heartbeat, redis-probe) come from this checkout on every
+# Host cron jobs (heartbeat, backup) come from this checkout on every
 # deploy, so no server depends on a manual install step.
 log "Installing host cron jobs"
 python3 -u "$DEPLOY_DIR/scripts/cron-jobs.py" install 2>&1 | tee -a "$LOG_FILE"

@@ -53,7 +53,7 @@ export class RetiredFileSkillError extends Error {
 export interface ResolveSkillsForStepDeps {
   agentDefinitionRepo: Pick<AgentDefinitionRepository, 'getById'> & Partial<Pick<AgentDefinitionRepository, 'getVersion'>>;
   skillRepo: { getById(namespace: string, id: string): Promise<Skill | null> };
-  /** Namespaces a Skill was explicitly shared with (ADR-0032) — consulted the
+  /** Namespaces a Skill was explicitly shared with (ADR-0034) — consulted the
    *  same way `may-hold-skills.ts` does, so a Skill reachable at save time
    *  stays reachable when the step actually runs. */
   shareRepo: { listGrantedBy(resourceKind: 'skill', ownerNamespace: string, resourceId: string): Promise<{ targetNamespace: string }[]> };

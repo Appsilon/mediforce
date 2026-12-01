@@ -1,7 +1,7 @@
 {
   "name": "mediforce",
   "private": true,
-  "version": "1.4.1",
+  "version": "1.4.6",
   "type": "module",
   "packageManager": "pnpm@10.34.7",
   "scripts": {
@@ -55,6 +55,7 @@
       "vite": "8.2.2",
       "colord": "2.10.0",
       "compression": "1.8.2",
+      "cross-spawn": "7.1.0",
       "esbuild@0.18.20": "0.28.2",
       "fast-uri": "3.1.8",
       "fflate": "0.8.3",
@@ -74,14 +75,17 @@
       "undici@7.29.0": "7.29.1",
       "undici@8.10.0": "8.10.2",
       "uuid@8.3.2": "11.1.1",
-      "webpack-dev-middleware": "7.4.6"
+      "webpack-dev-middleware": "7.4.6",
+      "websocket-driver": "0.8.1"
     },
     "minimumReleaseAgeExclude": [
       "axios",
       "protobufjs",
       "hono",
       "source-map-js",
-      "source-map-js"
+      "source-map-js",
+      "cross-spawn",
+      "websocket-driver"
     ]
   },
   "devDependencies": {

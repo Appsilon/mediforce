@@ -9,8 +9,9 @@ import { ForbiddenError } from './errors';
  *
  * `apiKey` callers are server-to-server (CLI, agent runtime, partner
  * integrations) and bypass namespace restrictions — they're trusted to scope
- * themselves. `user` callers come from a NextAuth session cookie; the route
- * layer resolves the user's namespace membership before the handler runs.
+ * themselves. `user` callers come from a NextAuth session cookie or a personal
+ * access token (ADR-0032); the route layer resolves the user's namespace
+ * membership before the handler runs, so both pass the same gates.
  *
  * Framework-free on purpose: handlers receive this shape as plain data, so
  * unit tests can fabricate a caller without a session or a database. The Next.js
@@ -49,10 +50,25 @@ export type CallerIdentity =
        * boundary resolved one from the session cookie. Handlers must not use
        * it as an identity (the uid is that); its single purpose is letting a
        * session-revoking handler spare the caller's own session — see
-       * `setPassword`. Optional so non-cookie caller shapes (tests, future
-       * per-user PATs) stay constructible.
+       * `setPassword`. Optional so non-cookie caller shapes (tests, personal
+       * access tokens) stay constructible.
        */
       readonly sessionToken?: string;
+      /**
+       * Set when the request authenticated with a personal access token
+       * (ADR-0032) instead of a session. Every gate treats the caller as the
+       * user it names — `uid` is still the identity. Only two things read it:
+       * audit attribution (`actorType: 'pat'`), and the token-management
+       * handlers that a token may not call (a PAT cannot mint or revoke PATs).
+       */
+      readonly tokenId?: string;
+      /**
+       * The one workspace a restricted personal access token is limited to
+       * (ADR-0032 §2). `namespaces` and the role maps are already narrowed to
+       * it; handlers that act on the user's own account rather than on a
+       * workspace resource (`getMe`, `createNamespace`) read it to stay inside.
+       */
+      readonly restrictedTo?: string;
       readonly isSystemActor: false;
     };
 
@@ -117,8 +133,8 @@ export function filterByCaller<T>(
  * Throw `ForbiddenError` unless the caller has owner/admin role in `namespace`.
  *
  * apiKey callers (trusted infra: CLI / engine / worker / agents) bypass —
- * platform-admin in the operator's mental model. Per-user PATs (#376) reroute
- * through the user variant later.
+ * platform-admin in the operator's mental model. A personal access token is
+ * a user caller (ADR-0032), so it answers with its user's workspace role.
  *
  * Per ADR-0004 §4 the wrapper layer (`AuthorizedScope`) does NOT consult roles;
  * this handler-resident helper is the only consumer.
@@ -145,9 +161,9 @@ export function assertCallerIsNamespaceAdmin(
  * Loose cross-namespace gate for the platform-wide DELETE /api/admin/docker-images
  * proxy — the user must be owner/admin in at least one namespace.
  *
- * Replaced by a first-class platform-admin field once #376 (per-user PATs)
- * lands; until then the "any namespace admin can prune image registry" proxy
- * is the closest existing approximation.
+ * Replaced by a first-class platform-admin field once one exists; until then
+ * the "any namespace admin can prune image registry" proxy is the closest
+ * existing approximation.
  */
 export function assertCallerCanAdminDockerImages(caller: CallerIdentity): void {
   if (caller.isSystemActor) return;

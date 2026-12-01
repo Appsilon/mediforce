@@ -55,6 +55,7 @@ export async function seedPostgresNamespace(
     //   journeys   – other, acme-labs, invited-personal, bio-clear-labs,
     //                bio-clear-owner, journey-user, bootstrap-journey,
     //                branding-personal, img-seed, role-gate-org, role-gate-org-2,
+    //                files-gate-org,
     //                member-roles-labs, personal-manager (the workspace
     //                default-workflow-access.journey has GET /api/users/me
     //                bootstrap for it, so each run asserts the write rather
@@ -95,6 +96,7 @@ export async function seedPostgresNamespace(
       'img-seed',
       'role-gate-org',
       'role-gate-org-2',
+      'files-gate-org',
       'member-roles-labs',
       'personal-manager',
       'model-settings-org',
@@ -151,6 +153,18 @@ export async function seedPostgresNamespace(
           role = EXCLUDED.role,
           joined_at = EXCLUDED.joined_at
       `;
+      // An owner holds the workspace-wide `workflow-manager` grant in every
+      // real workspace (ADR-0020, migration 0046) — the same reasoning as
+      // `seedPostgresOrganizationNamespace`. Without it the owner is refused
+      // every gated step here, e.g. finalizing the `analyst` cowork session.
+      if (member.role === 'owner') {
+        await sql`
+          INSERT INTO user_roles (uid, role, namespace, workflow_name)
+          SELECT ${member.uid as string}, ${WORKFLOW_MANAGER_ROLE}, ${TEST_ORG_HANDLE}, NULL
+          WHERE EXISTS (SELECT 1 FROM auth_users WHERE id = ${member.uid as string})
+          ON CONFLICT DO NOTHING
+        `;
+      }
     }
 
     // ── 3. workflow_definitions + workflow_meta ─────────────────────────────
@@ -831,6 +845,45 @@ export async function backdatePostgresTriggerCursor(
         `Expected to backdate 1 trigger, updated ${String(updated.length)} ` +
           `(${namespace}/${workflowName}/${triggerName})`,
       );
+    }
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/**
+ * Put a run straight into a status at a given `updatedAt`. Nothing on the API
+ * surface finishes or fails a run on demand, nor backdates one, and the
+ * heartbeat's worktree sweep decides on exactly those two fields. The
+ * `set_updated_at` trigger stamps `now()` over any `updated_at` an UPDATE
+ * writes, so triggers are off for this one transaction (`SET LOCAL`, which
+ * needs the superuser role the E2E database runs as).
+ *
+ * Throws when the update matches no row, so a mistyped id cannot turn the
+ * assertion it supports into a silent pass.
+ */
+export async function setPostgresRunStatus(
+  runId: string,
+  status: 'completed' | 'failed',
+  updatedAt: Date,
+): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL must be set to set a run status for E2E.');
+  }
+  const sql = postgres(url, { max: 1, onnotice: () => {} });
+  try {
+    const updated = await sql.begin(async (transaction) => {
+      await transaction`SET LOCAL session_replication_role = replica`;
+      return transaction`
+        UPDATE process_instances
+        SET status = ${status}, pause_reason = NULL, updated_at = ${updatedAt.toISOString()}
+        WHERE id = ${runId}
+        RETURNING id
+      `;
+    });
+    if (updated.length !== 1) {
+      throw new Error(`Expected to update 1 run, updated ${String(updated.length)} (${runId})`);
     }
   } finally {
     await sql.end({ timeout: 5 });

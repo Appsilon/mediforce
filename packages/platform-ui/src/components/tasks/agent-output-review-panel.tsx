@@ -2,16 +2,17 @@
 
 import * as React from 'react';
 import { AlertTriangle, Bot } from 'lucide-react';
-import type { InstanceStatus } from '@mediforce/platform-core';
-import type { AgentOutputData, EscalationReason } from './task-utils';
+import type { EscalationReason, InstanceStatus, StepAgentOutput } from '@mediforce/platform-core';
+import type { RunOutputFileEntry } from '@mediforce/platform-api/contract';
 import { formatStepName } from '@/lib/format';
 import { AgentOutputDisplay } from '@/components/agents/agent-output-display';
 
 interface AgentOutputReviewPanelProps {
-  agentOutput: AgentOutputData;
+  agentOutput: StepAgentOutput;
   stepId: string;
   runId: string;
   runStatus: InstanceStatus | undefined;
+  runFiles?: RunOutputFileEntry[];
 }
 
 /**
@@ -25,6 +26,7 @@ export function AgentOutputReviewPanel({
   stepId,
   runId,
   runStatus,
+  runFiles,
 }: AgentOutputReviewPanelProps) {
   const confidencePct = agentOutput.confidence !== null
     ? Math.round(agentOutput.confidence * 100)
@@ -52,12 +54,12 @@ export function AgentOutputReviewPanel({
         )}
       </div>
 
-      <AgentOutputDisplay agentOutput={agentOutput} runId={runId} stepId={stepId} runStatus={runStatus} />
+      <AgentOutputDisplay agentOutput={agentOutput} runId={runId} stepId={stepId} runStatus={runStatus} runFiles={runFiles} />
     </div>
   );
 }
 
-function formatEscalationReason(reason: NonNullable<EscalationReason>): string {
+function formatEscalationReason(reason: EscalationReason): string {
   switch (reason) {
     case 'low_confidence': return 'low confidence';
     case 'timeout': return 'timeout';

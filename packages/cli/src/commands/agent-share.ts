@@ -3,7 +3,7 @@ import { printJson } from '../output';
 
 export const agentShareCommand = defineCommand({
   name: 'mediforce agent share',
-  description: 'Share a private Agent with another workspace, without making it public (ADR-0032).',
+  description: 'Share a private Agent with another workspace, without making it public (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Agent definition ID' },
     'target-namespace': { type: 'string', required: true, description: 'Workspace handle to share with' },
@@ -21,7 +21,7 @@ export const agentShareCommand = defineCommand({
 
 export const agentUnshareCommand = defineCommand({
   name: 'mediforce agent unshare',
-  description: 'Revoke a workspace\'s access to a shared Agent (ADR-0032).',
+  description: 'Revoke a workspace\'s access to a shared Agent (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Agent definition ID' },
     'target-namespace': { type: 'string', required: true, description: 'Workspace handle to revoke' },
@@ -39,7 +39,7 @@ export const agentUnshareCommand = defineCommand({
 
 export const agentListSharesCommand = defineCommand({
   name: 'mediforce agent list-shares',
-  description: 'List the workspaces an Agent has been shared with (ADR-0032).',
+  description: 'List the workspaces an Agent has been shared with (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Agent definition ID' },
   },

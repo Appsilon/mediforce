@@ -7,6 +7,7 @@ import {
   resolveRunnableVersion,
   resolveStrandedBudgetMs,
   validatePayload,
+  WEBHOOK_DELIVERY_RETENTION_MS,
 } from '@mediforce/platform-core';
 import { syncRegistryIfStale } from '@mediforce/platform-infra';
 import { validateCronSchedule, isDue } from '@mediforce/workflow-engine';
@@ -21,8 +22,38 @@ import { ForbiddenError, PreconditionFailedError } from '../../errors';
 import { resumeWait } from '../processes/resume-wait';
 import { settleRunWaits } from '../processes/settle-run-waits';
 import { driveOpenEvalRuns } from '../evaluation/eval-runs';
+import { IMAGE_PRUNE_AUDIT_ENTITY, pruneDockerImages } from '../docker-images/prune-images';
+import { DEFAULT_IMAGE_PRUNE_MIN_AGE_DAYS } from '../../contract/docker-images';
+import { drainWebhookDeliveries } from '../../services/webhook-events';
 
 type Evaluation = { fire: true } | { fire: false; reason: string };
+
+const IMAGE_PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Prune unneeded workflow images once a day. The last sweep's audit
+ * event is the clock, so a redeploy neither skips a day nor runs two. On unless
+ * `ENABLE_IMAGE_PRUNE=false`, and skipped where nothing can delete an image.
+ */
+async function pruneImagesIfDue(scope: CallerScope, now: Date): Promise<void> {
+  if (process.env.ENABLE_IMAGE_PRUNE === 'false' || scope.system.dockerImages === null) return;
+  const sweeps = await scope.system.audit.getByEntity(
+    IMAGE_PRUNE_AUDIT_ENTITY.entityType,
+    IMAGE_PRUNE_AUDIT_ENTITY.entityId,
+  );
+  const lastSweep = sweeps[0];
+  if (lastSweep !== undefined && now.getTime() - new Date(lastSweep.timestamp).getTime() < IMAGE_PRUNE_INTERVAL_MS) {
+    return;
+  }
+  const result = await pruneDockerImages({ dryRun: false, minAgeDays: DEFAULT_IMAGE_PRUNE_MIN_AGE_DAYS }, scope);
+  if (result.available === false) {
+    console.warn('[cron-heartbeat] Image prune skipped: Docker daemon unavailable, retrying next tick');
+    return;
+  }
+  console.log(
+    `[cron-heartbeat] Image prune: ${String(result.pruned.length)} deleted, ${String(result.kept.length)} kept, ${String(result.failed.length)} failed`,
+  );
+}
 
 // A firing tick also carries the payload it fires with — the row's static input
 // resolved against the contract's defaults, not the raw config (ADR-0012).
@@ -59,6 +90,57 @@ async function strandedBudgetMs(
   } catch {
     return STRANDED_RUNNING_THRESHOLD_MS;
   }
+}
+
+// A failed run can still be retried or resumed. Retry checks the run branch out
+// again when its worktree is gone, so the grace period is not needed for
+// correctness: it keeps the sweep from removing a worktree in the moment
+// someone retries the run.
+export const FAILED_RUN_WORKTREE_GRACE_MS = 24 * 60 * 60 * 1000;
+
+// The first sweep on a deployment meets every finished run's worktree at once,
+// and the heartbeat's caller gives up on the request after 120 s. The rest go
+// on the next beats.
+export const RUN_WORKTREE_DISPOSALS_PER_BEAT = 25;
+
+function isWorktreeDisposable(run: Pick<ProcessInstance, 'status' | 'updatedAt'>, now: Date): boolean {
+  if (run.status === 'completed') return true;
+  if (run.status !== 'failed') return false;
+  return now.getTime() - new Date(run.updatedAt).getTime() >= FAILED_RUN_WORKTREE_GRACE_MS;
+}
+
+// Remove the worktrees of finished runs. Output Files, step history and
+// Eval Cases read the run branch in the bare repo, which stays. A worktree whose
+// run is not in the database is kept: nothing says that run is finished.
+//
+// One query reads the status of every run with a worktree, so a beat costs the
+// same however many paused or rowless worktrees are kept. Each candidate is read
+// again just before its removal: a retry may have restarted the run since.
+async function sweepRunWorktrees(scope: CallerScope, now: Date): Promise<void> {
+  const worktrees = await scope.system.runWorktrees.listRunWorktrees();
+  if (worktrees.length === 0) return;
+  const lifecycles = await scope.runs.getLifecycles(worktrees.map((worktree) => worktree.runId));
+  const runsById = new Map(lifecycles.map((run) => [run.id, run]));
+  const candidates = worktrees.filter((worktree) => {
+    const run = runsById.get(worktree.runId);
+    return run !== undefined && isWorktreeDisposable(run, now);
+  });
+  if (candidates.length > RUN_WORKTREE_DISPOSALS_PER_BEAT) {
+    console.log(`[cron-heartbeat] ${String(candidates.length)} worktrees of finished runs; removing ${String(RUN_WORKTREE_DISPOSALS_PER_BEAT)}, the rest wait for the next beats`);
+  }
+
+  let disposed = 0;
+  for (const worktree of candidates.slice(0, RUN_WORKTREE_DISPOSALS_PER_BEAT)) {
+    try {
+      const run = await scope.runs.getById(worktree.runId);
+      if (run === null || isWorktreeDisposable(run, now) === false) continue;
+      await scope.system.runWorktrees.disposeRunWorkspace(worktree);
+      disposed += 1;
+    } catch (err) {
+      console.error(`[cron-heartbeat] Failed to remove the worktree of run '${worktree.runId}':`, err);
+    }
+  }
+  if (disposed > 0) console.log(`[cron-heartbeat] Removed ${String(disposed)} worktree(s) of finished runs`);
 }
 
 function evaluateTrigger(
@@ -312,6 +394,25 @@ export async function heartbeat(
   // ending drives it too; this catches the one whose driver died.
   await driveOpenEvalRuns(scope);
 
+  // Outbound event webhooks (ADR-0033): send every delivery still due — the
+  // ones whose immediate send failed or never ran, and the retries whose
+  // backoff has passed. Runs after the sweeps above so their events go out on
+  // this beat.
+  try {
+    const sent = await drainWebhookDeliveries(scope.webhooks);
+    if (sent.delivered + sent.retrying + sent.dead > 0) {
+      console.log(`[cron-heartbeat] Webhook deliveries: ${String(sent.delivered)} delivered, ${String(sent.retrying)} to retry, ${String(sent.dead)} dead`);
+    }
+  } catch (err) {
+    console.error('[cron-heartbeat] Webhook delivery sweep failed:', err);
+  }
+  try {
+    const pruned = await scope.webhooks.deleteFinishedDeliveries(new Date(Date.now() - WEBHOOK_DELIVERY_RETENTION_MS));
+    if (pruned > 0) console.log(`[cron-heartbeat] Deleted ${String(pruned)} webhook deliveries older than the retention window`);
+  } catch (err) {
+    console.error('[cron-heartbeat] Webhook delivery prune failed:', err);
+  }
+
   // Sweep: refresh the model registry once it has gone a day without a sync.
   // The heartbeat is the only scheduler every deployment is guaranteed to run,
   // so hanging the daily refresh here keeps model pricing and popularity
@@ -321,6 +422,19 @@ export async function heartbeat(
     await syncRegistryIfStale(scope.models, { auditRepo: scope.system.audit });
   } catch (err) {
     console.error('[cron-heartbeat] Model registry sweep failed:', err);
+  }
+
+  // Sweep: delete workflow images nothing needs any more, once a day.
+  try {
+    await pruneImagesIfDue(scope, now);
+  } catch (err) {
+    console.error('[cron-heartbeat] Image prune sweep failed:', err);
+  }
+
+  try {
+    await sweepRunWorktrees(scope, now);
+  } catch (err) {
+    console.error('[cron-heartbeat] Run worktree sweep failed:', err);
   }
 
   return { triggered, skipped };

@@ -8,7 +8,11 @@ import {
   buildHumanTask,
   buildProcessInstance,
 } from '@mediforce/platform-core/testing';
-import { createTestScope, userCaller } from '../../../../repositories/__tests__/create-test-scope';
+import {
+  createTestScope,
+  processRepoForFixtureRuns,
+  userCaller,
+} from '../../../../repositories/__tests__/create-test-scope';
 import type { CallerScope } from '../../../../repositories/index';
 import { NotFoundError } from '../../../../errors';
 import { uploadAttachment } from '../upload';
@@ -48,6 +52,7 @@ describe('getAttachmentBlob', () => {
     );
 
     scope = createTestScope({
+      processRepo: await processRepoForFixtureRuns([WORKSPACE]),
       caller: userCaller('uid-uploader', [WORKSPACE]),
       instanceRepo,
       humanTaskRepo,

@@ -3,7 +3,7 @@ import type { CancelRunInput, CancelRunOutput } from '../../contract/processes';
 import { ACTIONABLE_STATUSES } from '../../contract/tasks';
 import type { CallerScope } from '../../repositories/index';
 import { PreconditionFailedError } from '../../errors';
-import { loadOr404 } from '../_helpers';
+import { actorFromCaller, loadOr404 } from '../_helpers';
 import { settleRunWaits } from './settle-run-waits';
 
 const DEFAULT_REASON = 'Cancelled by user';
@@ -32,7 +32,7 @@ export async function cancelRun(
     status: 'failed',
     error: reason,
     updatedAt: now,
-  });
+  }, { cause: 'cancel' });
 
   const stepExecutions = await scope.runs.getStepExecutions(input.runId);
   const runningStepExecutions = stepExecutions.filter(
@@ -65,11 +65,9 @@ export async function cancelRun(
   );
   await Promise.all(actionableTasks.map((task) => scope.tasks.cancel(task.id)));
 
-  const isUser = scope.caller.kind === 'user';
   await scope.system.audit.append({
-    actorId: isUser ? scope.caller.uid : 'api',
-    actorType: isUser ? 'user' : 'system',
-    actorRole: 'operator',
+    // A system cancel has always been attributed to 'api'.
+    ...actorFromCaller(scope, 'operator', 'api'),
     action: 'instance.cancelled',
     description: `Run cancelled by operator (was ${run.status}${run.currentStepId ? ` at step '${run.currentStepId}'` : ''})`,
     timestamp: now,

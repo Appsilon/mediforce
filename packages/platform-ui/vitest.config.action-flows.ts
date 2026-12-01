@@ -17,6 +17,7 @@ export default defineConfig({
       '@mediforce/platform-core/testing': resolve(__dirname, '../platform-core/src/testing/index.ts'),
       '@mediforce/platform-core': resolve(__dirname, '../platform-core/src/index.ts'),
       '@mediforce/platform-api/services': resolve(__dirname, '../platform-api/src/services/index.ts'),
+      '@mediforce/platform-api/personal-access-token': resolve(__dirname, '../platform-api/src/services/personal-access-token.ts'),
       '@mediforce/platform-api/contract': resolve(__dirname, '../platform-api/src/contract/index.ts'),
       '@mediforce/platform-api/handlers': resolve(__dirname, '../platform-api/src/handlers/index.ts'),
       '@mediforce/platform-api/client': resolve(__dirname, '../platform-api/src/client/index.ts'),

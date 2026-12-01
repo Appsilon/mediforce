@@ -42,7 +42,7 @@ test.describe('resource shares API journey', () => {
         headers: member,
         data: { targetNamespace: TEST_ORG_HANDLE },
       });
-      // Anti-enumeration (ADR-0032 decision 3): a non-member sees the Skill as
+      // Anti-enumeration (ADR-0034 decision 3): a non-member sees the Skill as
       // missing, not forbidden — same as every other read.
       expect(forbiddenGrant.status()).toBe(404);
 

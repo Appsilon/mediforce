@@ -6,7 +6,8 @@ supported way to drive Mediforce from a script, an agent, or your shell.
 ```bash
 pnpm exec mediforce workflow list
 pnpm exec mediforce run start <workflow>
-pnpm exec mediforce task complete <taskId>
+pnpm exec mediforce task complete <taskId> --payload '{"kind":"verdict","verdict":"approve"}'
+pnpm exec mediforce task complete <taskId> --file protocol.pdf --file sap.pdf   # upload step
 ```
 
 ## Why it exists
@@ -55,7 +56,7 @@ not hold (ADR-0025 decision 3), naming it.
 `skill share|unshare|list-shares <id> --namespace <ns> --target-namespace <ns>`
 and the equivalent `agent share|unshare|list-shares <id> --target-namespace <ns>`
 grant or revoke one other workspace's reachability to a private Skill or Agent,
-without making it public ([ADR-0032](../../docs/adr/0032-cross-workspace-resource-sharing.md)).
+without making it public ([ADR-0034](../../docs/adr/0034-cross-workspace-resource-sharing.md)).
 
 `agent set-image <id> --image <tag>` sets the image an agent runs in; an empty
 tag falls back to `mediforce-golden-image`. `agent create --image` sets it on
@@ -77,7 +78,9 @@ names are close enough to be worth stating: `images` is the per-namespace
 **Image Catalog** — the images a workspace offers for steps, one row per source
 with a sentence saying what each is for ([ADR-0022](../../docs/adr/0022-image-catalog.md)).
 `system images` is the raw, deployment-wide Docker daemon listing an admin uses
-to hunt disk, `postgres` and dangling layers included. `images list` indents each
+to hunt disk, `postgres` and dangling layers included; `system prune-images`
+clears the workflow-built images nothing needs any more
+([docker-image-setup](../../docs/guides/docker-image-setup.md#pruning-images-nothing-needs)). `images list` indents each
 entry under the one its images were built on — computed from image layers, not
 from a `FROM` string — and `images show` prints, per version, that base and the
 layer summary the version adds over it. A row reading *"built here, not

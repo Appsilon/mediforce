@@ -205,7 +205,7 @@ export const skillDeleteCommand = defineCommand({
 
 export const skillShareCommand = defineCommand({
   name: 'mediforce skill share',
-  description: 'Share a private Skill with another workspace, without making it public (ADR-0032).',
+  description: 'Share a private Skill with another workspace, without making it public (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
     namespace: { type: 'string', required: true, description: 'Owning workspace handle' },
@@ -228,7 +228,7 @@ export const skillShareCommand = defineCommand({
 
 export const skillUnshareCommand = defineCommand({
   name: 'mediforce skill unshare',
-  description: 'Revoke a workspace\'s access to a shared Skill (ADR-0032).',
+  description: 'Revoke a workspace\'s access to a shared Skill (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
     namespace: { type: 'string', required: true, description: 'Owning workspace handle' },
@@ -251,7 +251,7 @@ export const skillUnshareCommand = defineCommand({
 
 export const skillListSharesCommand = defineCommand({
   name: 'mediforce skill list-shares',
-  description: 'List the workspaces a Skill has been shared with (ADR-0032).',
+  description: 'List the workspaces a Skill has been shared with (ADR-0034).',
   args: {
     id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
     namespace: { type: 'string', required: true, description: 'Owning workspace handle' },

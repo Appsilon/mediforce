@@ -34,7 +34,7 @@ describe('shareSkill', () => {
     await expect(shareSkill({ namespace: OWNER, id: 'sdtm-mapping', targetNamespace: OWNER }, scope)).rejects.toThrow(ValidationError);
   });
 
-  it('allows sharing a public Skill — redundant, but harmless (ADR-0032 decision 3)', async () => {
+  it('allows sharing a public Skill — redundant, but harmless (ADR-0034 decision 3)', async () => {
     const scope = await scopeWithSkill();
     await updateSkill({ namespace: OWNER, id: 'sdtm-mapping', visibility: 'public' }, scope);
     const { share } = await shareSkill({ namespace: OWNER, id: 'sdtm-mapping', targetNamespace: TARGET }, scope);

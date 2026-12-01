@@ -57,8 +57,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-mediforce}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-mediforce}
+    # A bind mount, not a named volume, so `docker compose down -v` cannot
+    # delete the database. bootstrap-server.py creates the dir; servers set up
+    # before this change move into it via docs/guides/postgres-bind-mount-migration.md.
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - /var/lib/mediforce/postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mediforce} -d ${POSTGRES_DB:-mediforce}"]
       interval: 10s
@@ -212,6 +215,14 @@ services:
       # no outbound route to openrouter.ai; the Models page's "Sync Now" button
       # is unaffected either way.
       - ENABLE_MODEL_SYNC=${ENABLE_MODEL_SYNC:-}
+      # The cron heartbeat's daily sweep of mediforce-artifacts:* and
+      # mediforce-built:* images no workflow, agent, catalog entry or live run
+      # names. On unless set to `false`; `mediforce system prune-images` still works.
+      - ENABLE_IMAGE_PRUNE=${ENABLE_IMAGE_PRUNE:-}
+      # Outbound event webhooks refuse receivers on private, loopback and
+      # link-local addresses. `true` allows them, for an on-prem estate whose
+      # receivers live on the internal network (ADR-0033 §8).
+      - ALLOW_PRIVATE_WEBHOOK_URLS=${ALLOW_PRIVATE_WEBHOOK_URLS:-}
       # Boot refuses to start without an email provider unless this is true.
       - MEDIFORCE_DISABLE_EMAIL=${MEDIFORCE_DISABLE_EMAIL:-}
       - EMAIL_PROVIDER=${EMAIL_PROVIDER:-}
@@ -267,8 +278,88 @@ services:
       redis:
         condition: service_healthy
 
+  # Nightly encrypted off-host backup (docs/guides/backup-and-restore.md).
+  # Exists only with COMPOSE_PROFILES=backup in .env, so an estate that has
+  # not set up a borg repository deploys without it. The host crontab
+  # (scripts/cron-jobs.py) runs each pass with `exec`; the image's own cron
+  # stays off so there is one scheduler.
+  backup:
+    image: ghcr.io/borgmatic-collective/borgmatic:2.1.10
+    profiles: [backup]
+    restart: unless-stopped
+    mem_limit: ${BACKUP_MEM_LIMIT:-512m}
+    # A deploy during a pass would otherwise kill borg mid-write and leave a
+    # lock the next container (new hostname) can't break on its own.
+    stop_grace_period: 5m
+    environment:
+      - CRON=false
+      - TZ=UTC
+      # Must match the postgres image's major version; see the runbook.
+      - EXTRA_PKGS=postgresql16-client git
+      - BACKUP_NAME=${BACKUP_NAME:-mediforce}
+      - BORG_REPO=${BORG_REPO:-}
+      - BORG_PASSPHRASE=${BORG_PASSPHRASE:-}
+      - BACKUP_PING_URL=${BACKUP_PING_URL:-}
+      - POSTGRES_USER=${POSTGRES_USER:-mediforce}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB:-mediforce}
+    volumes:
+      - ./ops/borgmatic/config.yaml:/etc/borgmatic.d/config.yaml:ro
+      - ./ops/borgmatic/snapshot.py:/etc/borgmatic/snapshot.py:ro
+      - /var/lib/mediforce/bare-repos:/var/lib/mediforce/bare-repos:ro
+      - /var/lib/mediforce/attachments:/var/lib/mediforce/attachments:ro
+      - ./.env:/opt/mediforce/.env:ro
+      - ./caddy.d:/opt/mediforce/caddy.d:ro
+      - ${BACKUP_SSH_KEY_PATH:-/home/deploy/.ssh/backup_key}:/root/.ssh/id_ed25519:ro
+      - ${BACKUP_KNOWN_HOSTS_PATH:-/home/deploy/.ssh/backup_known_hosts}:/root/.ssh/known_hosts:ro
+      - borg-config:/root/.config/borg
+      - borg-cache:/root/.cache/borg
+      - borgmatic-state:/root/.local/state/borgmatic
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Host, container, Postgres and Redis metrics to Grafana Cloud, where the
+  # alert rules run off the box (docs/guides/monitoring.md). Exists only with
+  # COMPOSE_PROFILES=monitoring in .env. Ships metrics only, never logs:
+  # container output can hold clinical or personal content.
+  monitoring:
+    image: grafana/alloy:v1.21.3
+    profiles: [monitoring]
+    restart: unless-stopped
+    mem_limit: ${MONITORING_MEM_LIMIT:-256m}
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    # cAdvisor reads every container's cgroup, which a private cgroup
+    # namespace would hide.
+    cgroup: host
+    # The host's own hostname as nodename, not the container ID, which changes
+    # on every recreate and fills the dashboards' Nodename list.
+    uts: host
+    environment:
+      - GRAFANA_CLOUD_PROM_URL=${GRAFANA_CLOUD_PROM_URL:-}
+      - GRAFANA_CLOUD_PROM_USER=${GRAFANA_CLOUD_PROM_USER:-}
+      - GRAFANA_CLOUD_TOKEN=${GRAFANA_CLOUD_TOKEN:-}
+      # Every series is labelled instance=<DOMAIN>, so staging and production
+      # share one Grafana Cloud stack without mixing.
+      - DOMAIN=${DOMAIN:-localhost}
+      - POSTGRES_DSN=postgresql://${POSTGRES_USER:-mediforce}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mediforce}?sslmode=disable
+    volumes:
+      - ./ops/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # cAdvisor's docker factory reads container details from containerd too.
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    # No depends_on: the "Postgres down" and "Redis down" alerts must still
+    # fire when those services never become healthy.
+
 volumes:
+  alloy-data:
   redis-data:
   caddy-data:
   caddy-config:
-  postgres-data:
+  borg-config:
+  borg-cache:
+  borgmatic-state:

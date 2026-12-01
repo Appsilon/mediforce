@@ -120,7 +120,7 @@ describe('resolveSkillsForStep', () => {
     await expect(resolveSkillsForStep(makeStep({ agentId: 'mapper' }), deps, workflow)).rejects.toThrow(SkillNotFoundError);
   });
 
-  it('[DATA] resolves another workspace\'s private skill once it is shared with the agent\'s namespace (ADR-0032)', async () => {
+  it('[DATA] resolves another workspace\'s private skill once it is shared with the agent\'s namespace (ADR-0034)', async () => {
     store(makeSkill('beta', 'internal-sop'));
     await holdingAgent([{ namespace: 'beta', id: 'internal-sop' }]);
     shared.set('beta/internal-sop', ['alpha']);

@@ -1,9 +1,10 @@
-import { OPEN_WORKFLOW_ACCESS } from '@mediforce/platform-core';
+import { OPEN_WORKFLOW_ACCESS, parseWorkflowDefinitionForCreation } from '@mediforce/platform-core';
 import type {
   TransferWorkflowInput,
   TransferWorkflowOutput,
 } from '../../contract/workflows';
 import type { CallerScope } from '../../repositories/index';
+import { ValidationError } from '../../errors';
 import { actorFromCaller } from '../_helpers';
 import { assertCallerMayEditWorkflow } from './_access-gate';
 import { assertStepsMayUseReferences } from '../skills/may-hold-skills';
@@ -30,7 +31,16 @@ export async function transferWorkflowNamespace(
   const latestVersion = await scope.workflowDefinitions.getLatestVersion(input.sourceNamespace, input.name);
   const latest = latestVersion === 0 ? null : await scope.workflowDefinitions.get(input.sourceNamespace, input.name, latestVersion);
   if (latest !== null) {
-    await assertStepsMayUseReferences({ ...latest, namespace: input.targetNamespace }, scope);
+    const asTarget = { ...latest, namespace: input.targetNamespace };
+    await assertStepsMayUseReferences(asTarget, scope);
+
+    // Same guard register-workflow applies to a new save (e.g. ADR-0028 retired
+    // file skills) — a transfer re-saves the definition too, and skipping this
+    // let a legacy definition transfer clean then fail on its first edit (#1703).
+    const parsed = parseWorkflowDefinitionForCreation(asTarget);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues.map((i) => i.message).join(', '), parsed.error.issues);
+    }
   }
 
   await scope.workflowDefinitions.transferNamespace(

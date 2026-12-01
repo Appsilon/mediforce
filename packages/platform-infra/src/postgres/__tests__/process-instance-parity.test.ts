@@ -277,6 +277,24 @@ function contract(
       });
     });
 
+    it('getLifecyclesAll projects status and updatedAt for many runs in one read', async () => {
+      const { repo, registerWorkspace } = await factory();
+      await registerWorkspace('ws-1');
+      await registerWorkspace('ws-2');
+      const done = await repo.create(instanceFor('ws-1', { status: 'completed' }));
+      const failed = await repo.create(instanceFor('ws-2', { status: 'failed' }));
+
+      const lifecycles = await repo.getLifecyclesAll([done.id, failed.id, 'inst-missing']);
+
+      expect(lifecycles.sort((left, right) => left.id.localeCompare(right.id))).toEqual(
+        [
+          { id: done.id, status: 'completed', updatedAt: done.updatedAt },
+          { id: failed.id, status: 'failed', updatedAt: failed.updatedAt },
+        ].sort((left, right) => left.id.localeCompare(right.id)),
+      );
+      expect(await repo.getLifecyclesAll([])).toEqual([]);
+    });
+
     it('getDefinitionPinsInNamespaces drops runs outside the allowed set', async () => {
       const { repo, registerWorkspace } = await factory();
       await registerWorkspace('ws-1');
@@ -308,6 +326,21 @@ function contract(
       const scopedIds = scoped.map((r) => r.id);
       expect(scopedIds).toContain(r1.id);
       expect(scopedIds).not.toContain(r2.id);
+    });
+
+    it('getByStatusAll / InNamespaces keep only runs updated after updatedSince', async () => {
+      const { repo, registerWorkspace } = await factory();
+      await registerWorkspace('ws-1');
+      const stale = await repo.create(instanceFor('ws-1', { status: 'failed', updatedAt: '2026-05-01T00:00:00.000Z' }));
+      const fresh = await repo.create(instanceFor('ws-1', { status: 'failed', updatedAt: '2026-05-27T00:00:00.000Z' }));
+      const updatedSince = new Date('2026-05-20T00:00:00.000Z');
+
+      const all = (await repo.getByStatusAll('failed', { updatedSince })).map((run) => run.id);
+      expect(all).toContain(fresh.id);
+      expect(all).not.toContain(stale.id);
+
+      const scoped = (await repo.getByStatusInNamespaces('failed', ['ws-1'], { updatedSince })).map((run) => run.id);
+      expect(scoped).toEqual([fresh.id]);
     });
 
     it('getChildren reads the runs a parent spawned, oldest first, round-tripping the parent link', async () => {

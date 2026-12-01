@@ -93,7 +93,7 @@ describe('agent skills (ADR-0025 decision 3)', () => {
     expect(renamed.skills).toEqual([{ namespace: 'alpha', id: 'own-public' }]);
   });
 
-  it('lets a private agent hold another workspace\'s private skill once it is shared with its Namespace (ADR-0032)', async () => {
+  it('lets a private agent hold another workspace\'s private skill once it is shared with its Namespace (ADR-0034)', async () => {
     await expect(createAgent(agentInput({ skills: [{ namespace: 'beta', id: 'beta-private' }] }), kit.member()))
       .rejects.toBeInstanceOf(ValidationError);
 

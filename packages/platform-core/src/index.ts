@@ -30,6 +30,7 @@ export {
   ProcessInstanceSchema,
   RunNameEntrySchema,
   RunDefinitionPinSchema,
+  RunLifecycleSchema,
   WorkflowDisplayStatusSchema,
   StepExecutionStatusSchema,
   GateResultSchema,
@@ -48,6 +49,10 @@ export {
   AgentRunSchema,
   AgentRunCardStatusSchema,
   AgentFallbackReasonSchema,
+  StepAgentOutputSchema,
+  resolveStepAgentOutput,
+  type EscalationReason,
+  type StepAgentOutput,
   AgentRunTraceSchema,
   AgentTrajectoryEntrySchema,
   StoredAgentTrajectoryEntrySchema,
@@ -484,6 +489,7 @@ export type {
   ProcessInstance,
   RunNameEntry,
   RunDefinitionPin,
+  RunLifecycle,
   WorkflowDisplayStatus,
   StepExecutionStatus,
   GateResult,
@@ -605,6 +611,8 @@ export {
   ATTACHMENT_MAX_BYTES,
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
+  uploadCompletionAttachment,
+  attachmentBlobPath,
 } from './schemas/index';
 export {
   AddStepToolSchema,
@@ -647,9 +655,11 @@ export type {
   WorkflowDefinitionListResult,
   WorkflowDefinitionGroup,
   ProcessInstanceRepository,
+  UpdateRunOptions,
   ListInstancesOptions,
   ListInstancesPageOptions,
   ListInstancesPage,
+  RunStatusQueryOptions,
   WorkflowDisplayStatusCounts,
   WorkflowRunSummaryResult,
   HumanTaskRepository,
@@ -692,6 +702,14 @@ export type {
   WorkflowAssistantInstructions,
   WorkflowAssistantInstructionsRepository,
   CredentialsRepository,
+  CreatePersonalAccessTokenRecord,
+  PersonalAccessTokenRepository,
+  ClaimedWebhookDelivery,
+  CreateWebhookSubscriptionRecord,
+  EnqueueWebhookDeliveryRecord,
+  ListWebhookDeliveriesOptions,
+  WebhookAttemptRecord,
+  WebhookRepository,
   WorkflowSecretsRepository,
   SendEmailParams,
   SendEmailResult,
@@ -827,6 +845,38 @@ export {
   type OAuthProviderRepository,
 } from './repositories/oauth-provider-repository';
 export type { AgentOAuthTokenRepository } from './repositories/agent-oauth-token-repository';
+export {
+  PERSONAL_ACCESS_TOKEN_PREFIX,
+  PERSONAL_ACCESS_TOKEN_LAST_USED_DEBOUNCE_MS,
+  PersonalAccessTokenSchema,
+  PersonalAccessTokenStatusSchema,
+  personalAccessTokenStatus,
+  shouldRecordPersonalAccessTokenUse,
+} from './schemas/personal-access-token';
+export type {
+  PersonalAccessToken,
+  PersonalAccessTokenStatus,
+} from './schemas/personal-access-token';
+export {
+  WebhookEventTypeSchema,
+  WEBHOOK_EVENT_TYPES,
+  WebhookEventSchema,
+  WebhookSubscriptionSchema,
+  WEBHOOK_SIGNING_SECRET_PREFIX,
+  WebhookDeliveryStatusSchema,
+  WebhookDeliverySchema,
+  WEBHOOK_DELIVERY_RETENTION_MS,
+  nextWebhookAttemptAt,
+} from './schemas/webhook';
+export type {
+  WebhookEventType,
+  WebhookTaskKind,
+  WebhookEvent,
+  WebhookPingEvent,
+  WebhookSubscription,
+  WebhookDeliveryStatus,
+  WebhookDelivery,
+} from './schemas/webhook';
 
 // Parser (YAML process definition parsing)
 export { parseProcessDefinition, type ParseResult } from './parser/index';
@@ -930,6 +980,7 @@ export { createLineStreamReader } from './utils/line-stream';
 export type { LineStreamReader } from './utils/line-stream';
 export { calculateEstimatedCost } from './utils/cost';
 export { formatBytes } from './utils/format';
+export { contentTypeForFilePath, extensionOf, mimeTypeForFilePath } from './utils/file-name';
 export { unfence } from './utils/code-fence';
 export { isRecord } from './utils/is-record';
 export { invalidTimeoutMessage, parseIsoDurationMs } from './utils/iso-duration';
@@ -965,6 +1016,7 @@ export {
   carriedImageLabelArgs,
   imageInspectArgs,
   imageTagTakenMessage,
+  parseDockerCreatedAt,
   parseImageInspect,
   readProvenanceLabels,
   shortImageId,

@@ -37,7 +37,7 @@ describe('deleteAgent handler', () => {
     expect(err).toBeInstanceOf(NotFoundError);
   });
 
-  it('revokes outstanding shares on delete (ADR-0032)', async () => {
+  it('revokes outstanding shares on delete (ADR-0034)', async () => {
     const created = await agentDefinitionRepo.create({
       kind: 'plugin',
       name: 'Mapper',

@@ -7,6 +7,7 @@
  *   dry_run_workflow        — register definition + start a dry run
  *   get_run_status          — poll run status + step progress
  *   list_run_tasks          — pending human tasks for a run
+ *   get_task_context        — evidence + completion schema for one task
  *   complete_task           — complete a human task with payload
  *   get_run_logs            — audit events + step executions
  *   list_models             — query the model registry
@@ -248,17 +249,48 @@ server.registerTool(
   },
 );
 
+// --- get_task_context -------------------------------------------------------
+
+server.registerTool(
+  'get_task_context',
+  {
+    description:
+      'Get everything needed to decide a human task: the task and the roles that may act on it, ' +
+      'its run, the previous step output, the agent output under review (L3), the run Output ' +
+      'Files and task attachments with download paths, and `completion.schema` — the JSON Schema ' +
+      'of the payload complete_task accepts for this task (null once the task is closed).',
+    inputSchema: {
+      taskId: z.string().min(1).describe('Task ID (from list_run_tasks)'),
+    },
+  },
+  async (args) => {
+    try {
+      const client = getClient();
+      return mcpJson(await client.tasks.context({ taskId: args.taskId as string }));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return mcpText(`Error getting context for task '${args.taskId}': ${message}`);
+    }
+  },
+);
+
 // --- complete_task ----------------------------------------------------------
 
 server.registerTool(
   'complete_task',
   {
     description:
-      'Complete a human task with a JSON payload. The payload must match the task type. ' +
+      'Complete a human task with a JSON payload. The payload must match the task type; ' +
+      'get_task_context returns its exact JSON Schema. ' +
       'Common payload shapes: ' +
       '{"kind":"params","paramValues":{...}} for form steps, ' +
       '{"kind":"verdict","verdict":"approve"} for review steps, ' +
-      '{"kind":"verdict-with-params","verdict":"approve","paramValues":{...}} for review+form steps.',
+      '{"kind":"verdict-with-params","verdict":"approve","paramValues":{...}} for review+form steps. ' +
+      'Upload steps take {"kind":"upload","attachments":[{name,size,type,storagePath,downloadUrl}]}: ' +
+      'this tool does not transfer files, so upload each one first (client `tasks.attachments.upload`, ' +
+      'or `mediforce task complete <taskId> --file <path>`, which uploads and completes in one go); ' +
+      'storagePath is the attachment id. Only this task\'s attachments are accepted, and the server ' +
+      'describes each file from the stored attachment, ignoring the name, size, type and downloadUrl sent.',
     inputSchema: {
       taskId: z.string().min(1).describe('Task ID to complete (UUID from list_run_tasks)'),
       payload: z.record(z.string(), z.unknown()).describe(
