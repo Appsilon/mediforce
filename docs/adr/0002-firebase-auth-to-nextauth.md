@@ -386,8 +386,9 @@ introduced in ADR-0001 via `@auth/drizzle-adapter`. Specifics:
 
 ## Out of scope
 
-- **CLI / API key auth** (`PLATFORM_API_KEY` + Personal Access Tokens) —
-  Filip's separate WIP.
+- **CLI / API key auth** — `PLATFORM_API_KEY` stays the system actor (§6);
+  personal access tokens landed in
+  [ADR-0032](./0032-personal-access-tokens.md).
 - **2FA / TOTP / WebAuthn passkeys** — future ADR. NextAuth v5 has no
   built-in 2FA; we'd add `@simplewebauthn` for passkeys and/or
   `otplib` for TOTP. Trigger: first pharma customer asks.

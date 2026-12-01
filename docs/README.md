@@ -55,6 +55,7 @@ Every engineering doc, what it is for, and how far to trust it.
 | Create and register Docker images for steps | [`guides/docker-image-setup.md`](guides/docker-image-setup.md) | workflow-authors | living |
 | Import a workflow from git | [`guides/import-from-git.md`](guides/import-from-git.md) | workflow-authors | living |
 | Pass the four verification gates | [`guides/verify-a-workflow.md`](guides/verify-a-workflow.md) | workflow-authors | living |
+| Drive workflow runs from another application, without the UI | [`guides/headless-operation.md`](guides/headless-operation.md) | engineers | living |
 | Onboard a landing zone | [`guides/landing-zone-onboarding.md`](guides/landing-zone-onboarding.md) | operators | living |
 | Keep Redis inside its limits, or recover it | [`guides/redis-operations.md`](guides/redis-operations.md) | operators | living |
 | Set up metrics and alerts, or act on an alert email | [`guides/monitoring.md`](guides/monitoring.md) | operators | living |

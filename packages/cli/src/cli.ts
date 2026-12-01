@@ -28,6 +28,7 @@ import { runFilesCommand } from './commands/run-files';
 import { runDownloadCommand } from './commands/run-download';
 import { runStartCommand } from './commands/run-start';
 import { runCancelCommand } from './commands/run-cancel';
+import { runRetryCommand } from './commands/run-retry';
 import { runArchiveCommand } from './commands/run-archive';
 import { runBulkCancelCommand, runBulkArchiveCommand } from './commands/run-bulk';
 import { runLogsCommand } from './commands/run-logs';
@@ -245,7 +246,7 @@ export const TREE: Record<string, BranchEntry> = {
       archive: { description: 'Archive/unarchive workflow versions', fn: workflowArchiveCommand },
       delete: { description: 'Soft-delete a workflow + cascade', fn: workflowDeleteCommand },
       'trigger-list': { description: 'List triggers attached to a workflow', fn: workflowTriggerListCommand },
-      'trigger-add': { description: 'Add a trigger to a workflow (--type cron)', fn: workflowTriggerAddCommand },
+      'trigger-add': { description: 'Add a cron or webhook trigger to a workflow', fn: workflowTriggerAddCommand },
       'trigger-update': { description: 'Change a cron trigger schedule', fn: workflowTriggerUpdateCommand },
       'trigger-start': { description: 'Start (enable) a trigger', fn: workflowTriggerStartCommand },
       'trigger-stop': { description: 'Stop (disable) a trigger', fn: workflowTriggerStopCommand },
@@ -255,7 +256,7 @@ export const TREE: Record<string, BranchEntry> = {
     },
   },
   run: {
-    description: 'Workflow runs (list, start, get, watch, logs, files, download, cancel, archive, bulk)',
+    description: 'Workflow runs (list, start, get, watch, logs, files, download, cancel, retry, archive, bulk)',
     leaves: {
       list: { description: 'List recent runs', fn: runListCommand },
       start: { description: 'Start a new run (manual trigger)', fn: runStartCommand },
@@ -265,6 +266,7 @@ export const TREE: Record<string, BranchEntry> = {
       files: { description: "List a run's Output Files", fn: runFilesCommand },
       download: { description: "Download a run's Output Files (one or all)", fn: runDownloadCommand },
       cancel: { description: 'Cancel a running or paused run', fn: runCancelCommand },
+      retry: { description: 'Retry a failed or escalated step of a paused run', fn: runRetryCommand },
       archive: { description: 'Soft-archive (or restore) a run', fn: runArchiveCommand },
       'bulk-cancel': { description: 'Cancel multiple runs in one call', fn: runBulkCancelCommand },
       'bulk-archive': { description: 'Archive multiple runs in one call', fn: runBulkArchiveCommand },
