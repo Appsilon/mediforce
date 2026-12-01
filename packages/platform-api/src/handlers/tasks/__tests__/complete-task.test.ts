@@ -5,12 +5,13 @@ import {
   InMemoryHumanTaskRepository,
   InMemoryProcessInstanceRepository,
   InMemoryScoreRepository,
+  InMemoryTaskAttachmentRepository,
   buildAgentRun,
   buildHumanTask,
   buildProcessInstance,
   resetFactorySequence,
 } from '@mediforce/platform-core/testing';
-import type { HumanTask, ProcessInstance, CompleteHumanTaskPayload, Score } from '@mediforce/platform-core';
+import type { HumanTask, ProcessInstance, CompleteHumanTaskPayload, Score, TaskAttachment } from '@mediforce/platform-core';
 import { completeTask } from '../complete-task';
 import { ForbiddenError, NotFoundError, PreconditionFailedError } from '../../../errors';
 import {
@@ -185,6 +186,101 @@ describe('completeTask handler', () => {
 
     expect(result.task.status).toBe('completed');
     expect(engineStub.calls[0].payload).toEqual(payload);
+  });
+
+  describe('upload completion', () => {
+    async function setUpUploadTask() {
+      const task = buildHumanTask({
+        id: 'task-up',
+        processInstanceId: 'inst-a',
+        status: 'claimed',
+        assignedUserId: 'u-1',
+      });
+      await humanTaskRepo.create(task);
+      const taskAttachmentRepo = new InMemoryTaskAttachmentRepository();
+      const stored = await taskAttachmentRepo.create({
+        taskId: 'task-up',
+        workspace: 'team-alpha',
+        name: 'dataset.csv',
+        contentType: 'text/csv',
+        sizeBytes: 12,
+        blobKey: 'blob-1',
+        uploadedBy: 'u-1',
+      });
+      const elsewhere = await taskAttachmentRepo.create({
+        taskId: 'task-other',
+        workspace: 'team-alpha',
+        name: 'other.csv',
+        contentType: 'text/csv',
+        sizeBytes: 12,
+        blobKey: 'blob-2',
+        uploadedBy: 'u-1',
+      });
+      const engineStub = makeEngineStub({
+        task: { ...task, status: 'completed' },
+        instance: (await instanceRepo.getById('inst-a'))!,
+      });
+      const scope = createTestScope({
+        humanTaskRepo,
+        processRepo,
+        instanceRepo,
+        auditRepo,
+        taskAttachmentRepo,
+        caller: userCaller('u-1', ['team-alpha']),
+      });
+      Object.assign(scope.system, { engine: engineStub });
+      return { scope, engineStub, stored, elsewhere };
+    }
+
+    function descriptor(attachment: TaskAttachment, downloadUrl: string) {
+      return {
+        name: attachment.name,
+        size: attachment.sizeBytes,
+        type: attachment.contentType,
+        storagePath: attachment.id,
+        downloadUrl,
+      };
+    }
+
+    it("hands the engine the task's own attachments, described from storage", async () => {
+      const { scope, engineStub, stored } = await setUpUploadTask();
+
+      await completeTask(
+        {
+          taskId: 'task-up',
+          payload: {
+            kind: 'upload',
+            attachments: [{ ...descriptor(stored, 'https://evil.example/file.csv'), name: 'renamed.csv', size: 1 }],
+          },
+        },
+        scope,
+      );
+
+      expect(engineStub.calls[0].payload).toEqual({
+        kind: 'upload',
+        attachments: [
+          {
+            name: 'dataset.csv',
+            size: 12,
+            type: 'text/csv',
+            storagePath: stored.id,
+            downloadUrl: `/api/attachments/${stored.id}/blob`,
+          },
+        ],
+      });
+    });
+
+    it('refuses an attachment of another task', async () => {
+      const { scope, engineStub, elsewhere } = await setUpUploadTask();
+
+      await expect(
+        completeTask(
+          { taskId: 'task-up', payload: { kind: 'upload', attachments: [descriptor(elsewhere, `/api/attachments/${elsewhere.id}/blob`)] } },
+          scope,
+        ),
+      ).rejects.toMatchObject({ code: 'validation' });
+      expect(engineStub.calls).toHaveLength(0);
+    });
   });
 
   it('rejects a user completing a task claimed by another user', async () => {

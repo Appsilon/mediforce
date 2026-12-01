@@ -60,7 +60,10 @@ for the process-domain Roles of
 [ADR-0019](../../docs/adr/0019-workspace-scoped-roles.md). Pass the workflow —
 it is what lets a grant narrowed to one workflow be refused on another. All
 three of the epic's verbs go through that one predicate: `act` via
-`handlers/tasks/_role-gate.ts` (the step's `allowedRoles`), `run` and `edit` via
+`handlers/tasks/_role-gate.ts` (the step's `allowedRoles` — claiming and
+completing a task, uploading or deleting its attachments, finalizing a cowork
+session; a task's files also refuse a task that is closed or claimed by
+someone else), `run` and `edit` via
 `handlers/workflows/_access-gate.ts` (the workflow's Access rows). A handler
 that needs a fourth calls the predicate rather than writing a fifth check.
 

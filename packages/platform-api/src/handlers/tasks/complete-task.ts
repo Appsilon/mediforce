@@ -3,29 +3,31 @@ import {
   CompleteHumanTaskValidationError,
   ParentInstanceNotFoundError,
 } from '@mediforce/workflow-engine';
-import type {
-  CompleteHumanTaskPayload,
-  HumanTask,
-  ProcessInstance,
+import {
+  attachmentBlobPath,
+  uploadCompletionAttachment,
+  type CompleteHumanTaskPayload,
+  type HumanTask,
+  type ProcessInstance,
 } from '@mediforce/platform-core';
 import type { CompleteTaskInput, CompleteTaskOutput } from '../../contract/tasks';
 import type { CallerScope } from '../../repositories/index';
 import {
-  ForbiddenError,
   HandlerError,
   NotFoundError,
   PreconditionFailedError,
 } from '../../errors';
 import { actorFromCaller, loadOr404 } from '../_helpers';
-import { assertCallerMayActOnTask } from './_role-gate';
+import { assertCallerMayActOnTask, assertNotClaimedByAnother } from './_role-gate';
 import { recordHumanVerdictScore } from '../scores/record-human-verdict';
 import { settleRunWaits } from '../processes/settle-run-waits';
 
 export async function completeTask(
-  input: CompleteTaskInput,
+  rawInput: CompleteTaskInput,
   scope: CallerScope,
 ): Promise<CompleteTaskOutput> {
-  const ctx = await loadTaskContext(scope, input.taskId);
+  const ctx = await loadTaskContext(scope, rawInput.taskId);
+  const input = { ...rawInput, payload: await resolveUploadedFiles(scope, rawInput) };
   const result = await runEngineCompletion(scope, input, ctx.actorId);
   await emitAuditEvents(scope, input, result, ctx);
   await recordReviewScore(scope, input, result, ctx);
@@ -49,13 +51,7 @@ async function loadTaskContext(
   taskId: string,
 ): Promise<TaskContext> {
   const task = await loadOr404(scope.tasks.getById(taskId), 'Task not found');
-  if (
-    scope.caller.kind === 'user' &&
-    task.assignedUserId !== null &&
-    task.assignedUserId !== scope.caller.uid
-  ) {
-    throw new ForbiddenError('Task is claimed by another user');
-  }
+  assertNotClaimedByAnother(scope, task);
   await assertCallerMayActOnTask(scope, task);
   const actor = actorFromCaller(scope);
   // Fall back to the task's prior assignee for apiKey callers so the audit
@@ -64,6 +60,36 @@ async function loadTaskContext(
     ? actor.actorId
     : task.assignedUserId ?? actor.actorId;
   return { task, actor, actorId };
+}
+
+/**
+ * An upload completion names the task's attachments; it does not describe
+ * them. Each descriptor is rebuilt from the stored attachment it names, so
+ * the next step's `stepInput.files` only ever points at this task's own
+ * uploads, whatever name, size or URL the caller sent.
+ */
+async function resolveUploadedFiles(
+  scope: CallerScope,
+  input: CompleteTaskInput,
+): Promise<CompleteHumanTaskPayload> {
+  const payload = input.payload;
+  if (payload.kind !== 'upload') return payload;
+
+  const stored = new Map(
+    (await scope.attachments.list(input.taskId)).map((attachment) => [attachment.id, attachment]),
+  );
+  const attachments = payload.attachments.map((file) => {
+    const attachment = file.storagePath === undefined ? undefined : stored.get(file.storagePath);
+    if (attachment === undefined) {
+      throw new HandlerError(
+        'validation',
+        `'${file.name}' is not an attachment of this task — upload it to the task first`,
+        { taskId: input.taskId, storagePath: file.storagePath ?? null },
+      );
+    }
+    return uploadCompletionAttachment(attachment, attachmentBlobPath(attachment.id));
+  });
+  return { ...payload, attachments };
 }
 
 interface EngineResult {

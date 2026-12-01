@@ -781,7 +781,7 @@ import {
   type AskAgentAssistantOutput,
   type AgentAssistantProgress,
 } from '../contract/agent-assistant';
-import { BUILD_CONTEXT_MEDIA_TYPE } from '@mediforce/platform-core';
+import { BUILD_CONTEXT_MEDIA_TYPE, attachmentBlobPath } from '@mediforce/platform-core';
 // SDK consumers reach for one path:
 //   import { Mediforce, ApiError, type ApiErrorCode } from '@mediforce/platform-api/client';
 // Server-side handlers throw `HandlerError` (or subclasses) imported from
@@ -1415,7 +1415,7 @@ export class Mediforce {
     this.attachments = {
       blobUrl: (attachmentId) => {
         const base = this.clientConfig.baseUrl ?? '';
-        return `${base}/api/attachments/${encodeURIComponent(attachmentId)}/blob`;
+        return `${base}${attachmentBlobPath(attachmentId)}`;
       },
     };
 

@@ -1,18 +1,38 @@
 import { withBuiltinStepFloor, type HumanTask, type WorkflowDefinition } from '@mediforce/platform-core';
 import { assertCallerHoldsRole } from '../../auth';
-import { ForbiddenError } from '../../errors';
+import { ForbiddenError, PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import { loadPinnedDefinition } from '../_helpers';
 
-export const UNREADABLE_DEFINITION_MESSAGE =
-  'Cannot check who may act on this task: the workflow version this run is ' +
-  'pinned to is not readable in this workspace. It was deleted, moved to ' +
-  'another workspace, or replaced by a workflow registered under the same ' +
-  'name after this run started.';
+function unreadableDefinitionMessage(subject: string): string {
+  return (
+    `Cannot check who may act on this ${subject}: the workflow version this run is ` +
+    'pinned to is not readable in this workspace. It was deleted, moved to ' +
+    'another workspace, or replaced by a workflow registered under the same ' +
+    'name after this run started.'
+  );
+}
+
+/** The step of a run a human action targets — a Human Task or a cowork session. */
+export interface StepRef {
+  readonly processInstanceId: string;
+  readonly stepId: string;
+}
 
 /**
  * Enforce the step's `allowedRoles` on the human action a caller is taking —
- * claiming or completing a task (ADR-0019).
+ * claiming or completing a task, changing its attachments (ADR-0019).
+ */
+export async function assertCallerMayActOnTask(
+  scope: CallerScope,
+  task: HumanTask,
+): Promise<void> {
+  await assertCallerMayActOnStep(scope, task, 'task', { taskId: task.id });
+}
+
+/**
+ * Enforce the step's `allowedRoles` on any human action against a step of a
+ * run — a task or a cowork session finalize alike (ADR-0019).
  *
  * `allowedRoles` comes off the run's pinned Workflow Definition; see
  * `assertCallerHoldsRole` for why not off `HumanTask.assignedRole`.
@@ -37,21 +57,23 @@ export const UNREADABLE_DEFINITION_MESSAGE =
  * `withBuiltinStepFloor` for why that floor is applied here rather than
  * written into the definition.
  */
-export async function assertCallerMayActOnTask(
+export async function assertCallerMayActOnStep(
   scope: CallerScope,
-  task: HumanTask,
+  step: StepRef,
+  subject: string,
+  refusalDetails: Record<string, unknown>,
 ): Promise<void> {
   // System actors bypass the gate anyway; returning here spares them the reads.
   if (scope.caller.isSystemActor) return;
 
-  const run = await scope.runs.getById(task.processInstanceId);
+  const run = await scope.runs.getById(step.processInstanceId);
   const definition = run === null ? null : await loadPinnedDefinition(scope, run);
-  const gate = resolveStepGate(task, run, definition);
+  const gate = resolveStepGate(step, run, definition);
 
   if (gate.kind === 'unreadable') {
-    throw new ForbiddenError(UNREADABLE_DEFINITION_MESSAGE, {
-      taskId: task.id,
-      processInstanceId: task.processInstanceId,
+    throw new ForbiddenError(unreadableDefinitionMessage(subject), {
+      ...refusalDetails,
+      processInstanceId: step.processInstanceId,
     });
   }
   if (gate.kind === 'open') return;
@@ -63,6 +85,39 @@ export async function assertCallerMayActOnTask(
     gate.allowedRoles,
     scope.system.userDirectory,
   );
+}
+
+/**
+ * A task the caller is not the claimant of is refused to them — the claim is
+ * what makes a task one person's. System actors act for whoever claimed it.
+ */
+export function assertNotClaimedByAnother(scope: CallerScope, task: HumanTask): void {
+  if (
+    scope.caller.kind === 'user' &&
+    task.assignedUserId !== null &&
+    task.assignedUserId !== scope.caller.uid
+  ) {
+    throw new ForbiddenError('Task is claimed by another user');
+  }
+}
+
+/**
+ * Gate for changing a task's files (upload, delete): the task must still be
+ * open, not claimed by someone else, and the caller must be allowed to act on
+ * its step — the same people who may complete it.
+ */
+export async function assertCallerMayChangeTaskFiles(
+  scope: CallerScope,
+  task: HumanTask,
+): Promise<void> {
+  if (task.status !== 'pending' && task.status !== 'claimed') {
+    throw new PreconditionFailedError(
+      `Cannot change the files of a ${task.status} task`,
+      { taskId: task.id, currentStatus: task.status },
+    );
+  }
+  assertNotClaimedByAnother(scope, task);
+  await assertCallerMayActOnTask(scope, task);
 }
 
 /**
@@ -86,7 +141,7 @@ export type StepGate =
     };
 
 export function resolveStepGate(
-  task: HumanTask,
+  step: Pick<StepRef, 'stepId'>,
   run: { readonly createdAt: string } | null,
   definition: WorkflowDefinition | null,
 ): StepGate {
@@ -94,9 +149,9 @@ export function resolveStepGate(
     return { kind: 'unreadable' };
   }
 
-  const step = definition.steps.find((candidate) => candidate.id === task.stepId);
-  if (step === undefined) return { kind: 'open' };
-  const allowedRoles = withBuiltinStepFloor(step.allowedRoles ?? []);
+  const definedStep = definition.steps.find((candidate) => candidate.id === step.stepId);
+  if (definedStep === undefined) return { kind: 'open' };
+  const allowedRoles = withBuiltinStepFloor(definedStep.allowedRoles ?? []);
   if (allowedRoles.length === 0) return { kind: 'open' };
 
   return {

@@ -1,6 +1,7 @@
 import { PreconditionFailedError } from '../../errors';
 import { actorFromCaller, loadOr404 } from '../_helpers';
 import { settleRunWaits } from '../processes/settle-run-waits';
+import { assertCallerMayActOnStep } from '../tasks/_role-gate';
 import type { CallerScope } from '../../repositories/index';
 import type {
   FinalizeCoworkSessionInput,
@@ -10,7 +11,8 @@ import { validateOutputSchema } from '@mediforce/agent-runtime';
 import type { OutputSchemaShape } from '@mediforce/platform-core';
 
 /**
- * Finalize a cowork session and resume its parent process instance.
+ * Finalize a cowork session and resume its parent process instance. Only a
+ * caller allowed to act on the cowork step (its `allowedRoles`, ADR-0019) may.
  *
  * Sequence (best-effort, non-transactional — see issue #516 for the
  * transactional version, which needs a cross-repo transaction seam on
@@ -29,6 +31,7 @@ export async function finalizeCoworkSession(
     scope.coworkSessions.getById(input.sessionId),
     `Cowork session '${input.sessionId}' not found`,
   );
+  await assertCallerMayActOnStep(scope, session, 'cowork session', { sessionId: session.id });
 
   if (session.status !== 'active') {
     throw new PreconditionFailedError(

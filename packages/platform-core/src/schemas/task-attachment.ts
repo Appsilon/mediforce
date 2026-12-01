@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Attachment } from './task-completion';
 
 /**
  * Hard ceiling for attachment size in bytes (100 MiB, ADR-0003 §4). Mirrored by
@@ -47,3 +48,27 @@ export const NewTaskAttachmentSchema = TaskAttachmentSchema.omit({
 
 export type TaskAttachment = z.infer<typeof TaskAttachmentSchema>;
 export type NewTaskAttachment = z.infer<typeof NewTaskAttachmentSchema>;
+
+/** The authenticated blob endpoint of an attachment, relative to the app origin. */
+export function attachmentBlobPath(attachmentId: string): string {
+  return `/api/attachments/${encodeURIComponent(attachmentId)}/blob`;
+}
+
+/**
+ * The descriptor an upload completion (`{kind:'upload', attachments}`) carries
+ * for a stored attachment — what lands in `completion_data.files` and the next
+ * step's `stepInput.files`. `storagePath` carries the attachment id;
+ * `downloadUrl` is the authenticated blob endpoint (`mediforce.attachments.blobUrl`).
+ */
+export function uploadCompletionAttachment(
+  attachment: TaskAttachment,
+  downloadUrl: string,
+): Attachment {
+  return {
+    name: attachment.name,
+    size: attachment.sizeBytes,
+    type: attachment.contentType,
+    storagePath: attachment.id,
+    downloadUrl,
+  };
+}
