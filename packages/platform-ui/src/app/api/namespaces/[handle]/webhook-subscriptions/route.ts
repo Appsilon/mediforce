@@ -3,6 +3,7 @@ import {
   CreateWebhookSubscriptionInputSchema,
   ListWebhookSubscriptionsInputSchema,
 } from '@mediforce/platform-api/contract';
+import type { CreateWebhookSubscriptionInput } from '@mediforce/platform-api/contract';
 import { createWebhookSubscription, listWebhookSubscriptions } from '@mediforce/platform-api/handlers';
 
 interface RouteContext {
@@ -24,7 +25,7 @@ export const GET = createRouteAdapter<
 /** POST — subscribe a URL to events. The response carries the signing secret exactly once. */
 export const POST = createRouteAdapter<
   typeof CreateWebhookSubscriptionInputSchema,
-  ReturnType<typeof CreateWebhookSubscriptionInputSchema.parse>,
+  CreateWebhookSubscriptionInput,
   unknown,
   RouteContext
 >(

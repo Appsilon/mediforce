@@ -121,6 +121,9 @@ const primaryWebServer = {
     // The heartbeat's daily image sweep would delete the developer's own
     // unneeded images on the first beat; image-prune.journey drives it directly.
     ENABLE_IMAGE_PRUNE: 'false',
+    // outbound-webhooks.journey's receiver listens on 127.0.0.1, which the
+    // webhook sender refuses by default (ADR-0033 §8).
+    ALLOW_PRIVATE_WEBHOOK_URLS: 'true',
     AUTH_SECRET: process.env.AUTH_SECRET ?? E2E_AUTH_SECRET,
     // Domain auto-join fixture for `auto-join-workspace.journey.ts`. The
     // domain is deliberately NOT `mediforce.dev` (every other fixture user's

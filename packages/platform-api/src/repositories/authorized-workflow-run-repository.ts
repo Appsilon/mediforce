@@ -198,10 +198,6 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
 
   update = async (id: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void> => {
     await this.assertMayUpdate(id, updates);
-    if (options === undefined) {
-      await this.raw.update(id, updates);
-      return;
-    }
     await this.raw.update(id, updates, options);
   };
 

@@ -1,6 +1,6 @@
 import { PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
-import { resolveConfiguredBaseUrl } from '../_helpers';
+import { readConfiguredBaseUrl } from '../../contract/config';
 
 /**
  * Seed an account into a workspace and tell them about it — the one path by
@@ -101,7 +101,7 @@ export async function seedMemberAndNotify(
   const notify = scope.system.inviteNotificationService;
   if (notify !== null) {
     try {
-      const baseUrl = await resolveConfiguredBaseUrl(scope);
+      const baseUrl = await readConfiguredBaseUrl(scope.system.platformSettings);
       const inviterName =
         typeof params.inviterName === 'string' && params.inviterName.trim() !== ''
           ? params.inviterName.trim()

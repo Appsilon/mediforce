@@ -334,7 +334,7 @@ A workflow can push notifications to roles on lifecycle events, via
 
 | `event` | Fires when | Dispatch |
 |---------|-----------|----------|
-| `task_assigned` | a human task is created/assigned | resolved to role members and sent via `NotificationService` ([`notification-service.ts`](../../packages/platform-core/src/interfaces/notification-service.ts)); the email links to the task page (`<APP_BASE_URL>/<workspace>/tasks/<taskId>`) |
+| `task_assigned` | a human task is created/assigned | resolved to role members and sent via `NotificationService` ([`notification-service.ts`](../../packages/platform-core/src/interfaces/notification-service.ts)); the email links to the task page (`<base URL>/<workspace>/tasks/<taskId>`, the `platform.baseUrl` setting first, then `APP_BASE_URL` / `NEXT_PUBLIC_APP_URL`) |
 | `agent_escalation` | an agent run escalates to a human | dispatched in [`workflow-engine.ts`](../../packages/workflow-engine/src/engine/workflow-engine.ts) (`getUsersByRoleInNamespace` → `NotificationService.send`, so a role grant narrowed to another workflow is not notified — ADR-0019) |
 
 Channel + address shape is `NotificationTargetSchema` (`email` / `webhook`) in

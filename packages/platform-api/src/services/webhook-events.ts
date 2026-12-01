@@ -15,6 +15,7 @@ import {
   type WebhookTaskKind,
 } from '@mediforce/platform-core';
 import { resolveTaskKind } from '@mediforce/workflow-engine';
+import { publicOnlyFetch, resolvesToPublicAddresses } from './public-only-fetch';
 
 /**
  * Outbound event webhooks (ADR-0033).
@@ -23,9 +24,11 @@ import { resolveTaskKind } from '@mediforce/workflow-engine';
  *             path that creates a task or changes a run's status writes outbox
  *             rows, whichever code path it is (engine, auto-runner, agent
  *             runtime, cancel, heartbeat sweep).
- *   send    — right after a run's status change, a run-scoped drain sends what
- *             is due; by then the run is paused or finished, so a receiver
- *             reading the task context sees the state the event announced.
+ *   send    — a run-scoped drain sends what is due right after a run's status
+ *             change, so a receiver reading the task context sees the state
+ *             the event announced. A task created on a run that is already
+ *             paused, and every task completion, send at once: no status
+ *             change may follow them.
  *   retry   — the heartbeat drains everything still due, with backoff, until
  *             each delivery is `delivered` or `dead`.
  */
@@ -77,10 +80,12 @@ export class WebhookEventRecorder {
     private readonly appUrl: () => Promise<string>,
   ) {}
 
-  async taskCreated(task: HumanTask): Promise<void> {
+  /** Returns the task's run, `null` when it is gone. */
+  async taskCreated(task: HumanTask): Promise<ProcessInstance | null> {
     const run = await this.runs.getById(task.processInstanceId);
-    if (run === null) return;
+    if (run === null) return null;
     await this.record(run, 'task.created', { task, taskKind: taskKindOf(task) });
+    return run;
   }
 
   async taskCompleted(task: HumanTask): Promise<void> {
@@ -169,8 +174,8 @@ export function withWebhookEvents(input: {
   runs: ProcessInstanceRepository;
   tasks: HumanTaskRepository;
   recorder: WebhookEventRecorder;
-  /** Called after a run's status changed, to send what is due for it now. */
-  onRunStatusChanged: (runId: string) => void;
+  /** Sends what is due for a run now, in the background. */
+  sendDue: (runId: string) => void;
 }): { runs: ProcessInstanceRepository; tasks: HumanTaskRepository } {
   const { recorder } = input;
 
@@ -188,7 +193,7 @@ export function withWebhookEvents(input: {
       } catch (err) {
         logRecordFailure(`the status change of run '${instanceId}'`, err);
       }
-      input.onRunStatusChanged(instanceId);
+      input.sendDue(instanceId);
     },
   });
 
@@ -196,7 +201,9 @@ export function withWebhookEvents(input: {
     async create(task: HumanTask): Promise<HumanTask> {
       const created = await input.tasks.create(task);
       try {
-        await recorder.taskCreated(created);
+        const run = await recorder.taskCreated(created);
+        // On a running run the coming pause sends it; on a paused one nothing may follow.
+        if (run !== null && run.status !== 'running') input.sendDue(run.id);
       } catch (err) {
         logRecordFailure(`the creation of task '${created.id}'`, err);
       }
@@ -209,6 +216,7 @@ export function withWebhookEvents(input: {
       } catch (err) {
         logRecordFailure(`the completion of task '${taskId}'`, err);
       }
+      input.sendDue(completed.processInstanceId);
       return completed;
     },
   });
@@ -242,11 +250,29 @@ export type SendWebhook = (request: {
   now: Date;
 }) => Promise<WebhookSendResult>;
 
+/**
+ * Receivers on the deployment's own network (loopback, private ranges, cloud
+ * metadata) are refused unless the deployment opts in: any workspace owner can
+ * subscribe a URL, and a subscription must not become a probe of the internal
+ * network. `next dev` allows them so a local receiver works with no setup;
+ * `ALLOW_PRIVATE_WEBHOOK_URLS=true` allows them for e2e and for on-prem
+ * deployments whose receivers live on the internal network.
+ */
+export function privateWebhookTargetsAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.ALLOW_PRIVATE_WEBHOOK_URLS === 'true' || env.NODE_ENV === 'development';
+}
+
+const PRIVATE_TARGET_ERROR = 'Receiver address is not publicly reachable';
+
 /** POST one event, signed. Any 2xx is delivered; anything else, a timeout included, is a failed attempt. */
 export const sendWebhook: SendWebhook = async ({ url, signingSecret, event, now }) => {
+  const allowPrivate = privateWebhookTargetsAllowed();
+  if (allowPrivate === false && (await resolvesToPublicAddresses(url)) === false) {
+    return { ok: false, status: null, error: PRIVATE_TARGET_ERROR };
+  }
   const body = JSON.stringify(event);
   try {
-    const response = await fetch(url, {
+    const response = await (allowPrivate === true ? fetch : publicOnlyFetch)(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

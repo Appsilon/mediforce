@@ -126,4 +126,15 @@ export class InMemoryWebhookRepository implements WebhookRepository {
       .reverse()
       .slice(0, options.limit);
   }
+
+  async deleteFinishedDeliveries(cutoff: Date): Promise<number> {
+    let deleted = 0;
+    for (const [id, delivery] of this.deliveries) {
+      if (delivery.status !== 'pending' && Date.parse(delivery.createdAt) < cutoff.getTime()) {
+        this.deliveries.delete(id);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
 }

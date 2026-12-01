@@ -118,8 +118,12 @@ by hand, or a token's actions are recorded as a click in the UI.
 `platform-services` wraps the run and task repositories with `withWebhookEvents`
 (`services/webhook-events.ts`): a task `create` / `complete` and a run `update`
 that changes `status` write `webhook_deliveries` rows for every enabled
-subscription that wants the event, and a run status change starts a run-scoped
-drain in the background. The heartbeat drains whatever is still due. Do not
+subscription that wants the event. A run status change, a task completion and
+a task created on a run that is not running start a run-scoped drain in the
+background; the heartbeat drains whatever is still due and deletes finished
+deliveries after 30 days. Sends go through `services/public-only-fetch.ts`,
+which refuses private, loopback and link-local receivers unless
+`ALLOW_PRIVATE_WEBHOOK_URLS=true` or `next dev`. Do not
 emit webhook events from a handler or the engine; a write that skips these
 repositories emits nothing. A cancel passes `update(…, { cause: 'cancel' })`,
 which is the only way the event tells `run.cancelled` from `run.failed`.

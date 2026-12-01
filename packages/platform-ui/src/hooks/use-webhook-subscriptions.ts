@@ -35,16 +35,14 @@ export interface UseWebhookSubscriptionsResult {
  * own as runs emit events and the heartbeat retries, so focus refetch is on; a
  * settings page nobody is watching is not worth a poll.
  *
- * `enabled` is the caller's call: only owner/admin may read this, and asking as
- * a plain member would 403 on every render.
+ * Only owner/admin may read this; the caller renders it for them alone.
  */
-export function useWebhookSubscriptions(handle: string, enabled: boolean): UseWebhookSubscriptionsResult {
+export function useWebhookSubscriptions(handle: string): UseWebhookSubscriptionsResult {
   const qc = useQueryClient();
-  const active = enabled === true && handle !== '';
-  const keyHandle = active === true ? handle : '__noop__';
+  const active = handle !== '';
 
   const subscriptionsQuery = useQuery({
-    queryKey: queryKeys.namespaceWebhookSubscriptions(keyHandle),
+    queryKey: queryKeys.namespaceWebhookSubscriptions(handle),
     queryFn: async () => mediforce.webhookSubscriptions.list({ namespaceHandle: handle }),
     enabled: active,
     refetchOnWindowFocus: true,
@@ -52,7 +50,7 @@ export function useWebhookSubscriptions(handle: string, enabled: boolean): UseWe
   });
 
   const deliveriesQuery = useQuery({
-    queryKey: queryKeys.namespaceWebhookDeliveries(keyHandle),
+    queryKey: queryKeys.namespaceWebhookDeliveries(handle),
     queryFn: async () =>
       mediforce.webhookDeliveries.list({ namespaceHandle: handle, limit: RECENT_WEBHOOK_DELIVERIES_LIMIT }),
     enabled: active,

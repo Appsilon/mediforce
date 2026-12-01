@@ -3,7 +3,7 @@ import {
   DeleteWebhookSubscriptionInputSchema,
   UpdateWebhookSubscriptionInputSchema,
 } from '@mediforce/platform-api/contract';
-import type { DeleteWebhookSubscriptionInput } from '@mediforce/platform-api/contract';
+import type { DeleteWebhookSubscriptionInput, UpdateWebhookSubscriptionInput } from '@mediforce/platform-api/contract';
 import { deleteWebhookSubscription, updateWebhookSubscription } from '@mediforce/platform-api/handlers';
 
 interface RouteContext {
@@ -13,7 +13,7 @@ interface RouteContext {
 /** PATCH — enable or disable a subscription. Owner/admin only. */
 export const PATCH = createRouteAdapter<
   typeof UpdateWebhookSubscriptionInputSchema,
-  ReturnType<typeof UpdateWebhookSubscriptionInputSchema.parse>,
+  UpdateWebhookSubscriptionInput,
   unknown,
   RouteContext
 >(

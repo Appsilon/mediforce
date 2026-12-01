@@ -84,7 +84,7 @@ import {
 import { isPasswordAuthEnabled, parseAutoJoinWorkspaces, parseDriftSettings } from '@mediforce/platform-core';
 import type { AutoJoinRule, DriftSettings } from '@mediforce/platform-core';
 import { sendWorkspaceNotificationEmail, sendInviteSetupEmail } from './invite-emails';
-import { PLATFORM_BASE_URL_SETTING_KEY, normalizeBaseUrl, resolveInviteAppUrl } from '../contract/config';
+import { normalizeBaseUrl, readConfiguredBaseUrl, resolveInviteAppUrl } from '../contract/config';
 import { WebhookEventRecorder, drainWebhookDeliveries, withWebhookEvents } from './webhook-events';
 import type { JoinLinkService } from './join-link';
 import type {
@@ -296,7 +296,7 @@ export function getPlatformServices(): PlatformServices {
   // email or the event the link is for.
   const resolveAppBaseUrl = async (): Promise<string> => {
     try {
-      return normalizeBaseUrl(await platformSettingsRepo.get(PLATFORM_BASE_URL_SETTING_KEY)) ?? resolveInviteAppUrl();
+      return (await readConfiguredBaseUrl(platformSettingsRepo)) ?? resolveInviteAppUrl();
     } catch (err) {
       console.error('[platform-services] Reading platform.baseUrl failed; links use the env base URL:', err);
       return resolveInviteAppUrl();
@@ -309,7 +309,7 @@ export function getPlatformServices(): PlatformServices {
     runs: postgresInstanceRepo,
     tasks: new PostgresHumanTaskRepository(pg, postgresInstanceRepo),
     recorder: new WebhookEventRecorder(webhookRepo, postgresInstanceRepo, resolveAppBaseUrl),
-    onRunStatusChanged: (runId) => {
+    sendDue: (runId) => {
       drainWebhookDeliveries(webhookRepo, { runId }).catch((err: unknown) => {
         console.error(`[webhooks] Sending the deliveries of run '${runId}' failed; the heartbeat retries them:`, err);
       });

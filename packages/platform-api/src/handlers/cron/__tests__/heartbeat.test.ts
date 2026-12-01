@@ -781,6 +781,8 @@ describe('heartbeat handler', () => {
         workflow: { name: 'nightly-report', version: '1' }, runId: 'run-1', links: { run: 'https://mediforce.example/api/runs/run-1' },
       },
     }]);
+    // The receiver is a stubbed fetch; the private-address guard is sendWebhook's own test.
+    vi.stubEnv('ALLOW_PRIVATE_WEBHOOK_URLS', 'true');
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
     const scope = createTestScope({ processRepo, instanceRepo, auditRepo, triggerRepo, webhookRepo });
     Object.assign(scope.system, { cronTrigger: { fireWorkflow: vi.fn() } });
@@ -790,6 +792,7 @@ describe('heartbeat handler', () => {
       expect(fetchSpy).toHaveBeenCalledWith('https://hooks.example/in', expect.objectContaining({ method: 'POST' }));
     } finally {
       fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
     }
 
     expect(await webhookRepo.listDeliveries('team-alpha', { limit: 10 })).toMatchObject([{ status: 'delivered' }]);

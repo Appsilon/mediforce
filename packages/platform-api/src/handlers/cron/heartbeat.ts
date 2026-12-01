@@ -7,6 +7,7 @@ import {
   resolveRunnableVersion,
   resolveStrandedBudgetMs,
   validatePayload,
+  WEBHOOK_DELIVERY_RETENTION_MS,
 } from '@mediforce/platform-core';
 import { syncRegistryIfStale } from '@mediforce/platform-infra';
 import { validateCronSchedule, isDue } from '@mediforce/workflow-engine';
@@ -404,6 +405,12 @@ export async function heartbeat(
     }
   } catch (err) {
     console.error('[cron-heartbeat] Webhook delivery sweep failed:', err);
+  }
+  try {
+    const pruned = await scope.webhooks.deleteFinishedDeliveries(new Date(Date.now() - WEBHOOK_DELIVERY_RETENTION_MS));
+    if (pruned > 0) console.log(`[cron-heartbeat] Deleted ${String(pruned)} webhook deliveries older than the retention window`);
+  } catch (err) {
+    console.error('[cron-heartbeat] Webhook delivery prune failed:', err);
   }
 
   // Sweep: refresh the model registry once it has gone a day without a sync.

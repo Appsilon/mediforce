@@ -77,4 +77,6 @@ export interface WebhookRepository {
   recordAttempt(id: string, attempt: WebhookAttemptRecord): Promise<void>;
   /** Newest first. */
   listDeliveries(namespace: string, options: ListWebhookDeliveriesOptions): Promise<WebhookDelivery[]>;
+  /** Deletes `delivered` and `dead` deliveries created before `cutoff`; returns how many. */
+  deleteFinishedDeliveries(cutoff: Date): Promise<number>;
 }

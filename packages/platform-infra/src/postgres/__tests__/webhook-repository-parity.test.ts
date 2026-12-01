@@ -124,6 +124,21 @@ function contract(name: string, factory: () => Promise<WebhookRepository>) {
       expect(await repo.claimDue(later, new Date(later.getTime() + 1000), 10)).toHaveLength(0);
     });
 
+    it('prunes finished deliveries created before the cutoff and keeps pending ones', async () => {
+      await subscribe('sub-1');
+      const now = new Date();
+      await repo.enqueueDeliveries(['del-done', 'del-dead', 'del-pending'].map((id) => ({
+        id, subscriptionId: 'sub-1', namespace: 'acme', runId: 'run-1', event: event('run-1'), nextAttemptAt: now,
+      })));
+      const attempt = { attempts: 1, nextAttemptAt: now, lastAttemptAt: now, lastResponseStatus: null, lastError: null };
+      await repo.recordAttempt('del-done', { ...attempt, status: 'delivered', deliveredAt: now });
+      await repo.recordAttempt('del-dead', { ...attempt, status: 'dead', deliveredAt: null });
+
+      expect(await repo.deleteFinishedDeliveries(new Date(now.getTime() - 60_000))).toBe(0);
+      expect(await repo.deleteFinishedDeliveries(new Date(now.getTime() + 60_000))).toBe(2);
+      expect((await repo.listDeliveries('acme', { limit: 10 })).map((delivery) => delivery.id)).toEqual(['del-pending']);
+    });
+
     it('deletes deliveries with their subscription', async () => {
       await subscribe('sub-1');
       await repo.enqueueDeliveries([

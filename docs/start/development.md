@@ -184,6 +184,7 @@ a safe default.
 | `NEXT_PUBLIC_APP_URL` | Public origin of this deployment (e.g. `https://app.example.com`). `APP_BASE_URL` **auto-derives from it** in compose — set only this one. |
 | `ALLOWED_EMAIL_DOMAINS` | Comma-separated domain allowlist gating **self-service** sign-in. Mandatory with any OAuth/OIDC provider on (boot-fails if empty) — otherwise any account at the IdP could sign itself in. It does **not** overrule a deliberate add: an invited address, or one that redeemed a join link, signs in whatever its domain ([ADR-0021](../adr/0021-workspace-join-links.md) §5). It still evicts everyone else — dropping a domain locks out whoever self-registered at it. |
 | `AUTO_JOIN_WORKSPACES` | Comma-separated `domain:handle` pairs, e.g. `acme.com:acme`. Everyone signing in at a listed domain becomes a `member` of that workspace on their next page load. Unset = nobody is auto-joined. Not the same knob as the allowlist above: that decides who may sign in, this decides where they land. Someone removed from the workspace, or who left it, is **not** re-added — only an explicit invite brings them back. |
+| `ALLOW_PRIVATE_WEBHOOK_URLS` | `true` lets outbound event webhooks reach receivers on private, loopback or link-local addresses. Unset = refused (any workspace owner can subscribe a URL, so it must not reach the deployment's own network). Set it only for an on-prem estate whose receivers live on the internal network ([ADR-0033](../adr/0033-outbound-event-webhooks.md) §8). |
 
 **Auth providers — enable at least one:**
 

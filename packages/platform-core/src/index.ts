@@ -856,6 +856,7 @@ export {
   WEBHOOK_SIGNING_SECRET_PREFIX,
   WebhookDeliveryStatusSchema,
   WebhookDeliverySchema,
+  WEBHOOK_DELIVERY_RETENTION_MS,
   nextWebhookAttemptAt,
 } from './schemas/webhook';
 export type {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PlatformSettingsRepository } from '@mediforce/platform-core';
 
 /**
  * Platform-settings key holding the deployment's public base URL (e.g.
@@ -17,6 +18,18 @@ export const PLATFORM_BASE_URL_SETTING_KEY = 'platform.baseUrl';
 export function normalizeBaseUrl(value: string | null | undefined): string | undefined {
   const trimmed = value?.trim().replace(/\/+$/, '') ?? '';
   return trimmed === '' ? undefined : trimmed;
+}
+
+/**
+ * The deployment's configured public base URL — the `platform.baseUrl` setting,
+ * normalized — or `undefined` when unset. Links in emails and webhook events
+ * prefer it over the env chain (`resolveInviteAppUrl`), so a deployment that
+ * set only the setting still links to its real host.
+ */
+export async function readConfiguredBaseUrl(
+  settings: Pick<PlatformSettingsRepository, 'get'>,
+): Promise<string | undefined> {
+  return normalizeBaseUrl(await settings.get(PLATFORM_BASE_URL_SETTING_KEY));
 }
 
 /**

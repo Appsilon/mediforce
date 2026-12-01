@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lte, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, lte, ne, type SQL } from 'drizzle-orm';
 import {
   WebhookDeliverySchema,
   WebhookSubscriptionSchema,
@@ -203,5 +203,13 @@ export class PostgresWebhookRepository implements WebhookRepository {
       .orderBy(desc(webhookDeliveries.createdAt))
       .limit(options.limit);
     return rows.map(toDelivery);
+  }
+
+  async deleteFinishedDeliveries(cutoff: Date): Promise<number> {
+    const rows = await this.db
+      .delete(webhookDeliveries)
+      .where(and(ne(webhookDeliveries.status, 'pending'), lt(webhookDeliveries.createdAt, cutoff)))
+      .returning({ id: webhookDeliveries.id });
+    return rows.length;
   }
 }

@@ -36,7 +36,7 @@ export function WebhookSubscriptionsSection({ handle }: { handle: string }) {
     setEnabled,
     remove,
     sendTest,
-  } = useWebhookSubscriptions(handle, true);
+  } = useWebhookSubscriptions(handle);
 
   const [showForm, setShowForm] = useState(false);
   const [url, setUrl] = useState('');
@@ -169,7 +169,7 @@ export function WebhookSubscriptionsSection({ handle }: { handle: string }) {
         <p className="mb-3 text-xs text-destructive">{error}</p>
       )}
 
-      {showForm && (
+      {showForm === true && (
         <form onSubmit={handleCreate} noValidate className="mb-4 flex flex-col gap-3 rounded-lg border bg-card px-4 py-5">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="webhookUrl" className="text-sm font-medium">URL</label>
@@ -231,13 +231,13 @@ export function WebhookSubscriptionsSection({ handle }: { handle: string }) {
               disabled={creating}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
-              {creating ? 'Adding…' : 'Add webhook'}
+              {creating === true ? 'Adding…' : 'Add webhook'}
             </button>
           </div>
         </form>
       )}
 
-      {loading ? (
+      {loading === true ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : listError !== null ? (
         // "No webhooks" and "we could not read them" are opposite facts that
@@ -327,11 +327,11 @@ function WebhookSubscriptionRow({
           aria-label={`Send test event to ${subscription.url}`}
           className="rounded-md border px-3 py-1 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
         >
-          {testing ? 'Sending…' : 'Send test'}
+          {testing === true ? 'Sending…' : 'Send test'}
         </button>
         {testResult !== undefined && <TestResult result={testResult} />}
         <div className="ml-auto flex items-center gap-2">
-          {confirmingDelete ? (
+          {confirmingDelete === true ? (
             <>
               <span className="text-xs text-muted-foreground">Delete this webhook and its queued deliveries?</span>
               <button
@@ -367,7 +367,7 @@ function WebhookSubscriptionRow({
 
 function TestResult({ result }: { result: TestWebhookSubscriptionOutput }) {
   const statusText = result.status === null ? 'no response' : `HTTP ${result.status}`;
-  if (result.delivered) {
+  if (result.delivered === true) {
     return <span className="text-xs text-green-700 dark:text-green-400">Delivered ({statusText})</span>;
   }
   return (

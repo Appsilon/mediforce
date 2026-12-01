@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { ForbiddenError } from '../../../errors';
@@ -30,12 +30,14 @@ async function receiver(status: number): Promise<{ url: string; received: Receiv
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   if (server !== null) await new Promise<void>((resolve) => server!.close(() => resolve()));
   server = null;
 });
 
 describe('testWebhookSubscription handler', () => {
   it('sends a signed ping the receiver can verify with the signing secret', async () => {
+    vi.stubEnv('ALLOW_PRIVATE_WEBHOOK_URLS', 'true');
     const { url, received } = await receiver(204);
     const world = webhookTestWorld();
     await seedSubscription(world, 'acme', { url });
@@ -57,12 +59,24 @@ describe('testWebhookSubscription handler', () => {
   });
 
   it('reports a receiver that answers with an error', async () => {
+    vi.stubEnv('ALLOW_PRIVATE_WEBHOOK_URLS', 'true');
     const { url } = await receiver(500);
     const world = webhookTestWorld();
     await seedSubscription(world, 'acme', { url });
 
     expect(await testWebhookSubscription({ namespaceHandle: 'acme', id: 'sub-acme' }, world.admin))
       .toEqual({ delivered: false, status: 500, error: 'HTTP 500' });
+  });
+
+  it('refuses a receiver on the deployment network unless the deployment opts in, and never reaches it', async () => {
+    vi.stubEnv('ALLOW_PRIVATE_WEBHOOK_URLS', '');
+    const { url, received } = await receiver(204);
+    const world = webhookTestWorld();
+    await seedSubscription(world, 'acme', { url });
+
+    expect(await testWebhookSubscription({ namespaceHandle: 'acme', id: 'sub-acme' }, world.admin))
+      .toEqual({ delivered: false, status: null, error: 'Receiver address is not publicly reachable' });
+    expect(received).toEqual([]);
   });
 
   it('refuses a member who is not owner or admin', async () => {

@@ -121,6 +121,9 @@ export type WebhookDelivery = z.infer<typeof WebhookDeliverySchema>;
 /** A delivery still failing this long after its event is given up on (`dead`). */
 export const WEBHOOK_DELIVERY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+/** How long `delivered` and `dead` deliveries stay listable before the heartbeat deletes them. */
+export const WEBHOOK_DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 const FIRST_RETRY_DELAY_MS = 60 * 1000;
 const MAX_RETRY_DELAY_MS = 4 * 60 * 60 * 1000;
 

@@ -956,6 +956,7 @@ export {
 export {
   PLATFORM_BASE_URL_SETTING_KEY,
   normalizeBaseUrl,
+  readConfiguredBaseUrl,
   resolveInviteAppUrl,
   GetConfigInputSchema,
   GetConfigOutputSchema,

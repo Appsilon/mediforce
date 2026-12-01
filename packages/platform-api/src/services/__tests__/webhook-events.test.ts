@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import type { WebhookEvent, WebhookEventType } from '@mediforce/platform-core';
 import {
@@ -11,6 +11,8 @@ import {
 import {
   WebhookEventRecorder,
   drainWebhookDeliveries,
+  privateWebhookTargetsAllowed,
+  sendWebhook,
   signWebhookBody,
   withWebhookEvents,
   type SendWebhook,
@@ -47,6 +49,30 @@ describe('webhook signature', () => {
     expect(verifyWebhookSignature({ secret: 'whsec_other', header, body, now })).toBe(false);
     expect(verifyWebhookSignature({ secret: 'whsec_test', header, body, now: new Date(now.getTime() + 301_000) })).toBe(false);
     expect(verifyWebhookSignature({ secret: 'whsec_test', header: 'garbage', body, now })).toBe(false);
+  });
+});
+
+describe('sendWebhook', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('refuses a receiver on a private address without connecting to it', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOW_PRIVATE_WEBHOOK_URLS', '');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    for (const url of ['http://127.0.0.1:5432/hook', 'https://10.0.0.5/hook', 'https://169.254.169.254/latest', 'https://[::1]/hook']) {
+      expect(await sendWebhook({ url, signingSecret: 'whsec_test', event: event(), now: new Date() }))
+        .toEqual({ ok: false, status: null, error: 'Receiver address is not publicly reachable' });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('allows private receivers only under next dev or the explicit opt-in', () => {
+    expect(privateWebhookTargetsAllowed({ NODE_ENV: 'production' })).toBe(false);
+    expect(privateWebhookTargetsAllowed({ NODE_ENV: 'test' })).toBe(false);
+    expect(privateWebhookTargetsAllowed({ NODE_ENV: 'development' })).toBe(true);
+    expect(privateWebhookTargetsAllowed({ NODE_ENV: 'production', ALLOW_PRIVATE_WEBHOOK_URLS: 'true' })).toBe(true);
   });
 });
 
@@ -114,15 +140,15 @@ describe('withWebhookEvents', () => {
   let webhooks: InMemoryWebhookRepository;
   let rawRuns: InMemoryProcessInstanceRepository;
   let rawTasks: InMemoryHumanTaskRepository;
-  let changedRuns: string[];
+  let sentRuns: string[];
 
   function wrap() {
-    changedRuns = [];
+    sentRuns = [];
     return withWebhookEvents({
       runs: rawRuns,
       tasks: rawTasks,
       recorder: new WebhookEventRecorder(webhooks, rawRuns, async () => APP_URL),
-      onRunStatusChanged: (runId) => changedRuns.push(runId),
+      sendDue: (runId) => sentRuns.push(runId),
     });
   }
 
@@ -187,6 +213,20 @@ describe('withWebhookEvents', () => {
     await rawTasks.create(buildHumanTask({ id: 'task-1', processInstanceId: 'run-1', status: 'claimed' }));
     await tasks.complete('task-1', { verdict: 'approve' });
     expect(await recordedEvents()).toMatchObject([{ type: 'task.completed', taskId: 'task-1' }]);
+    // The run may stay paused (another open task), so no status change would send it.
+    expect(sentRuns).toEqual(['run-1']);
+  });
+
+  it('sends a task created on an already-paused run at once, and leaves one on a running run to the coming pause', async () => {
+    await subscribe('acme', ['task.created']);
+    const { tasks } = wrap();
+    await rawRuns.create(buildProcessInstance({ id: 'run-paused', namespace: 'acme', status: 'paused' }));
+    await rawRuns.create(buildProcessInstance({ id: 'run-running', namespace: 'acme', status: 'running' }));
+
+    await tasks.create(buildHumanTask({ id: 'task-1', processInstanceId: 'run-paused' }));
+    await tasks.create(buildHumanTask({ id: 'task-2', processInstanceId: 'run-running' }));
+
+    expect(sentRuns).toEqual(['run-paused']);
   });
 
   it('maps run status changes to run.* events and signals each change', async () => {
@@ -209,7 +249,7 @@ describe('withWebhookEvents', () => {
       ['run.failed', 'run-2', undefined],
       ['run.cancelled', 'run-3', undefined],
     ]);
-    expect(changedRuns).toEqual(['run-1', 'run-1', 'run-1', 'run-2', 'run-3']);
+    expect(sentRuns).toEqual(['run-1', 'run-1', 'run-1', 'run-2', 'run-3']);
   });
 
   it('honours the workflow filter and skips disabled subscriptions, dry runs and eval trials', async () => {
