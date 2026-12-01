@@ -154,7 +154,7 @@ export default function WorkspaceConfigPage() {
 
         {/* Outbound event webhooks (ADR-0033): every endpoint is owner/admin
             only, so a plain member is not shown a section that would 403. */}
-        {canManageMembers && <WebhookSubscriptionsSection handle={handle} />}
+        {canEditProfile && <WebhookSubscriptionsSection handle={handle} />}
 
         {canEditProfile && <WorkspaceAdministrationSection handle={handle} />}
 
