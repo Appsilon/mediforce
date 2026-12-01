@@ -233,8 +233,10 @@ introduced in ADR-0001 via `@auth/drizzle-adapter`. Specifics:
      verbatim, so both `proxy.ts` and `resolveCallerIdentity` resolve it with a
      single indexed lookup (`resolveSessionUserId`) rather than calling
      `auth()`.
-   - `hasValidApiKey()` in `proxy.ts` (the `PLATFORM_API_KEY` path, and the
-     per-user PATs from #376) **stays untouched** — out of scope of this ADR.
+   - `hasValidApiKey()` in `proxy.ts` (the `PLATFORM_API_KEY` path) **stays
+     untouched** — out of scope of this ADR. Per-user PATs, deferred here,
+     landed in [ADR-0032](./0032-personal-access-tokens.md): the gate is now
+     `hasValidCredential()` (system key, PAT, or session).
    - `lib/api-auth.ts` `resolveCallerIdentity` resolves `uid` from the
      NextAuth session instead of `verifyIdToken(Bearer)`; the
      membership-load-into-`CallerIdentity` tail is unchanged.

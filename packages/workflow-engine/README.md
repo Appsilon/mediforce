@@ -12,7 +12,7 @@ lets the same engine drive an HTTP request, a cron tick, and a test.
 
 | Directory | Holds |
 |---|---|
-| `src/engine/` | `WorkflowEngine` (advance/pause/resume/abort, and `createEvalTrial`/`finishEvalTrial` for single-step eval trials), `StepExecutor`, `transition-resolver.ts`, `complete-human-task.ts`, typed errors |
+| `src/engine/` | `WorkflowEngine` (advance/pause/resume/abort, and `createEvalTrial`/`finishEvalTrial` for single-step eval trials), `StepExecutor`, `transition-resolver.ts`, `complete-human-task.ts`, `completion-schema.ts`, typed errors |
 | `src/expressions/` | The `when:` DSL evaluator — `${variables.field} == "value"` |
 | `src/review/` | `ReviewTracker` — verdict accumulation against review constraints |
 | `src/triggers/` | `ManualTrigger`, `CronTrigger`, `WebhookRouter`, cron schedule utilities |
@@ -39,6 +39,18 @@ go is a bug in the definition, and the engine's job is to say so loudly.
 `InvalidTransitionError`, `MaxIterationsExceededError` — route on the type.
 `MaxIterationsExceededError` in particular is the loop guard; raising the cap to
 make a workflow pass is treating the symptom.
+
+**The completion schema describes; the engine enforces.**
+`buildCompletionPayloadSchema(task)` (`src/engine/completion-schema.ts`) is the
+payload one task accepts: the `resolveTaskKind` variant of the core
+`CompleteHumanTaskPayloadSchema`, narrowed to its verdicts, comment rules,
+required params, option range and upload limits. `shapeCompletion` keeps its
+own validation; the default verdicts and the empty-L3-review rule are shared
+from `complete-human-task.ts`. Where the UI asks for more than the engine
+checks (a required param, an option picked to approve a selection), the schema
+follows the UI, so anything valid against it is a payload the engine accepts.
+`completion-schema.test.ts` runs every case through both and names each
+UI-only rejection. A new task kind or validation rule changes both files.
 
 **An eval trial runs one step and stops** ([ADR-0023](../../docs/adr/0023-step-evaluation.md)
 D4). `createEvalTrial` creates a run — under the id the Eval Run claimed the

@@ -21,6 +21,9 @@ interface StepOutputViewerProps {
   stepId: string | null;
   /** Gates the file-list polling; undefined is treated as non-terminal. */
   runStatus: InstanceStatus | undefined;
+  /** The run's Output Files when the caller already has them; the viewer
+   *  fetches them itself when omitted. */
+  runFiles?: RunOutputFileEntry[];
 }
 
 /**
@@ -30,13 +33,14 @@ interface StepOutputViewerProps {
  * committed file still show it. A step that wrote no `result.json` (a failed
  * run) still lists its committed Output Files. Every entry can be downloaded.
  */
-export function StepOutputViewer({ result, runId, stepId, runStatus }: StepOutputViewerProps) {
-  const { data: runFiles } = useRunOutputFiles(stepId === null ? null : runId, runStatus);
+export function StepOutputViewer({ result, runId, stepId, runStatus, runFiles }: StepOutputViewerProps) {
+  const fetched = useRunOutputFiles(stepId === null || runFiles !== undefined ? null : runId, runStatus);
+  const availableFiles = runFiles ?? fetched.data;
   const files = React.useMemo(
-    () => runFiles
+    () => availableFiles
       .filter((file) => file.stepId === stepId && file.name !== RESULT_FILE_NAME)
       .sort((a, b) => a.name.localeCompare(b.name)),
-    [runFiles, stepId],
+    [availableFiles, stepId],
   );
 
   const [selectedPath, setSelectedPath] = React.useState<string>(RESULT_FILE_NAME);

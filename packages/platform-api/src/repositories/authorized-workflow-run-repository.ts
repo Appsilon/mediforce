@@ -2,15 +2,17 @@ import type {
   ProcessInstance,
   ProcessInstanceRepository,
   RunDefinitionPin,
+  RunLifecycle,
   RunNameEntry,
   StepExecution,
   InstanceStatus,
   WorkflowRunSummaryResult,
   ListInstancesPageOptions,
   ListInstancesPage,
+  RunStatusQueryOptions,
   WorkflowDisplayStatusCounts,
 } from '@mediforce/platform-core';
-import type { ListInstancesOptions } from '@mediforce/platform-core';
+import type { ListInstancesOptions, UpdateRunOptions } from '@mediforce/platform-core';
 import type { CallerIdentity } from '../auth';
 import { ForbiddenError } from '../errors';
 import { AuthorizedScope } from './authorized-repository';
@@ -87,10 +89,19 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
       ? this.raw.getDefinitionPinsAll(instanceIds)
       : this.raw.getDefinitionPinsInNamespaces(instanceIds, [...this.caller.namespaces]);
 
-  getByStatus = async (status: InstanceStatus): Promise<ProcessInstance[]> =>
+  /** Batched `RunLifecycle` read for the heartbeat's worktree sweep. System actor only. */
+  getLifecycles = async (instanceIds: readonly string[]): Promise<RunLifecycle[]> => {
+    if (this.caller.isSystemActor === false) throw new ForbiddenError();
+    return this.raw.getLifecyclesAll(instanceIds);
+  };
+
+  getByStatus = async (
+    status: InstanceStatus,
+    options?: RunStatusQueryOptions,
+  ): Promise<ProcessInstance[]> =>
     this.caller.isSystemActor
-      ? this.raw.getByStatusAll(status)
-      : this.raw.getByStatusInNamespaces(status, [...this.caller.namespaces]);
+      ? this.raw.getByStatusAll(status, options)
+      : this.raw.getByStatusInNamespaces(status, [...this.caller.namespaces], options);
 
   /** The runs a `spawn` step fired from `parentInstanceId`, oldest first. */
   getChildren = async (parentInstanceId: string): Promise<ProcessInstance[]> =>
@@ -185,9 +196,9 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
     return this.raw.summarizeRunsByWorkflow(namespace, name, includeCompleted);
   };
 
-  update = async (id: string, updates: Partial<ProcessInstance>): Promise<void> => {
+  update = async (id: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void> => {
     await this.assertMayUpdate(id, updates);
-    await this.raw.update(id, updates);
+    await this.raw.update(id, updates, options);
   };
 
   /** Same gates as `update`; see `ProcessInstanceRepository.updateIfPaused`. */

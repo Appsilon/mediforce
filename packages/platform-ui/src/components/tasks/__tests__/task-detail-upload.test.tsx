@@ -32,7 +32,7 @@ vi.mock('@/lib/save-blob', () => ({
   saveBlobToDevice: vi.fn(),
 }));
 
-// Mock typed mediforce client — attachments upload/list + complete.
+// Mock typed mediforce client — attachments upload, task context + complete.
 vi.mock('@/lib/mediforce', () => ({
   mediforce: {
     tasks: {
@@ -53,8 +53,8 @@ vi.mock('@/lib/mediforce', () => ({
             deletedAt: null,
           },
         })),
-        list: vi.fn(async () => ({ attachments: [] })),
       },
+      context: vi.fn(),
     },
     attachments: {
       blobUrl: (id: string) => `/api/attachments/${id}/blob`,
@@ -74,7 +74,7 @@ import { SelectionView } from '../selection-view';
 
 const completeMock = vi.mocked(mediforce.tasks.complete);
 const uploadMock = vi.mocked(mediforce.tasks.attachments.upload);
-const listMock = vi.mocked(mediforce.tasks.attachments.list);
+const contextMock = vi.mocked(mediforce.tasks.context);
 
 function createUploadTask(overrides?: Partial<HumanTask>): HumanTask {
   return buildHumanTask({
@@ -259,25 +259,35 @@ describe('FileUploadView', () => {
     expect(await screen.findByText(/uploaded/i)).toBeInTheDocument();
   });
 
-  it('[RENDER] lists uploaded files from the attachments API in a completed task', async () => {
-    listMock.mockResolvedValueOnce({
-      attachments: [
-        {
-          id: 'att-a', taskId: 'task-1', workspace: 'demo', name: 'protocol.pdf',
-          contentType: 'application/pdf', sizeBytes: 102400, blobKey: 'blob/a',
-          uploadedBy: 'user-1', uploadedAt: '2026-03-10T12:00:00.000Z', deletedAt: null,
-        },
-        {
-          id: 'att-b', taskId: 'task-1', workspace: 'demo', name: 'appendix.pdf',
-          contentType: 'application/pdf', sizeBytes: 51200, blobKey: 'blob/b',
-          uploadedBy: 'user-1', uploadedAt: '2026-03-10T12:00:00.000Z', deletedAt: null,
-        },
-      ],
-    });
+  it('[RENDER] lists uploaded files from the task context in a completed task', async () => {
     const task = createUploadTask({
       status: 'completed',
       completedAt: '2026-03-10T12:00:00.000Z',
       completionData: { completedAt: '2026-03-10T12:00:00.000Z' },
+    });
+    contextMock.mockResolvedValueOnce({
+      task: { ...task, allowedRoles: null },
+      run: {
+        id: task.processInstanceId,
+        definitionName: 'upload-flow',
+        definitionVersion: '1',
+        status: 'completed',
+        currentStepId: null,
+        triggerPayload: {},
+      },
+      previousStepOutput: null,
+      agentOutput: null,
+      files: [
+        {
+          source: 'attachment', attachmentId: 'att-a', name: 'protocol.pdf',
+          contentType: 'application/pdf', size: 102400, downloadPath: '/api/attachments/att-a/blob',
+        },
+        {
+          source: 'attachment', attachmentId: 'att-b', name: 'appendix.pdf',
+          contentType: 'application/pdf', size: 51200, downloadPath: '/api/attachments/att-b/blob',
+        },
+      ],
+      completion: null,
     });
 
     render(<FileUploadView task={task} />);

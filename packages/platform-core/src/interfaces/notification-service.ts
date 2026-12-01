@@ -4,6 +4,7 @@ export interface NotificationEvent {
   stepId: string;
   assignedRole: string;
   entityId: string;   // taskId or handoffEntityId
+  namespace: string;
   timestamp: string;
 }
 

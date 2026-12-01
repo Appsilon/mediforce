@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { InstanceStatus, StepExecution } from '@mediforce/platform-core';
 import { mediforce } from '@/lib/mediforce';
 import { queryKeys } from '@/lib/query-keys';
-import { CRITICAL_LIVE_INTERVAL_MS, TERMINAL_STATUSES } from '@/lib/polling-cadence';
+import { CRITICAL_LIVE_INTERVAL_MS } from '@/lib/polling-cadence';
+import { useLiveUntilTerminal } from './use-live-until-terminal';
 import { stopRetryOn4xx } from '@/lib/retry';
 
 /**
@@ -27,7 +28,7 @@ export function useStepExecutions(
   instanceStatus: InstanceStatus | undefined,
 ): { data: StepExecution[]; loading: boolean; error: Error | null } {
   const enabled = instanceId !== null && instanceId !== undefined && instanceId.length > 0;
-  const isTerminal = instanceStatus !== undefined && TERMINAL_STATUSES.has(instanceStatus);
+  const refetchInterval = useLiveUntilTerminal(instanceStatus, CRITICAL_LIVE_INTERVAL_MS);
 
   const query = useQuery({
     queryKey: enabled
@@ -41,13 +42,7 @@ export function useStepExecutions(
       return result.steps;
     },
     enabled,
-    refetchInterval: (q) => {
-      // PRD §9 rule 4: hooks must terminate on 4xx. A run deleted while the
-      // page is open (404) or a workspace membership change (403) would
-      // tight-loop forever at 1.5s otherwise.
-      if (q.state.error !== null) return false;
-      return isTerminal ? false : CRITICAL_LIVE_INTERVAL_MS;
-    },
+    refetchInterval,
     retry: stopRetryOn4xx,
   });
 

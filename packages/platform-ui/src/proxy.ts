@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSharedPostgresClient, resolveSessionUserId } from '@mediforce/platform-infra';
+import {
+  PostgresPersonalAccessTokenRepository,
+  getSharedPostgresClient,
+  resolveSessionUserId,
+} from '@mediforce/platform-infra';
+import {
+  findLivePersonalAccessToken,
+  presentedPersonalAccessToken,
+} from '@mediforce/platform-api/personal-access-token';
 import { getSessionCookie } from '@/lib/session-cookie';
 
 const LOCALHOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -40,6 +48,24 @@ function hasValidApiKey(req: NextRequest): boolean {
 }
 
 /**
+ * Whether the personal access token in `Authorization: Bearer` or `X-Api-Key`
+ * (ADR-0032) is live, or `null` when none was presented. Revoked and expired
+ * tokens fail here, as a deleted session does below. What the token's user may
+ * touch is the route's call, not this one's.
+ */
+async function personalAccessTokenIsLive(req: NextRequest): Promise<boolean | null> {
+  const presented = presentedPersonalAccessToken(req.headers);
+  if (presented === null) return null;
+  const { db } = getSharedPostgresClient();
+  const token = await findLivePersonalAccessToken(
+    new PostgresPersonalAccessTokenRepository(db),
+    presented,
+    new Date(),
+  );
+  return token !== null;
+}
+
+/**
  * NextAuth session check (ADR-0002 §6). Replaces the Firebase Bearer
  * verification: the browser carries the httpOnly session cookie, resolved to a
  * uid via a single indexed `auth_sessions` lookup. An expired or revoked
@@ -55,6 +81,19 @@ async function hasValidSession(req: NextRequest): Promise<boolean> {
   return uid !== null;
 }
 
+/**
+ * The system API key, a personal access token, or a session — any one gets a
+ * request past the gate. A presented token that is not live is final: it never
+ * falls through to a session cookie riding the same request (ADR-0032 §5),
+ * because inline routes that read only the cookie would then serve it.
+ */
+async function hasValidCredential(req: NextRequest): Promise<boolean> {
+  if (hasValidApiKey(req)) return true;
+  const tokenIsLive = await personalAccessTokenIsLive(req);
+  if (tokenIsLive !== null) return tokenIsLive;
+  return hasValidSession(req);
+}
+
 function unauthorizedResponse(): NextResponse {
   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 }
@@ -63,7 +102,7 @@ function applyCorsHeaders(res: NextResponse, origin: string, isAllowed: boolean)
   if (isAllowed) {
     res.headers.set('Access-Control-Allow-Origin', origin);
     res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Api-Key');
+    res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Api-Key, Authorization');
     res.headers.set('Access-Control-Allow-Credentials', 'true');
   }
 }
@@ -78,7 +117,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     if (isAllowed) {
       res.headers.set('Access-Control-Allow-Origin', origin);
       res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-      res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Api-Key');
+      res.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-Api-Key, Authorization');
       res.headers.set('Access-Control-Allow-Credentials', 'true');
       res.headers.set('Access-Control-Max-Age', '86400');
     }
@@ -86,15 +125,13 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   }
 
   // Auth guard: applies to all non-OPTIONS /api/* requests unless public.
-  // Either X-Api-Key (server-to-server) or a NextAuth session cookie (signed-in
-  // user) is sufficient. Per-endpoint admin gating lives in the handler layer
-  // via `assertNamespaceAccess` — this layer only proves the caller is
-  // authenticated, not what they may touch.
+  // The system X-Api-Key, a personal access token, or a NextAuth session
+  // cookie is sufficient. Per-endpoint gating lives in the handler layer via
+  // `assertNamespaceAccess` and the role gates — this layer only proves the
+  // caller is authenticated, not what they may touch.
   const pathname = req.nextUrl.pathname;
   if (!isPublicRoute(pathname)) {
-    const apiKeyOk = hasValidApiKey(req);
-    const sessionOk = apiKeyOk ? true : await hasValidSession(req);
-    if (!apiKeyOk && !sessionOk) {
+    if ((await hasValidCredential(req)) === false) {
       const res = unauthorizedResponse();
       applyCorsHeaders(res, origin, isAllowed);
       return res;

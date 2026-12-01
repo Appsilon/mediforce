@@ -8,7 +8,7 @@
  * browser, so they are size-guarded. Binary viewers (image, svg-as-image,
  * pdf) hand a blob straight to the browser and stream natively — no cap.
  */
-import { extensionOf } from './file-extension';
+import { extensionOf } from '@mediforce/platform-core';
 
 /** Terminal viewer the preview modal renders. `download` = no in-browser preview. */
 export type ViewerKind =

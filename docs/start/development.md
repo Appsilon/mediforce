@@ -147,15 +147,27 @@ The host needs two things before `platform-ui` will start:
 
 1. `POSTGRES_PASSWORD` in `/opt/mediforce/.env` — no default. `POSTGRES_USER` and
    `POSTGRES_DB` default to `mediforce`.
-2. `/var/lib/mediforce/postgres-data`, owned by UID 999 (the postgres-alpine
-   user). `docker-compose.staging.yml` bind-mounts that path so
+2. `/var/lib/mediforce/postgres-data`, owned by UID 70 (the postgres-alpine
+   user). `docker-compose.prod.yml` bind-mounts that path so
    `docker compose down -v` cannot wipe data — only an explicit `rm -rf` removes
    it. Local dev keeps a named volume, where `down -v` stays a normal reset.
+   Hosts set up when production still used the named volume `postgres-data`
+   must move their data once
+   ([runbook](../guides/postgres-bind-mount-migration.md)); `deploy.sh` refuses
+   to deploy until they do.
 
 `bootstrap-server.py` does both on a fresh host (`step_env_local` +
 `step_postgres_dir`: auto-generated password, correct directory ownership).
 Already-bootstrapped deployments — the current staging — are never re-bootstrapped:
 add the variable and create the directory over ssh.
+
+Production data lives on an attached volume, which Hetzner's server Backups
+skip. Production's off-host backup is the opt-in `backup` service
+(`COMPOSE_PROFILES=backup`), described in
+[`guides/backup-and-restore.md`](../guides/backup-and-restore.md).
+Metrics and alerting are the opt-in `monitoring` service
+(`COMPOSE_PROFILES=monitoring`, comma-separated with `backup`), described in
+[`guides/monitoring.md`](../guides/monitoring.md).
 
 ### Environment variables per deployment
 
@@ -172,6 +184,7 @@ a safe default.
 | `NEXT_PUBLIC_APP_URL` | Public origin of this deployment (e.g. `https://app.example.com`). `APP_BASE_URL` **auto-derives from it** in compose — set only this one. |
 | `ALLOWED_EMAIL_DOMAINS` | Comma-separated domain allowlist gating **self-service** sign-in. Mandatory with any OAuth/OIDC provider on (boot-fails if empty) — otherwise any account at the IdP could sign itself in. It does **not** overrule a deliberate add: an invited address, or one that redeemed a join link, signs in whatever its domain ([ADR-0021](../adr/0021-workspace-join-links.md) §5). It still evicts everyone else — dropping a domain locks out whoever self-registered at it. |
 | `AUTO_JOIN_WORKSPACES` | Comma-separated `domain:handle` pairs, e.g. `acme.com:acme`. Everyone signing in at a listed domain becomes a `member` of that workspace on their next page load. Unset = nobody is auto-joined. Not the same knob as the allowlist above: that decides who may sign in, this decides where they land. Someone removed from the workspace, or who left it, is **not** re-added — only an explicit invite brings them back. |
+| `ALLOW_PRIVATE_WEBHOOK_URLS` | `true` lets outbound event webhooks reach receivers on private, loopback or link-local addresses. Unset = refused (any workspace owner can subscribe a URL, so it must not reach the deployment's own network). Set it only for an on-prem estate whose receivers live on the internal network ([ADR-0033](../adr/0033-outbound-event-webhooks.md) §8). |
 
 **Auth providers — enable at least one:**
 
@@ -236,8 +249,10 @@ default version (`mediforce workflow set-default-version <name> --namespace
 --namespace <handle>` reads it back. A member who holds neither sees the
 controls greyed out with the reason on them — Start on the Runs tab, and Save,
 Edit and the workflow's ⋯ menu for `edit` — rather than a 403 arriving as a raw
-error once they click. Cron and webhook firings are
-unaffected: they run as the system, and a Role is something a person holds.
+error once they click. Cron firings, and webhooks fired with the system
+`PLATFORM_API_KEY`, are unaffected: they run as the system, and a Role is
+something a person holds. A webhook fired with a personal access token or a
+session is that person starting the run, so it needs the `run` role too.
 An empty list still means any member of the workspace, and that is where a
 workflow registered by the CLI, an import or the seeded builtins stays.
 

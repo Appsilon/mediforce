@@ -6,6 +6,66 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.6] - 2026-11-30
+
+### Added
+
+- **Image Pruning:** Self-hosted servers delete old workflow images that nothing needs any more once a day, so they stop filling the disk. Only images Mediforce built itself and can rebuild at step start are removed, and only when they are older than 14 days and no workflow version, agent, active run or recently failed run still uses them. Uploaded, pulled and published images are never touched. `mediforce system prune-images` runs it on demand, with `--dry-run` to see what would go. Set `ENABLE_IMAGE_PRUNE=false` in the server's `.env` to turn it off ([#1726](https://github.com/Appsilon/mediforce/pull/1726)).
+
+### Removed
+
+- The Redis host probe is gone, since the Grafana Cloud alerts from host monitoring cover everything it checked. `MEDIFORCE_ALERT_WEBHOOK` is no longer read, and the next deploy removes the probe's crontab line by itself. To keep getting Redis and disk warnings, turn on host monitoring as described in `docs/guides/monitoring.md` ([#1724](https://github.com/Appsilon/mediforce/pull/1724)).
+
+### Fixed
+
+- Self-hosted servers no longer fill their disk with the working copies of finished runs. A completed run's copy is removed straight away and a failed run's after 24 hours without changes. Output Files stay downloadable, and a failed run can still be retried or resumed ([#1725](https://github.com/Appsilon/mediforce/pull/1725)).
+- With host monitoring on, the Grafana host dashboard lists each server under its hostname instead of a new container ID after every deploy, so you can pick any server again ([#1723](https://github.com/Appsilon/mediforce/pull/1723)).
+
+## [1.4.5] - 2026-11-27
+
+### Fixed
+
+- Self-hosted servers behind Cloudflare run cron triggers and sweep stuck runs again, and their healthchecks.io check stops reporting the server as down. Since 1.4.4 Cloudflare had been refusing every heartbeat. A failed heartbeat in `heartbeat.log` now shows the status code it got back ([#1720](https://github.com/Appsilon/mediforce/pull/1720)).
+- With host monitoring on, a server whose Redis has no password no longer raises a false Redis down alert ([#1720](https://github.com/Appsilon/mediforce/pull/1720)).
+
+## [1.4.4] - 2026-11-27
+
+### Added
+
+- **Host Monitoring:** Self-hosted servers can send host, container, Postgres and Redis metrics to Grafana Cloud, with ready-made alert rules for things like a filling disk, out-of-memory kills, a database that is down or a server that stops reporting. Only metrics leave the server, never logs, and the volume stays within Grafana Cloud's free tier. It is off until you add `monitoring` to `COMPOSE_PROFILES` and set `GRAFANA_CLOUD_PROM_URL`, `GRAFANA_CLOUD_PROM_USER` and `GRAFANA_CLOUD_TOKEN` in the server's `.env`. Setting `HEARTBEAT_PING_URL` also pings a healthchecks.io check while the app is healthy, with or without monitoring. Setup and what to check for each alert are in `docs/guides/monitoring.md` ([#1715](https://github.com/Appsilon/mediforce/pull/1715), [#1717](https://github.com/Appsilon/mediforce/pull/1717)).
+
+### Changed
+
+- **AI Assistant Open By Default:** The workflow editor opens with the AI Assistant showing, and its toggle sits in the top toolbar next to Workflow source code instead of on a rail at the right edge ([#1690](https://github.com/Appsilon/mediforce/pull/1690)).
+- **Edit Workflow From Any Tab:** A workflow's page has an Edit Workflow button in its header on every tab, including Runs, so you no longer have to switch to Definitions to edit it ([#1691](https://github.com/Appsilon/mediforce/pull/1691)).
+
+## [1.4.3] - 2026-11-26
+
+### Added
+
+- **Search And Sort Workflows:** The workflows dashboard has a search box and a Sort by menu (Date Created, Run Date or Alphabetical, each ascending or descending). Manual order stays the default, and drag handles hide while another sort is picked ([#1692](https://github.com/Appsilon/mediforce/pull/1692)).
+
+### Changed
+
+- **Breaking:** Self-hosted servers now keep the Postgres database in `/var/lib/mediforce/postgres-data` on the host instead of a Docker volume, so `docker compose down -v` can no longer delete it. A server set up before this release has its data in the old volume, and deploying this release stops before touching the running containers until you move it. Follow `docs/guides/postgres-bind-mount-migration.md` once per server, then deploy again. Don't roll back below this version afterwards ([#1693](https://github.com/Appsilon/mediforce/pull/1693)).
+- **Name Your Workflow On Save:** Save, Save & Dry Run and Save & Start Run stay clickable when the workflow has no name or description, and open a prompt to fill them in instead of doing nothing ([#1689](https://github.com/Appsilon/mediforce/pull/1689)).
+
+### Fixed
+
+- Workflow cards on the dashboard show the name the workflow was saved with, instead of a name made up from its ID ([#1692](https://github.com/Appsilon/mediforce/pull/1692)).
+- The placeholder text in the workflow name and description fields is easier to read, especially in dark mode ([#1689](https://github.com/Appsilon/mediforce/pull/1689)).
+
+## [1.4.2] - 2026-11-25
+
+### Added
+
+- **Nightly Backups:** Self-hosted servers can back up the database, workflow repositories, attachments, `.env` and `caddy.d` every night to an encrypted, off-site store such as a Hetzner Storage Box, keeping 7 daily, 4 weekly and 6 monthly copies. It is off until you set `COMPOSE_PROFILES=backup`, `BORG_REPO`, `BORG_PASSPHRASE` and `BACKUP_PING_URL` in the server's `.env`; `BACKUP_CRON` changes the time, 02:00 UTC by default. Setup and restore steps are in `docs/guides/backup-and-restore.md` ([#1705](https://github.com/Appsilon/mediforce/pull/1705)).
+
+### Fixed
+
+- Self-hosted servers no longer fill their disk with old release images. Each deploy keeps the two newest versions and the one running, so rolling back one version starts at once and older versions are downloaded first ([#1706](https://github.com/Appsilon/mediforce/pull/1706)).
+- Container logs on self-hosted servers are now compressed and rotated instead of growing forever, and the Docker build cache is capped at 10 GB. Existing servers get this by running `python3 scripts/bootstrap-server.py --host <host> --only-step docker_gc` in a quiet window, since it restarts Docker, and then deploying ([#1709](https://github.com/Appsilon/mediforce/pull/1709)).
+
 ## [1.4.1] - 2026-11-24
 
 ### Changed

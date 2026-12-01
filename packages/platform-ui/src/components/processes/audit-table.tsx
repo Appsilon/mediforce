@@ -25,6 +25,7 @@ const PLUMBING_ACTIONS: ReadonlySet<string> = new Set([
 
 const ACTOR_TYPE_LABELS: Record<string, string> = {
   user: 'Human',
+  pat: 'Access token',
   agent: 'Agent',
   system: 'System',
 };

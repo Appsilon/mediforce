@@ -1,4 +1,4 @@
-import type { AgentRunner, PluginRegistry } from '@mediforce/agent-runtime';
+import type { AgentRunner, PluginRegistry, WorkspaceManager } from '@mediforce/agent-runtime';
 import type {
   AuditRepository,
   AutoJoinRule,
@@ -9,10 +9,12 @@ import type {
   ImageCatalogRepository,
   ModelRegistryRepository,
   NamespaceRepository,
+  PersonalAccessTokenRepository,
   PlatformSettingsRepository,
   TriggerRepository,
   UserDirectoryService,
   UserProfileRepository,
+  WebhookRepository,
 } from '@mediforce/platform-core';
 import type {
   CronTrigger,
@@ -102,6 +104,16 @@ export interface CallerScope {
   readonly workspaces: NamespaceRepository;
   readonly userProfiles: UserProfileRepository;
   readonly credentials: CredentialsRepository;
+  /**
+   * Personal access tokens (ADR-0032). Per-user, like `credentials`: the
+   * token handlers decide whose tokens a caller may reach, not a workspace gate.
+   */
+  readonly personalAccessTokens: PersonalAccessTokenRepository;
+  /**
+   * Outbound event webhooks (ADR-0033). Raw, like `personalAccessTokens`: the
+   * webhook handlers gate every call on workspace admin themselves.
+   */
+  readonly webhooks: WebhookRepository;
 
   // System services (engine, manual trigger, etc.) — handlers use these
   // when delegating to engine machinery (resume, advance, create-run).
@@ -113,6 +125,9 @@ export interface CallerScope {
  *  pluginRegistry passes; declared structurally so handler tests don't have to
  *  spin up the real registry). */
 export type PluginsRegistryView = Pick<PluginRegistry, 'list'>;
+
+/** Structural view of `agent-runtime`'s `WorkspaceManager`, for the worktree sweep. */
+export type RunWorktreeStore = Pick<WorkspaceManager, 'listRunWorktrees' | 'disposeRunWorkspace'>;
 
 /**
  * System-actor handles exposed to handlers that genuinely need them. Use
@@ -159,6 +174,11 @@ export interface SystemServices {
   readonly runKicker: RunKicker;
   /** Reads named files out of a repository at a commit, for the file preview. */
   readonly repoFileReader: RepoFileReader;
+  /**
+   * Run worktrees on disk, for the heartbeat's sweep of finished runs. Only
+   * the worktree goes; the run branch in the bare repo stays.
+   */
+  readonly runWorktrees: RunWorktreeStore;
   /**
    * Invite-flow surface (seed an `auth_users` row + workspace membership).
    * `null` when not wired; handlers throw `PreconditionFailedError` in that

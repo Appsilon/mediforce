@@ -963,6 +963,7 @@ export class WorkflowEngine {
         stepId: context.stepId,
         assignedRole: context.assignedRole,
         entityId: context.entityId,
+        namespace: context.namespace,
         timestamp: new Date().toISOString(),
       },
       targets,

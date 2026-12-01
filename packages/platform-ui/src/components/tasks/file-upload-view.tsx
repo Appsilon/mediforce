@@ -1,9 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { FileUploadUiConfigSchema } from '@mediforce/platform-core';
+import { FileUploadUiConfigSchema, uploadCompletionAttachment } from '@mediforce/platform-core';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { CheckCircle, FileText, Download, Loader2 } from 'lucide-react';
 import type { Attachment } from '@mediforce/platform-core';
@@ -11,6 +10,7 @@ import { FileUploadZone } from './file-upload-zone';
 import { mediforce } from '@/lib/mediforce';
 import { downloadViaApiFetch } from '@/lib/save-blob';
 import { useHandleFromPath } from '@/hooks/use-handle-from-path';
+import { useTaskContext } from '@/hooks/use-task-context';
 import type { TaskBodyProps } from './task-body-registry';
 
 function formatFileSize(bytes: number): string {
@@ -49,15 +49,9 @@ export function FileUploadView({ task }: TaskBodyProps) {
           contentType: file.type || 'application/octet-stream',
           content,
         });
-        attachments.push({
-          name: attachment.name,
-          size: attachment.sizeBytes,
-          type: attachment.contentType,
-          // `storagePath` now carries the attachment id (not a blob path);
-          // `downloadUrl` is the authenticated blob endpoint.
-          storagePath: attachment.id,
-          downloadUrl: mediforce.attachments.blobUrl(attachment.id),
-        });
+        attachments.push(
+          uploadCompletionAttachment(attachment, mediforce.attachments.blobUrl(attachment.id)),
+        );
         setUploadCount({ completed: index + 1, total: files.length });
       }
 
@@ -130,11 +124,12 @@ function UploadConfirmationReadOnly({
   completedAt?: string;
 }) {
   const handle = useHandleFromPath();
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['task-attachments', taskId],
-    queryFn: () => mediforce.tasks.attachments.list({ taskId }),
-  });
-  const attachments = data?.attachments ?? [];
+  const { data: context, loading: isLoading, error } = useTaskContext(taskId);
+  const isError = context === null && error !== null;
+  const attachments = (context?.files ?? []).flatMap((file) =>
+    file.source === 'attachment'
+      ? [{ id: file.attachmentId, name: file.name, sizeBytes: file.size }]
+      : []);
 
   return (
     <div className="space-y-3">

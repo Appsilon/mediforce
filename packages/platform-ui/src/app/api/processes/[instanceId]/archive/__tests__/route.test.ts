@@ -68,6 +68,7 @@ describe('POST /api/processes/:instanceId/archive', () => {
     expect(mockInstanceUpdate).toHaveBeenCalledWith(
       'run-1',
       expect.objectContaining({ archived: true }),
+      undefined,
     );
     expect(mockAuditAppend).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'instance.archived' }),

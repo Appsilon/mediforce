@@ -71,7 +71,7 @@ describe('discoverMcpTools handler', () => {
     const [, options] = mcpClient.constructed.mock.calls[0] as [unknown, { fetch: typeof fetch }];
 
     await expect(options.fetch('http://rebind.example.com/mcp')).rejects.toMatchObject({
-      cause: { message: 'Tool discovery is limited to publicly reachable servers' },
+      cause: { message: 'Refusing to connect to a private network address' },
     });
   });
 

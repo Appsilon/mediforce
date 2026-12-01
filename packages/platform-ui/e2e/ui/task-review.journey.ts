@@ -33,8 +33,11 @@ test.describe('Task Review Journey', () => {
     await expect(page.getByText(/Human Review/).first()).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/pending/i)).toBeVisible();
 
-    // Previous Step Output panel is open by default, on that step's result.json.
+    // Previous Step Output panel is open by default, on that step's result.json
+    // — the execution `tasks.context` picked for this task.
+    await expect(page.getByText('(query-status)')).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Step output file' })).toHaveValue('result.json');
+    await expect(page.getByTestId('step-result-json').getByText('Queries Overdue')).toBeVisible();
 
     // Lock the single-click invariant before clicking: no Submit button
     // exists in the form. If a future regression reinstated a two-step

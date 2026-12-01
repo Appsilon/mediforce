@@ -4,11 +4,21 @@ import { NextResponse } from 'next/server';
 const mockResolveSessionUserId = vi.fn();
 const mockGetMembershipsForUser = vi.fn();
 const mockGetWorkspaceProcessRoles = vi.fn();
+const mockFindByHash = vi.fn();
+const mockRecordUse = vi.fn();
 
 vi.mock('@mediforce/platform-infra', () => ({
   getSharedPostgresClient: () => ({ db: {} }),
   resolveSessionUserId: (...args: unknown[]) => mockResolveSessionUserId(...args),
   getWorkspaceProcessRoles: (...args: unknown[]) => mockGetWorkspaceProcessRoles(...args),
+  PostgresPersonalAccessTokenRepository: class {
+    findByHash(...args: unknown[]) {
+      return mockFindByHash(...args);
+    }
+    recordUse(...args: unknown[]) {
+      return mockRecordUse(...args);
+    }
+  },
 }));
 
 const SESSION_COOKIE = { cookie: 'authjs.session-token=session-token-abc' };
@@ -155,6 +165,116 @@ describe('resolveCallerIdentity', () => {
     );
     expect(result).toBeInstanceOf(NextResponse);
     expect((result as NextResponse).status).toBe(401);
+  });
+});
+
+describe('resolveCallerIdentity — personal access tokens (ADR-0032)', () => {
+  const PAT = 'mf_pat_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG';
+
+  function storedToken(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'tok-1',
+      uid: 'user-1',
+      name: 'CI bot',
+      tokenPrefix: 'mf_pat_0123',
+      namespace: null,
+      expiresAt: null,
+      lastUsedAt: null,
+      revokedAt: null,
+      createdAt: '2026-11-01T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetWorkspaceProcessRoles.mockResolvedValue(new Map([['org-a', new Set(['reviewer'])], ['org-b', new Set(['approver'])]]));
+    mockGetMembershipsForUser.mockResolvedValue([
+      { handle: 'org-a', role: 'member' },
+      { handle: 'org-b', role: 'admin' },
+    ]);
+    mockRecordUse.mockResolvedValue(undefined);
+    process.env.PLATFORM_API_KEY = 'test-api-key';
+  });
+
+  it('resolves a Bearer token to its user, carrying the token id and no session', async () => {
+    mockFindByHash.mockResolvedValue(storedToken());
+
+    const result = await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+
+    expect(result).toMatchObject({ kind: 'user', uid: 'user-1', tokenId: 'tok-1', isSystemActor: false });
+    const caller = result as Extract<CallerIdentity, { kind: 'user' }>;
+    expect([...caller.namespaces]).toEqual(['org-a', 'org-b']);
+    expect(caller.sessionToken).toBeUndefined();
+    expect(mockResolveSessionUserId).not.toHaveBeenCalled();
+  });
+
+  it('accepts the token in X-Api-Key, so the CLI works unchanged', async () => {
+    mockFindByHash.mockResolvedValue(storedToken());
+
+    const result = await resolveCallerIdentity(makeRequest({ 'X-Api-Key': PAT }), fakeNamespaceRepo);
+
+    expect(result).toMatchObject({ kind: 'user', uid: 'user-1', tokenId: 'tok-1' });
+  });
+
+  it('narrows a workspace-restricted token to that workspace, roles included', async () => {
+    mockFindByHash.mockResolvedValue(storedToken({ namespace: 'org-a' }));
+
+    const result = await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+
+    const caller = result as Extract<CallerIdentity, { kind: 'user' }>;
+    expect([...caller.namespaces]).toEqual(['org-a']);
+    expect([...caller.namespaceRoles.keys()]).toEqual(['org-a']);
+    expect([...caller.namespaceProcessRoles.keys()]).toEqual(['org-a']);
+    expect(caller.restrictedTo).toBe('org-a');
+  });
+
+  it.each([
+    ['unknown', null],
+    ['revoked', storedToken({ revokedAt: '2026-11-02T00:00:00.000Z' })],
+    ['expired', storedToken({ expiresAt: '2026-11-02T00:00:00.000Z' })],
+  ])('returns 401 for an %s token without falling through to the session cookie', async (_label, stored) => {
+    mockFindByHash.mockResolvedValue(stored);
+    mockResolveSessionUserId.mockResolvedValue('user-1');
+
+    const result = await resolveCallerIdentity(
+      makeRequest({ Authorization: `Bearer ${PAT}`, ...SESSION_COOKIE }),
+      fakeNamespaceRepo,
+    );
+
+    expect(result).toBeInstanceOf(NextResponse);
+    expect((result as NextResponse).status).toBe(401);
+    expect(mockResolveSessionUserId).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 for an unresolved token even when a valid session cookie rides along', async () => {
+    mockFindByHash.mockResolvedValue(null);
+    mockResolveSessionUserId.mockResolvedValue('user-1');
+
+    const result = await resolveCallerIdentity(
+      makeRequest({ 'X-Api-Key': PAT, ...SESSION_COOKIE }),
+      fakeNamespaceRepo,
+    );
+
+    expect((result as NextResponse).status).toBe(401);
+    expect(mockGetMembershipsForUser).not.toHaveBeenCalled();
+  });
+
+  it('records use only when lastUsedAt is stale', async () => {
+    mockFindByHash.mockResolvedValue(storedToken({ lastUsedAt: new Date().toISOString() }));
+    await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+    expect(mockRecordUse).not.toHaveBeenCalled();
+
+    mockFindByHash.mockResolvedValue(storedToken({ lastUsedAt: null }));
+    await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+    expect(mockRecordUse).toHaveBeenCalledWith('tok-1', expect.any(Date));
+  });
+
+  it('keeps PLATFORM_API_KEY the role-bypassing system actor', async () => {
+    const result = await resolveCallerIdentity(makeRequest({ 'X-Api-Key': 'test-api-key' }), fakeNamespaceRepo);
+
+    expect(result).toEqual({ kind: 'apiKey', isSystemActor: true });
+    expect(mockFindByHash).not.toHaveBeenCalled();
   });
 });
 

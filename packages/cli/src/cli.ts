@@ -53,6 +53,7 @@ import {
   systemImagesCommand,
   systemDiskCommand,
   systemRmiCommand,
+  systemPruneImagesCommand,
 } from './commands/system-status';
 import {
   imagesListCommand,
@@ -97,6 +98,7 @@ import { secretListCommand } from './commands/secret-list';
 import { secretDeleteCommand } from './commands/secret-delete';
 import { taskListCommand } from './commands/task-list';
 import { taskGetCommand } from './commands/task-get';
+import { taskContextCommand } from './commands/task-context';
 import { taskClaimCommand } from './commands/task-claim';
 import { taskCompleteCommand } from './commands/task-complete';
 import { coworkGetCommand } from './commands/cowork-get';
@@ -170,6 +172,17 @@ import { namespaceSetMyModelSettingsCommand } from './commands/namespace-set-my-
 import { namespaceCreateJoinLinkCommand } from './commands/namespace-create-join-link';
 import { namespaceListJoinLinksCommand } from './commands/namespace-list-join-links';
 import { namespaceRevokeJoinLinkCommand } from './commands/namespace-revoke-join-link';
+import { tokenListCommand } from './commands/token-list';
+import { tokenRevokeCommand } from './commands/token-revoke';
+import {
+  webhookSubscriptionCreateCommand,
+  webhookSubscriptionDeleteCommand,
+  webhookSubscriptionDeliveriesCommand,
+  webhookSubscriptionDisableCommand,
+  webhookSubscriptionEnableCommand,
+  webhookSubscriptionListCommand,
+  webhookSubscriptionTestCommand,
+} from './commands/webhook-subscription';
 import { processesAgentEventsCommand } from './commands/processes-agent-events';
 import { configSetCommand } from './commands/config-set';
 import { configGetCommand } from './commands/config-get';
@@ -258,10 +271,11 @@ export const TREE: Record<string, BranchEntry> = {
     },
   },
   task: {
-    description: 'Human tasks (list, get, claim, complete)',
+    description: 'Human tasks (list, get, context, claim, complete)',
     leaves: {
       list: { description: 'List tasks by role or instance', fn: taskListCommand },
       get: { description: 'Fetch a single task', fn: taskGetCommand },
+      context: { description: 'Fetch a task\'s decision context and completion schema', fn: taskContextCommand },
       claim: { description: 'Claim a pending task', fn: taskClaimCommand },
       complete: { description: 'Complete a human task with a payload', fn: taskCompleteCommand },
     },
@@ -419,6 +433,25 @@ export const TREE: Record<string, BranchEntry> = {
       'revoke-join-link': { description: 'Revoke a join link (removes nobody who already joined)', fn: namespaceRevokeJoinLinkCommand },
     },
   },
+  token: {
+    description: 'Personal access tokens — credentials that act as a user (ADR-0032)',
+    leaves: {
+      list: { description: 'List personal access tokens, live and spent (system API key: --uid)', fn: tokenListCommand },
+      revoke: { description: 'Revoke a personal access token by id (system API key only)', fn: tokenRevokeCommand },
+    },
+  },
+  'webhook-subscription': {
+    description: 'Outbound event webhooks — signed POSTs when a task or run needs attention (ADR-0033)',
+    leaves: {
+      list: { description: "List a workspace's webhook subscriptions", fn: webhookSubscriptionListCommand },
+      create: { description: 'Subscribe a URL to events (prints the signing secret once)', fn: webhookSubscriptionCreateCommand },
+      enable: { description: 'Enable a subscription', fn: webhookSubscriptionEnableCommand },
+      disable: { description: 'Disable a subscription (no new deliveries)', fn: webhookSubscriptionDisableCommand },
+      delete: { description: 'Delete a subscription and its queued deliveries', fn: webhookSubscriptionDeleteCommand },
+      test: { description: 'Send one signed ping now and print the answer', fn: webhookSubscriptionTestCommand },
+      deliveries: { description: 'List deliveries: pending, delivered, dead', fn: webhookSubscriptionDeliveriesCommand },
+    },
+  },
   processes: {
     description: 'Process instances (read-only diagnostics)',
     leaves: {
@@ -434,6 +467,7 @@ export const TREE: Record<string, BranchEntry> = {
       status: { description: 'Full infrastructure status', fn: systemStatusCommand },
       images: { description: 'List raw Docker images on the host (ops view; see `mediforce images` for the catalog)', fn: systemImagesCommand },
       rmi: { description: 'Remove a Docker image by ID or name:tag', fn: systemRmiCommand },
+      'prune-images': { description: 'Delete workflow images nothing needs any more (--dry-run to preview)', fn: systemPruneImagesCommand },
       disk: { description: 'Docker disk usage breakdown', fn: systemDiskCommand },
       credits: { description: 'OpenRouter credit balance for a workspace', fn: systemCreditsCommand },
     },

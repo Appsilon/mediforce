@@ -7,16 +7,17 @@ deploy, so every server (forks included) runs the same jobs with no manual step
 
     heartbeat    POSTs /api/cron/heartbeat, the platform's only clock: cron
                  triggers, the stranded-run sweep, the model-registry sweep.
-    redis-probe  Watches Redis persistence, memory, restarts, orphaned RDB
-                 snapshots and host disk, and alerts before Redis starts
-                 refusing writes (issue #1359).
+                 Pings HEARTBEAT_PING_URL after each success, when set
+                 (docs/guides/monitoring.md).
+    backup       Nightly borgmatic pass in the `backup` service, only where
+                 .env sets BORG_REPO (docs/guides/backup-and-restore.md).
 
 Usage (on the host, as the deploy user):
     python3 /opt/mediforce/scripts/cron-jobs.py install
     python3 /opt/mediforce/scripts/cron-jobs.py remove
 
 `install` rewrites every `# mediforce-<job>` crontab line, so a changed
-interval or command, or a job dropped from JOBS, takes effect on the next
+schedule or command, or a job dropped from JOBS, takes effect on the next
 deploy. Lines without that marker are left alone. A job whose required env is
 missing from .env is skipped with a warning instead of failing the deploy.
 """
@@ -30,6 +31,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from deploy_env import read_env_file
+
 DEFAULT_DEPLOY_DIR = Path("/opt/mediforce")
 MANAGED_LINE = re.compile(r"# mediforce-[a-z0-9-]+\s*$")
 
@@ -38,7 +41,7 @@ MANAGED_LINE = re.compile(r"# mediforce-[a-z0-9-]+\s*$")
 class CronJob:
     name: str
     command: str
-    interval_minutes: int
+    schedule: str
     required_env: tuple[str, ...] = ()
 
     @property
@@ -47,39 +50,34 @@ class CronJob:
 
     def cron_line(self, deploy_dir: Path) -> str:
         command = self.command.format(deploy_dir=deploy_dir)
-        return f"*/{self.interval_minutes} * * * * {command} # {self.marker}"
+        return f"{self.schedule} {command} # {self.marker}"
 
 
 JOBS = (
     CronJob(
         name="heartbeat",
-        command="/bin/bash {deploy_dir}/scripts/heartbeat.sh",
-        interval_minutes=15,
+        command="/usr/bin/python3 {deploy_dir}/scripts/heartbeat.py",
+        schedule="*/15 * * * *",
         required_env=("PLATFORM_API_KEY", "DOMAIN"),
     ),
     CronJob(
-        name="redis-probe",
-        # Findings go to the probe's own log and, when MEDIFORCE_ALERT_WEBHOOK
-        # is set, to that webhook. Anything it still prints, cron mails.
-        command="/usr/bin/python3 {deploy_dir}/scripts/redis-host-probe.py",
-        interval_minutes=5,
+        name="backup",
+        # `exec`, not `run`: only the running service has the v16 Postgres
+        # client its init installs. A stopped service fails the exec, and
+        # healthchecks.io reports the missing ping.
+        command=(
+            "cd {deploy_dir} && /usr/bin/docker compose -f docker-compose.prod.yml "
+            "exec -T backup borgmatic --stats >> {deploy_dir}/logs/backup.log 2>&1"
+        ),
+        schedule="0 2 * * *",
+        required_env=("BORG_REPO",),
     ),
 )
 
 
 def read_env_keys(env_path: Path) -> set[str]:
     """Keys that .env sets to a non-empty value."""
-    if env_path.is_file() is False:
-        return set()
-    keys: set[str] = set()
-    for raw_line in env_path.read_text().splitlines():
-        line = raw_line.strip()
-        if line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        if value.strip().strip("'\"") != "":
-            keys.add(key.removeprefix("export ").strip())
-    return keys
+    return {key for key, value in read_env_file(env_path).items() if value != ""}
 
 
 def read_crontab() -> list[str]:
@@ -110,7 +108,7 @@ def install(deploy_dir: Path) -> None:
             print(f"[cron] WARN: skipping {job.name} — {', '.join(missing)} not set in {deploy_dir}/.env")
             continue
         managed.append(job.cron_line(deploy_dir))
-        print(f"[cron] {job.name}: every {job.interval_minutes} min")
+        print(f"[cron] {job.name}: {job.schedule}")
 
     write_crontab(unmanaged_lines(read_crontab()) + managed)
 

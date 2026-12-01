@@ -43,6 +43,19 @@ export function validatePayloadKindMatchesTask(
 
 // ── verdict ──────────────────────────────────────────────────────────────────
 
+/** The verdicts a task without its own `verdicts` accepts. */
+export const DEFAULT_VERDICT_KEYS = ['approve', 'revise'] as const;
+
+/** An L3 review of an agent run that produced no result — `approve` would
+ *  rubber-stamp nothing, so the engine refuses it. */
+export function isEmptyAgentReview(task: HumanTask): boolean {
+  const data = task.completionData;
+  if (data?.reviewType !== 'agent_output_review') return false;
+  const agentOutput = data.agentOutput as Record<string, unknown> | undefined;
+  const result = agentOutput?.result;
+  return typeof result !== 'object' || result === null || Object.keys(result).length === 0;
+}
+
 export function validateVerdictPayload(
   task: HumanTask,
   payload: Extract<CompleteHumanTaskPayload, { kind: 'verdict' }>,
@@ -53,11 +66,9 @@ export function validateVerdictPayload(
   const descriptor = taskVerdicts?.find((v) => v.key === verdict);
   const allowed = taskVerdicts
     ? descriptor !== undefined
-    : verdict === 'approve' || verdict === 'revise';
+    : DEFAULT_VERDICT_KEYS.some((key) => key === verdict);
   if (!allowed) {
-    const allowedKeys = taskVerdicts
-      ? taskVerdicts.map((v) => v.key).join(', ')
-      : 'approve, revise';
+    const allowedKeys = (taskVerdicts?.map((v) => v.key) ?? DEFAULT_VERDICT_KEYS).join(', ');
     throw new CompleteHumanTaskValidationError(
       `verdict '${verdict}' not allowed for step '${task.stepId}' — must be one of: ${allowedKeys}`,
       { stepId: task.stepId, verdict, allowed: allowedKeys },
@@ -128,13 +139,7 @@ export function buildVerdictStepOutput(
     if (agentReviewData?.reviewType === 'agent_output_review') {
       const agentResult = agentOutput?.result as Record<string, unknown> | null | undefined;
 
-      // Block rubber-stamping an empty agent run.
-      if (
-        verdict === 'approve' &&
-        (agentResult === null ||
-          agentResult === undefined ||
-          Object.keys(agentResult).length === 0)
-      ) {
+      if (verdict === 'approve' && isEmptyAgentReview(task)) {
         throw new CompleteHumanTaskValidationError(
           `Cannot approve step '${task.stepId}': agent produced no output`,
           { stepId: task.stepId },

@@ -24,6 +24,7 @@ import {
   type CommandDef,
   type ParsedArgs,
 } from 'citty';
+import { parseArgs as parseNodeArgs } from 'node:util';
 import { Mediforce } from '@mediforce/platform-api/client';
 import { resolveConfig, type ResolvedConfig } from './config';
 import { printError, type OutputSink } from './output';
@@ -38,6 +39,8 @@ export interface CommandInput {
 
 interface RunContextBase<TArgs extends ArgsDef> {
   args: ParsedArgs<TArgs>;
+  /** Raw argv, for flags read with `repeatedFlagValues`. */
+  argv: readonly string[];
   output: OutputSink;
   env: Record<string, string | undefined>;
   stdin?: NodeJS.ReadableStream | (() => Promise<string>);
@@ -86,6 +89,23 @@ const COMMON_ARGS = {
 } as const;
 
 type WithCommonArgs<T extends ArgsDef> = T & typeof COMMON_ARGS;
+
+/**
+ * Every value of a flag given more than once (`--file a --file b`, or
+ * `--file=a`). Citty keeps only the last one, so a repeatable flag is declared
+ * as a plain `string` arg (for usage and validation) and read through this.
+ */
+export function repeatedFlagValues(argv: readonly string[], flag: string): string[] {
+  const { values } = parseNodeArgs({
+    args: [...argv],
+    options: { [flag]: { type: 'string', multiple: true } },
+    strict: false,
+    allowPositionals: true,
+  });
+  const collected = values[flag];
+  if (Array.isArray(collected) === false) return [];
+  return collected.filter((value): value is string => typeof value === 'string');
+}
 
 export function defineCommand<TArgs extends ArgsDef>(
   options: DefineMaybeClientCommandOptions<TArgs>,
@@ -167,6 +187,7 @@ export function defineCommand<TArgs extends ArgsDef>(
     try {
       const ctx: MaybeClientRunContext<TArgs> = {
         args: userArgs,
+        argv: input.argv,
         output: input.output,
         env: input.env,
         stdin: input.stdin,

@@ -60,7 +60,10 @@ for the process-domain Roles of
 [ADR-0019](../../docs/adr/0019-workspace-scoped-roles.md). Pass the workflow —
 it is what lets a grant narrowed to one workflow be refused on another. All
 three of the epic's verbs go through that one predicate: `act` via
-`handlers/tasks/_role-gate.ts` (the step's `allowedRoles`), `run` and `edit` via
+`handlers/tasks/_role-gate.ts` (the step's `allowedRoles` — claiming and
+completing a task, uploading or deleting its attachments, finalizing a cowork
+session; a task's files also refuse a task that is closed or claimed by
+someone else), `run` and `edit` via
 `handlers/workflows/_access-gate.ts` (the workflow's Access rows). A handler
 that needs a fourth calls the predicate rather than writing a fifth check.
 
@@ -86,6 +89,48 @@ rather than resolving credentials that do not exist. Every other handler in
 `assertCallerIsNamespaceAdmin`. The rule this bends — a handler reaches data
 through `CallerScope` — is intact; the one it suspends is that a caller was
 authenticated, and only these two may do that.
+
+**A task's evidence is one read.** `getTaskContext`
+(`handlers/tasks/get-task-context.ts`, `GET /api/tasks/:taskId/context`)
+returns what a reviewer decides from: the previous step's output, the agent
+output under review, the Output Files of those two steps (the task's step and
+the previous one — what the page shows) and the task's attachments, and the
+JSON Schema of the completion payload the task accepts. The step page renders
+from it, files included, and so do the CLI (`mediforce task context`) and MCP
+(`get_task_context`), so a headless caller sees what a person sees; widening or
+narrowing what a reviewer may see is a change to this handler alone. A failed
+file or attachment read leaves those out rather than failing the read. Agent
+output precedence (latest Agent Run envelope, else the review task's copy) is
+`resolveStepAgentOutput` in platform-core; the page's agent-step view calls the
+same function. Do not rebuild either answer client-side.
+
+**Token management stays with the person signed in.** A personal access token
+is a `user` caller carrying `tokenId`
+([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)), so every gate
+treats it as its user. Only `handlers/tokens/` reads `tokenId` to refuse it:
+`createPersonalAccessToken` is session-only, and `revokePersonalAccessToken`
+refuses a token caller. Audit attribution comes from `actorFromCaller`, which
+writes `actorType: 'pat'` and the token id — build actor fields through it, not
+by hand, or a token's actions are recorded as a click in the UI.
+
+**Outbound event webhooks come from the repositories, not the handlers**
+([ADR-0033](../../docs/adr/0033-outbound-event-webhooks.md)).
+`platform-services` wraps the run and task repositories with `withWebhookEvents`
+(`services/webhook-events.ts`): a task `create` / `complete` and a run `update`
+that changes `status` write `webhook_deliveries` rows for every enabled
+subscription that wants the event. A run status change, a task completion and
+a task created on a run that is not running start a run-scoped drain in the
+background; the heartbeat drains whatever is still due and deletes finished
+deliveries after 30 days. Sends go through `services/public-only-fetch.ts`,
+which refuses private, loopback and link-local receivers unless
+`ALLOW_PRIVATE_WEBHOOK_URLS=true` or `next dev`. Do not
+emit webhook events from a handler or the engine; a write that skips these
+repositories emits nothing. A cancel passes `update(…, { cause: 'cancel' })`,
+which is the only way the event tells `run.cancelled` from `run.failed`.
+The wrapper is a `Proxy` that overrides those three methods and forwards
+the rest, because `ProcessInstanceRepository` has some thirty methods a
+delegating class would have to repeat. Subscription handlers
+(`handlers/webhooks/`) are workspace owner/admin only.
 
 **Every Score goes through `recordScore`** (`handlers/scores/record-score.ts`),
 which appends its `score.created` audit event. There is no generic Score write

@@ -66,11 +66,13 @@ export {
   ProcessInstanceSchema,
   RunNameEntrySchema,
   RunDefinitionPinSchema,
+  RunLifecycleSchema,
   WorkflowDisplayStatusSchema,
   type InstanceStatus,
   type ProcessInstance,
   type RunNameEntry,
   type RunDefinitionPin,
+  type RunLifecycle,
   type WorkflowDisplayStatus,
 } from './process-instance';
 
@@ -120,6 +122,13 @@ export {
   type AgentRunCardStatus,
   type AgentFallbackReason,
 } from './agent-run';
+
+export {
+  StepAgentOutputSchema,
+  resolveStepAgentOutput,
+  type EscalationReason,
+  type StepAgentOutput,
+} from './step-agent-output';
 
 export {
   AgentTrajectoryEntrySchema,
@@ -348,6 +357,8 @@ export {
   ATTACHMENT_MAX_BYTES,
   TaskAttachmentSchema,
   NewTaskAttachmentSchema,
+  uploadCompletionAttachment,
+  attachmentBlobPath,
   type TaskAttachment,
   type NewTaskAttachment,
 } from './task-attachment';

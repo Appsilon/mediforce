@@ -343,6 +343,26 @@ A server-side record proving a User is currently signed in. Revocable
 immediately.
 _Avoid_: "JWT" (we explicitly chose database sessions, not JWT).
 
+**Personal Access Token** *(a machine acting as one User)*:
+A secret (`mf_pat_…`) a User mints from a signed-in Session so a machine can
+call the API as them ([ADR-0032](docs/adr/0032-personal-access-tokens.md)). It
+carries exactly that User's **Membership** and **Roles** — every step's
+`allowedRoles` applies — optionally narrowed to one Workspace; it adds no
+permission of its own. Shown once, stored as a hash, revocable, optionally
+expiring. A token cannot mint or revoke tokens.
+_Avoid_: "API key" — that is the deployment-wide `PLATFORM_API_KEY`, which acts
+as the system and bypasses Roles.
+
+**Webhook Subscription** *(outbound events)*:
+A Workspace's URL that receives a signed POST when one of its chosen events
+happens — `task.created`, `task.completed`, `run.paused`, `run.completed`,
+`run.failed`, `run.cancelled` ([ADR-0033](docs/adr/0033-outbound-event-webhooks.md)).
+The payload carries ids and links only; the receiver reads the rest with its
+own **Personal Access Token**. Each event to each subscription is a
+**Webhook Delivery**, retried for a day before it is `dead`.
+_Avoid_: "webhook" alone — a **webhook trigger** is the inbound call that
+starts a Run.
+
 **Membership** *(workspace governance level)*:
 The kind of seat a User holds inside one Workspace: `owner | admin | member`.
 Owners can delete the Workspace and
