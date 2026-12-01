@@ -113,6 +113,21 @@ refuses a token caller. Audit attribution comes from `actorFromCaller`, which
 writes `actorType: 'pat'` and the token id — build actor fields through it, not
 by hand, or a token's actions are recorded as a click in the UI.
 
+**Outbound event webhooks come from the repositories, not the handlers**
+([ADR-0033](../../docs/adr/0033-outbound-event-webhooks.md)).
+`platform-services` wraps the run and task repositories with `withWebhookEvents`
+(`services/webhook-events.ts`): a task `create` / `complete` and a run `update`
+that changes `status` write `webhook_deliveries` rows for every enabled
+subscription that wants the event, and a run status change starts a run-scoped
+drain in the background. The heartbeat drains whatever is still due. Do not
+emit webhook events from a handler or the engine; a write that skips these
+repositories emits nothing. A cancel passes `update(…, { cause: 'cancel' })`,
+which is the only way the event tells `run.cancelled` from `run.failed`.
+The wrapper is a `Proxy` that overrides those three methods and forwards
+the rest, because `ProcessInstanceRepository` has some thirty methods a
+delegating class would have to repeat. Subscription handlers
+(`handlers/webhooks/`) are workspace owner/admin only.
+
 **Every Score goes through `recordScore`** (`handlers/scores/record-score.ts`),
 which appends its `score.created` audit event. There is no generic Score write
 route: Scores arrive from task completion (Control Mode 3 verdicts and human

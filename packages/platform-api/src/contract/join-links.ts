@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NamespaceHandleSchema } from './namespace-handle';
 
 /**
  * Workspace join links (ADR-0021).
@@ -8,11 +9,6 @@ import { z } from 'zod';
  * `Redeem` are the public `/join/<token>` pair, where the token — not a
  * session — is the authorization.
  */
-
-const NamespaceHandleSchema = z
-  .string()
-  .min(1)
-  .regex(/^[a-z0-9-]+$/, 'namespaceHandle must be lowercase alphanumeric with hyphens only');
 
 /**
  * The seat a redemption grants, always. Not an input and not a stored column —

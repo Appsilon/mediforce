@@ -23,6 +23,8 @@ vi.mock('@/lib/mediforce', () => ({
     // into the members table's pick-list; this page asserts nothing about it.
     workflows: { list: async () => ({ definitions: [] }) },
     tokens: { list: async () => ({ tokens: [] }) },
+    webhookSubscriptions: { list: async () => ({ subscriptions: [] }) },
+    webhookDeliveries: { list: async () => ({ deliveries: [] }) },
   },
 }));
 
@@ -200,5 +202,23 @@ describe('WorkspaceConfigPage — danger zone', () => {
 
     expect(await screen.findByRole('button', { name: 'Reset workspace' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete workspace' })).not.toBeInTheDocument();
+  });
+});
+
+describe('WorkspaceConfigPage — webhooks', () => {
+  it('[owner] shows the webhooks section to a workspace owner', async () => {
+    renderPage();
+
+    expect(await screen.findByText('No webhooks yet — no events are sent anywhere.')).toBeInTheDocument();
+  });
+
+  it('[member] hides the webhooks section from a plain member — every webhook endpoint is admin-only', async () => {
+    listMembersMock.mockResolvedValue({
+      members: [member({ uid: 'owner-uid', role: 'member', displayName: 'Owner' }), PENDING],
+    });
+    renderPage();
+
+    await screen.findByText('Pending Person');
+    expect(screen.queryByRole('heading', { name: 'Webhooks' })).not.toBeInTheDocument();
   });
 });

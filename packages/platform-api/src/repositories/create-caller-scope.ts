@@ -10,6 +10,7 @@ import type {
   CoworkSessionRepository,
   CredentialsRepository,
   PersonalAccessTokenRepository,
+  WebhookRepository,
   EmailProviderInfo,
   HandoffRepository,
   HumanTaskRepository,
@@ -99,6 +100,7 @@ export interface CallerScopeServices {
   readonly assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
   readonly credentialsRepo: CredentialsRepository;
   readonly personalAccessTokenRepo: PersonalAccessTokenRepository;
+  readonly webhookRepo: WebhookRepository;
   readonly oauthProviderRepo: OAuthProviderRepository;
   readonly agentOAuthTokenRepo: AgentOAuthTokenRepository;
   readonly modelRegistryRepo: ModelRegistryRepository;
@@ -190,6 +192,7 @@ export function createCallerScope(
     userProfiles: services.userProfileRepo,
     credentials: services.credentialsRepo,
     personalAccessTokens: services.personalAccessTokenRepo,
+    webhooks: services.webhookRepo,
 
     system: {
       engine: services.engine,

@@ -4,6 +4,7 @@ import {
   PostgresWorkflowAssistantInstructionsRepository,
   PostgresCredentialsRepository,
   PostgresPersonalAccessTokenRepository,
+  PostgresWebhookRepository,
   PostgresHandoffRepository,
   PostgresAgentDefinitionRepository,
   PostgresModelRegistryRepository,
@@ -70,6 +71,7 @@ import type {
   UserProfileRepository,
   CredentialsRepository,
   PersonalAccessTokenRepository,
+  WebhookRepository,
   WorkflowAssistantInstructionsRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
@@ -82,7 +84,8 @@ import {
 import { isPasswordAuthEnabled, parseAutoJoinWorkspaces, parseDriftSettings } from '@mediforce/platform-core';
 import type { AutoJoinRule, DriftSettings } from '@mediforce/platform-core';
 import { sendWorkspaceNotificationEmail, sendInviteSetupEmail } from './invite-emails';
-import { normalizeBaseUrl, resolveInviteAppUrl } from '../contract/config';
+import { PLATFORM_BASE_URL_SETTING_KEY, normalizeBaseUrl, resolveInviteAppUrl } from '../contract/config';
+import { WebhookEventRecorder, drainWebhookDeliveries, withWebhookEvents } from './webhook-events';
 import type { JoinLinkService } from './join-link';
 import type {
   InviteNotificationService,
@@ -163,6 +166,8 @@ export interface PlatformServices {
   assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
   credentialsRepo: CredentialsRepository;
   personalAccessTokenRepo: PersonalAccessTokenRepository;
+  /** Outbound event webhooks (ADR-0033): subscriptions and the delivery outbox. */
+  webhookRepo: WebhookRepository;
   oauthProviderRepo: OAuthProviderRepository;
   agentOAuthTokenRepo: AgentOAuthTokenRepository;
   modelRegistryRepo: ModelRegistryRepository;
@@ -273,24 +278,49 @@ export function getPlatformServices(): PlatformServices {
   const pg = getSharedPostgresClient().db;
 
   const processRepo: ProcessRepository = new PostgresProcessRepository(pg);
-  const instanceRepo: PostgresProcessInstanceRepository =
+  const postgresInstanceRepo: PostgresProcessInstanceRepository =
     new PostgresProcessInstanceRepository(pg);
-  // Indirect-namespace repos depend on instanceRepo for parent-run namespace
+  // Indirect-namespace repos depend on postgresInstanceRepo for parent-run namespace
   // resolution inside the namespace-scoped read variants (ADR-0004 §"Storage-
   // layer filter, today").
-  const auditRepo: AuditRepository = new PostgresAuditRepository(pg, instanceRepo);
-  const agentEventRepo: AgentEventRepository = new PostgresAgentEventRepository(instanceRepo);
-  const agentRunRepo: AgentRunRepository = new PostgresAgentRunRepository(pg, instanceRepo);
+  const auditRepo: AuditRepository = new PostgresAuditRepository(pg, postgresInstanceRepo);
+  const agentEventRepo: AgentEventRepository = new PostgresAgentEventRepository(postgresInstanceRepo);
+  const agentRunRepo: AgentRunRepository = new PostgresAgentRunRepository(pg, postgresInstanceRepo);
   const agentTrajectoryRepo: AgentTrajectoryRepository = new PostgresAgentTrajectoryRepository(pg);
   const scoreRepo: ScoreRepository = withScoreExport(new PostgresScoreRepository(pg), agentRunRepo, process.env);
   const evaluationRepo: EvaluationRepository = new PostgresEvaluationRepository(pg);
-  const humanTaskRepo: HumanTaskRepository = new PostgresHumanTaskRepository(pg, instanceRepo);
+  const platformSettingsRepo: PlatformSettingsRepository = new PostgresPlatformSettingsRepository(pg);
+  // Links in webhook events and task emails: the `platform.baseUrl` setting
+  // first, then the env chain — the same order invite links resolve in.
+  // A failed settings read falls back to the env chain rather than failing the
+  // email or the event the link is for.
+  const resolveAppBaseUrl = async (): Promise<string> => {
+    try {
+      return normalizeBaseUrl(await platformSettingsRepo.get(PLATFORM_BASE_URL_SETTING_KEY)) ?? resolveInviteAppUrl();
+    } catch (err) {
+      console.error('[platform-services] Reading platform.baseUrl failed; links use the env base URL:', err);
+      return resolveInviteAppUrl();
+    }
+  };
+  const webhookRepo: WebhookRepository = new PostgresWebhookRepository(pg);
+  // Every task creation and run status change goes through these two, so
+  // wrapping them here is what makes every code path emit its events.
+  const { runs: instanceRepo, tasks: humanTaskRepo } = withWebhookEvents({
+    runs: postgresInstanceRepo,
+    tasks: new PostgresHumanTaskRepository(pg, postgresInstanceRepo),
+    recorder: new WebhookEventRecorder(webhookRepo, postgresInstanceRepo, resolveAppBaseUrl),
+    onRunStatusChanged: (runId) => {
+      drainWebhookDeliveries(webhookRepo, { runId }).catch((err: unknown) => {
+        console.error(`[webhooks] Sending the deliveries of run '${runId}' failed; the heartbeat retries them:`, err);
+      });
+    },
+  });
   const taskAttachmentRepo: TaskAttachmentRepository = new PostgresTaskAttachmentRepository(pg);
   const blobStore: BlobStore = new FilesystemBlobStore();
-  const handoffRepo: HandoffRepository = new PostgresHandoffRepository(pg, instanceRepo);
+  const handoffRepo: HandoffRepository = new PostgresHandoffRepository(pg, postgresInstanceRepo);
   const agentDefinitionRepo: AgentDefinitionRepository = new PostgresAgentDefinitionRepository(pg);
   const coworkSessionRepo: CoworkSessionRepository =
-    new PostgresCoworkSessionRepository(pg, instanceRepo);
+    new PostgresCoworkSessionRepository(pg, postgresInstanceRepo);
   const triggerRepo: TriggerRepository = new PostgresTriggerRepository(pg);
   const toolCatalogRepo: ToolCatalogRepository = new PostgresToolCatalogRepository(pg);
   const skillRepo: SkillRepository = new PostgresSkillRepository(pg);
@@ -306,11 +336,10 @@ export function getPlatformServices(): PlatformServices {
   const agentOAuthTokenRepo: AgentOAuthTokenRepository =
     new PostgresAgentOAuthTokenRepository(pg);
   const modelRegistryRepo: ModelRegistryRepository = new PostgresModelRegistryRepository(pg);
-  const platformSettingsRepo: PlatformSettingsRepository = new PostgresPlatformSettingsRepository(pg);
   const secretsRepo: WorkflowSecretsRepository = new PostgresWorkflowSecretsRepository(pg);
   const namespaceSecretsRepo: NamespaceSecretsRepository =
     new PostgresNamespaceSecretsRepository(pg);
-  const eventLog = new PostgresAgentEventLog(instanceRepo);
+  const eventLog = new PostgresAgentEventLog(postgresInstanceRepo);
 
   const pluginRegistry = new PluginRegistry();
 
@@ -352,7 +381,7 @@ export function getPlatformServices(): PlatformServices {
     : null;
 
   const notificationService = emailSender
-    ? new EmailNotificationService(emailSender)
+    ? new EmailNotificationService(emailSender, resolveAppBaseUrl)
     : undefined;
   // ADR-0002: reads the global `user_roles` + `auth_users` from Postgres
   // (off Firebase Auth) behind the same port. `getUsersByRole` targeting
@@ -481,6 +510,7 @@ export function getPlatformServices(): PlatformServices {
     assistantInstructionsRepo,
     credentialsRepo,
     personalAccessTokenRepo,
+    webhookRepo,
     oauthProviderRepo,
     agentOAuthTokenRepo,
     modelRegistryRepo,

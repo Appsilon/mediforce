@@ -23,6 +23,7 @@ import { settleRunWaits } from '../processes/settle-run-waits';
 import { driveOpenEvalRuns } from '../evaluation/eval-runs';
 import { IMAGE_PRUNE_AUDIT_ENTITY, pruneDockerImages } from '../docker-images/prune-images';
 import { DEFAULT_IMAGE_PRUNE_MIN_AGE_DAYS } from '../../contract/docker-images';
+import { drainWebhookDeliveries } from '../../services/webhook-events';
 
 type Evaluation = { fire: true } | { fire: false; reason: string };
 
@@ -391,6 +392,19 @@ export async function heartbeat(
   // Sweep: move on every Eval Run with work left (ADR-0023 D4). A trial's run
   // ending drives it too; this catches the one whose driver died.
   await driveOpenEvalRuns(scope);
+
+  // Outbound event webhooks (ADR-0033): send every delivery still due — the
+  // ones whose immediate send failed or never ran, and the retries whose
+  // backoff has passed. Runs after the sweeps above so their events go out on
+  // this beat.
+  try {
+    const sent = await drainWebhookDeliveries(scope.webhooks);
+    if (sent.delivered + sent.retrying + sent.dead > 0) {
+      console.log(`[cron-heartbeat] Webhook deliveries: ${String(sent.delivered)} delivered, ${String(sent.retrying)} to retry, ${String(sent.dead)} dead`);
+    }
+  } catch (err) {
+    console.error('[cron-heartbeat] Webhook delivery sweep failed:', err);
+  }
 
   // Sweep: refresh the model registry once it has gone a day without a sync.
   // The heartbeat is the only scheduler every deployment is guaranteed to run,

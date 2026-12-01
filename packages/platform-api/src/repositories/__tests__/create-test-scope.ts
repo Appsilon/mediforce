@@ -25,6 +25,7 @@ import {
   InMemoryAgentOAuthTokenRepository,
   InMemoryCredentialsRepository,
   InMemoryPersonalAccessTokenRepository,
+  InMemoryWebhookRepository,
   InMemoryUserProfileRepository,
   InMemoryWorkflowAssistantInstructionsRepository,
   InMemoryTaskAttachmentRepository,
@@ -53,6 +54,7 @@ import type {
   WorkflowAssistantInstructionsRepository,
   CredentialsRepository,
   PersonalAccessTokenRepository,
+  WebhookRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
 import { DEFAULT_DRIFT_SETTINGS } from '@mediforce/platform-core';
@@ -229,6 +231,7 @@ export interface TestScopeOverrides {
   readonly assistantInstructionsRepo?: WorkflowAssistantInstructionsRepository;
   readonly credentialsRepo?: CredentialsRepository;
   readonly personalAccessTokenRepo?: PersonalAccessTokenRepository;
+  readonly webhookRepo?: WebhookRepository;
   readonly userDirectory?: UserDirectoryService | null;
   readonly platformSettingsRepo?: PlatformSettingsRepository;
   readonly emailProviderInfo?: EmailProviderInfo | null;
@@ -282,6 +285,7 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     credentialsRepo: overrides.credentialsRepo ?? new InMemoryCredentialsRepository(),
     personalAccessTokenRepo:
       overrides.personalAccessTokenRepo ?? new InMemoryPersonalAccessTokenRepository(),
+    webhookRepo: overrides.webhookRepo ?? new InMemoryWebhookRepository(),
     oauthProviderRepo: overrides.oauthProviderRepo ?? new InMemoryOAuthProviderRepository(),
     agentOAuthTokenRepo: overrides.agentOAuthTokenRepo ?? new InMemoryAgentOAuthTokenRepository(),
     modelRegistryRepo: overrides.modelRegistryRepo ?? stubModelRegistry,

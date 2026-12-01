@@ -174,6 +174,15 @@ import { namespaceListJoinLinksCommand } from './commands/namespace-list-join-li
 import { namespaceRevokeJoinLinkCommand } from './commands/namespace-revoke-join-link';
 import { tokenListCommand } from './commands/token-list';
 import { tokenRevokeCommand } from './commands/token-revoke';
+import {
+  webhookSubscriptionCreateCommand,
+  webhookSubscriptionDeleteCommand,
+  webhookSubscriptionDeliveriesCommand,
+  webhookSubscriptionDisableCommand,
+  webhookSubscriptionEnableCommand,
+  webhookSubscriptionListCommand,
+  webhookSubscriptionTestCommand,
+} from './commands/webhook-subscription';
 import { processesAgentEventsCommand } from './commands/processes-agent-events';
 import { configSetCommand } from './commands/config-set';
 import { configGetCommand } from './commands/config-get';
@@ -429,6 +438,18 @@ export const TREE: Record<string, BranchEntry> = {
     leaves: {
       list: { description: 'List personal access tokens, live and spent (system API key: --uid)', fn: tokenListCommand },
       revoke: { description: 'Revoke a personal access token by id (system API key only)', fn: tokenRevokeCommand },
+    },
+  },
+  'webhook-subscription': {
+    description: 'Outbound event webhooks — signed POSTs when a task or run needs attention (ADR-0033)',
+    leaves: {
+      list: { description: "List a workspace's webhook subscriptions", fn: webhookSubscriptionListCommand },
+      create: { description: 'Subscribe a URL to events (prints the signing secret once)', fn: webhookSubscriptionCreateCommand },
+      enable: { description: 'Enable a subscription', fn: webhookSubscriptionEnableCommand },
+      disable: { description: 'Disable a subscription (no new deliveries)', fn: webhookSubscriptionDisableCommand },
+      delete: { description: 'Delete a subscription and its queued deliveries', fn: webhookSubscriptionDeleteCommand },
+      test: { description: 'Send one signed ping now and print the answer', fn: webhookSubscriptionTestCommand },
+      deliveries: { description: 'List deliveries: pending, delivered, dead', fn: webhookSubscriptionDeliveriesCommand },
     },
   },
   processes: {

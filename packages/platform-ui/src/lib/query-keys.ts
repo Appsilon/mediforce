@@ -155,6 +155,10 @@ export const queryKeys = {
   /** Join links of a workspace (ADR-0021). Owner/admin-only read, so it lives
    *  under its own key rather than riding the members list. */
   namespaceJoinLinks: (handle: string) => ['namespace-join-links', handle] as const,
+  /** Outbound event webhook subscriptions of a workspace (ADR-0033). Owner/admin-only read. */
+  namespaceWebhookSubscriptions: (handle: string) => ['namespace-webhook-subscriptions', handle] as const,
+  /** The workspace's recent outbound webhook deliveries (ADR-0033), newest first. Owner/admin-only read. */
+  namespaceWebhookDeliveries: (handle: string) => ['namespace-webhook-deliveries', handle] as const,
   /** The signed-in user's own personal access tokens (ADR-0032). Keyed by uid so
    *  a session change in the same tab never shows the previous user's tokens. */
   personalAccessTokens: (uid: string) => ['personal-access-tokens', uid] as const,

@@ -612,6 +612,30 @@ import {
   type ListPersonalAccessTokensOutput,
   type RevokePersonalAccessTokenInput,
   type RevokePersonalAccessTokenOutput,
+  ListWebhookSubscriptionsInputSchema,
+  ListWebhookSubscriptionsOutputSchema,
+  CreateWebhookSubscriptionInputSchema,
+  CreateWebhookSubscriptionOutputSchema,
+  UpdateWebhookSubscriptionInputSchema,
+  UpdateWebhookSubscriptionOutputSchema,
+  DeleteWebhookSubscriptionInputSchema,
+  DeleteWebhookSubscriptionOutputSchema,
+  TestWebhookSubscriptionInputSchema,
+  TestWebhookSubscriptionOutputSchema,
+  ListWebhookDeliveriesInputSchema,
+  ListWebhookDeliveriesOutputSchema,
+  type ListWebhookSubscriptionsInput,
+  type ListWebhookSubscriptionsOutput,
+  type CreateWebhookSubscriptionInput,
+  type CreateWebhookSubscriptionOutput,
+  type UpdateWebhookSubscriptionInput,
+  type UpdateWebhookSubscriptionOutput,
+  type DeleteWebhookSubscriptionInput,
+  type DeleteWebhookSubscriptionOutput,
+  type TestWebhookSubscriptionInput,
+  type TestWebhookSubscriptionOutput,
+  type ListWebhookDeliveriesInput,
+  type ListWebhookDeliveriesOutput,
 } from '../contract/index';
 import {
   AddEvaluatorVersionInputSchema,
@@ -1181,6 +1205,23 @@ export class Mediforce {
     create: (input: CreatePersonalAccessTokenInput) => Promise<CreatePersonalAccessTokenOutput>;
     list: (input?: ListPersonalAccessTokensInput) => Promise<ListPersonalAccessTokensOutput>;
     revoke: (input: RevokePersonalAccessTokenInput) => Promise<RevokePersonalAccessTokenOutput>;
+  };
+
+  /**
+   * Outbound event webhooks (ADR-0033), workspace owner/admin only. `create`
+   * returns the signing secret exactly once; `test` sends one signed ping now.
+   */
+  readonly webhookSubscriptions: {
+    list: (input: ListWebhookSubscriptionsInput) => Promise<ListWebhookSubscriptionsOutput>;
+    create: (input: CreateWebhookSubscriptionInput) => Promise<CreateWebhookSubscriptionOutput>;
+    update: (input: UpdateWebhookSubscriptionInput) => Promise<UpdateWebhookSubscriptionOutput>;
+    delete: (input: DeleteWebhookSubscriptionInput) => Promise<DeleteWebhookSubscriptionOutput>;
+    test: (input: TestWebhookSubscriptionInput) => Promise<TestWebhookSubscriptionOutput>;
+  };
+
+  /** The outbox of outbound event webhooks: pending, delivered and dead, newest first. */
+  readonly webhookDeliveries: {
+    list: (input: ListWebhookDeliveriesInput) => Promise<ListWebhookDeliveriesOutput>;
   };
 
   readonly agentRuns: {
@@ -3271,6 +3312,70 @@ export class Mediforce {
           RevokePersonalAccessTokenOutputSchema,
           'mediforce.tokens.revoke',
         );
+      },
+    };
+
+    const webhookSubscriptionsPath = (namespaceHandle: string, id?: string, action?: string) =>
+      `/api/namespaces/${encodeURIComponent(namespaceHandle)}/webhook-subscriptions`
+      + (id === undefined ? '' : `/${encodeURIComponent(id)}`)
+      + (action === undefined ? '' : `/${action}`);
+
+    this.webhookSubscriptions = {
+      list: async (input) => {
+        const validated = ListWebhookSubscriptionsInputSchema.parse(input);
+        const res = await this.request(webhookSubscriptionsPath(validated.namespaceHandle));
+        const body = await parseJsonOrThrow(res, 'mediforce.webhookSubscriptions.list');
+        return ListWebhookSubscriptionsOutputSchema.parse(body);
+      },
+      create: async (input) => {
+        const { namespaceHandle, ...body } = CreateWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          webhookSubscriptionsPath(namespaceHandle),
+          body,
+          CreateWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.create',
+        );
+      },
+      update: async (input) => {
+        const { namespaceHandle, id, ...body } = UpdateWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'PATCH',
+          webhookSubscriptionsPath(namespaceHandle, id),
+          body,
+          UpdateWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.update',
+        );
+      },
+      delete: async (input) => {
+        const validated = DeleteWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          webhookSubscriptionsPath(validated.namespaceHandle, validated.id),
+          undefined,
+          DeleteWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.delete',
+        );
+      },
+      test: async (input) => {
+        const validated = TestWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          webhookSubscriptionsPath(validated.namespaceHandle, validated.id, 'test'),
+          undefined,
+          TestWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.test',
+        );
+      },
+    };
+
+    this.webhookDeliveries = {
+      list: async (input) => {
+        const { namespaceHandle, limit, ...filters } = ListWebhookDeliveriesInputSchema.parse(input);
+        const qs = toSearchParams({ ...filters, limit: limit === undefined ? undefined : String(limit) });
+        const res = await this.request(`/api/namespaces/${encodeURIComponent(namespaceHandle)}/webhook-deliveries${qs}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.webhookDeliveries.list');
+        return ListWebhookDeliveriesOutputSchema.parse(body);
       },
     };
 

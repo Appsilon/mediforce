@@ -93,6 +93,11 @@ export interface WorkflowRunSummaryResult {
   latest: ProcessInstance[];
 }
 
+/** Why a run update changes its status, where the status alone cannot say (see `update`). */
+export interface UpdateRunOptions {
+  readonly cause?: 'cancel';
+}
+
 /**
  * Storage-layer authorization (ADR-0004): read methods come in pairs. The
  * unscoped variant (`listAll`, `getByStatusAll`, …) is for system actors —
@@ -216,7 +221,12 @@ export interface ProcessInstanceRepository {
     allowed: readonly string[],
   ): Promise<ProcessInstance[]>;
 
-  update(instanceId: string, updates: Partial<ProcessInstance>): Promise<void>;
+  /**
+   * `options.cause` says why a status changes when the status alone cannot:
+   * a cancelled run is stored as `failed`, and the outbound `run.cancelled`
+   * event (ADR-0033) needs to tell the two apart. Storage ignores it.
+   */
+  update(instanceId: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void>;
 
   /**
    * Compare-and-set: applies `updates` only while the run is still paused for

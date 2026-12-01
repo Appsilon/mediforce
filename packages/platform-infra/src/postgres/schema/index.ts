@@ -30,3 +30,4 @@ export * from './workflow-assistant-instructions';
 export * from './agent-trajectory';
 export * from './score';
 export * from './evaluation';
+export * from './webhook';

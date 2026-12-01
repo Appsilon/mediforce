@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Link2 } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import {
   DEFAULT_JOIN_LINK_EXPIRY_DAYS,
   MAX_JOIN_LINK_EXPIRY_DAYS,
 } from '@mediforce/platform-api/contract';
 import type { CreateJoinLinkOutput, JoinLinkView } from '@mediforce/platform-api/contract';
+import { OneTimeSecretCard } from './one-time-secret-card';
 import { mediforce } from '@/lib/mediforce';
 import { useJoinLinks } from '@/hooks/use-join-links';
 import { JoinLinkQr } from './join-link-qr';
@@ -39,7 +40,6 @@ export function JoinLinksPanel({
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [minted, setMinted] = useState<CreateJoinLinkOutput | null>(null);
-  const [copied, setCopied] = useState(false);
 
   if (!canManageMembers) return null;
 
@@ -55,7 +55,6 @@ export function JoinLinksPanel({
         ...(parsedMaxUses !== undefined ? { maxUses: parsedMaxUses } : {}),
       });
       setMinted(result);
-      setCopied(false);
       setShowForm(false);
       await refresh();
     } catch (err: unknown) {
@@ -74,17 +73,6 @@ export function JoinLinksPanel({
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to revoke join link.');
-    }
-  }
-
-  async function handleCopy(url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // Clipboard access can be denied; the URL is selectable in the field
-      // beside the button, so there is nothing to recover from.
-      setCopied(false);
     }
   }
 
@@ -112,46 +100,17 @@ export function JoinLinksPanel({
       </p>
 
       {minted !== null && (
-        <div className="mb-4 rounded-lg border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30 px-4 py-4">
-          <div className="flex items-start gap-2">
-            <Link2 className="h-4 w-4 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                Join link created — copy it now
-              </p>
-              <div className="flex items-center gap-2">
-                <input
-                  readOnly
-                  aria-label="Join link URL"
-                  value={minted.url}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 font-mono text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(minted.url)}
-                  className="flex items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
-                >
-                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <JoinLinkQr url={minted.url} handle={handle} workspaceName={workspaceName} />
-              <p className="text-xs text-green-700 dark:text-green-300">
-                Only a hash is stored, so this link and its QR code cannot be shown again. Lost it?
-                Create another and revoke this one.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMinted(null)}
-              className="text-green-500 hover:text-green-700 transition-colors text-lg leading-none"
-              aria-label="Dismiss"
-            >
-              ×
-            </button>
-          </div>
-        </div>
+        <OneTimeSecretCard
+          key={minted.url}
+          icon={<Link2 className="h-4 w-4" />}
+          title="Join link created — copy it now"
+          value={minted.url}
+          valueLabel="Join link URL"
+          note="Only a hash is stored, so this link and its QR code cannot be shown again. Lost it? Create another and revoke this one."
+          onDismiss={() => setMinted(null)}
+        >
+          <JoinLinkQr url={minted.url} handle={handle} workspaceName={workspaceName} />
+        </OneTimeSecretCard>
       )}
 
       {error !== null && (

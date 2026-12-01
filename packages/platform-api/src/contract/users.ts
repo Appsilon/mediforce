@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NamespaceHandleSchema } from './namespace-handle';
 import {
   BrandColorSchema,
   HandleSchema,
@@ -110,10 +111,7 @@ export type NamespaceMemberWithAuth = z.infer<typeof NamespaceMemberWithAuthSche
 export const InviteUserInputSchema = z.object({
   email: z.string().email(),
   displayName: z.string().min(1).optional(),
-  namespaceHandle: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9-]+$/, 'namespaceHandle must be lowercase alphanumeric with hyphens only'),
+  namespaceHandle: NamespaceHandleSchema,
   role: z.enum(['member', 'admin']).optional().default('member'),
   inviterName: z.string().min(1).optional(),
 });
@@ -130,10 +128,7 @@ export type InviteUserOutput = z.infer<typeof InviteUserOutputSchema>;
 
 export const ResendInviteInputSchema = z.object({
   uid: z.string().min(1),
-  namespaceHandle: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9-]+$/, 'namespaceHandle must be lowercase alphanumeric with hyphens only'),
+  namespaceHandle: NamespaceHandleSchema,
 });
 
 export const ResendInviteOutputSchema = z.object({

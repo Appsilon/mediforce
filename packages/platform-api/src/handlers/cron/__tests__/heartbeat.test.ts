@@ -4,6 +4,7 @@ import {
   InMemoryProcessInstanceRepository,
   InMemoryProcessRepository,
   InMemoryTriggerRepository,
+  InMemoryWebhookRepository,
   buildProcessInstance,
   buildWorkflowDefinition,
   resetFactorySequence,
@@ -765,6 +766,33 @@ describe('heartbeat handler', () => {
     Object.assign(scope.system, { cronTrigger: { fireWorkflow: vi.fn() } });
 
     await expect(heartbeat({}, scope)).resolves.toEqual({ triggered: [], skipped: [] });
+  });
+
+  it('sends the webhook deliveries that are due', async () => {
+    const webhookRepo = new InMemoryWebhookRepository();
+    await webhookRepo.createSubscription({
+      id: 'sub-1', namespace: 'team-alpha', url: 'https://hooks.example/in', events: ['run.completed'],
+      workflowName: null, enabled: true, createdBy: 'uid-admin', signingSecret: 'whsec_test',
+    });
+    await webhookRepo.enqueueDeliveries([{
+      id: 'del-1', subscriptionId: 'sub-1', namespace: 'team-alpha', runId: 'run-1', nextAttemptAt: new Date(),
+      event: {
+        id: 'evt-1', type: 'run.completed', occurredAt: new Date().toISOString(), namespace: 'team-alpha',
+        workflow: { name: 'nightly-report', version: '1' }, runId: 'run-1', links: { run: 'https://mediforce.example/api/runs/run-1' },
+      },
+    }]);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+    const scope = createTestScope({ processRepo, instanceRepo, auditRepo, triggerRepo, webhookRepo });
+    Object.assign(scope.system, { cronTrigger: { fireWorkflow: vi.fn() } });
+
+    try {
+      await heartbeat({}, scope);
+      expect(fetchSpy).toHaveBeenCalledWith('https://hooks.example/in', expect.objectContaining({ method: 'POST' }));
+    } finally {
+      fetchSpy.mockRestore();
+    }
+
+    expect(await webhookRepo.listDeliveries('team-alpha', { limit: 10 })).toMatchObject([{ status: 'delivered' }]);
   });
 
   describe('run worktree sweep', () => {
