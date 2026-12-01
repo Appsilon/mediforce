@@ -42,7 +42,9 @@ test.describe('resource shares API journey', () => {
         headers: member,
         data: { targetNamespace: TEST_ORG_HANDLE },
       });
-      expect(forbiddenGrant.status()).toBe(403);
+      // Anti-enumeration (ADR-0032 decision 3): a non-member sees the Skill as
+      // missing, not forbidden — same as every other read.
+      expect(forbiddenGrant.status()).toBe(404);
 
       const badTarget = await request.post(`/api/skills/${skillName}/shares?namespace=${OUTSIDER_NAMESPACE}`, {
         headers: outsider,

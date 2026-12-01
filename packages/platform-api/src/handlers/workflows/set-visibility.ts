@@ -6,7 +6,7 @@ import type { CallerScope } from '../../repositories/index';
 import { NotFoundError } from '../../errors';
 import { actorFromCaller } from '../_helpers';
 import { assertCallerMayEditWorkflow } from './_access-gate';
-import { assertStepsMayAddSkills } from '../skills/may-hold-skills';
+import { assertStepsMayUseReferences } from '../skills/may-hold-skills';
 
 interface ScopedInput extends SetVisibilityInput {
   namespace: string;
@@ -32,7 +32,7 @@ export async function setWorkflowVisibility(
   // older one that reaches a private Skill fails at run time, naming the step.
   if (input.visibility === 'public') {
     const latest = await scope.workflowDefinitions.get(input.namespace, input.name, latestVersion);
-    if (latest !== null) await assertStepsMayAddSkills({ ...latest, visibility: 'public' }, scope);
+    if (latest !== null) await assertStepsMayUseReferences({ ...latest, visibility: 'public' }, scope);
   }
 
   await scope.workflowDefinitions.setVisibility(input.namespace, input.name, input.visibility);

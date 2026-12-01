@@ -87,15 +87,6 @@ async function collectStepSkillIssues(
   return perStep.flat();
 }
 
-/** Refuse a Workflow whose Steps add Skills it may not reach. Each issue sits
- *  on `steps[i].agent.skills[j]` and names the Step. */
-export async function assertStepsMayAddSkills(
-  workflow: Pick<WorkflowDefinition, 'namespace' | 'visibility' | 'steps'>,
-  scope: CallerScope,
-): Promise<void> {
-  refuse(await collectStepSkillIssues(workflow, scope));
-}
-
 /** One issue per Step running an Agent it may not reach: same rule as Skills
  *  (ADR-0025 decision 3) — a private Agent only by its own Namespace, a
  *  public one by every Workflow. */
