@@ -14,7 +14,7 @@ import { AllRunsPanel } from '@/components/processes/all-runs-panel';
 import { type DryRunFilter, dryRunFilterToQuery } from '@/components/processes/dry-run-filter';
 import { DefinitionsList } from '@/components/workflows/definitions-list';
 import { StartRunButton } from '@/components/processes/start-run-button';
-import { mediforce } from '@/lib/mediforce';
+import { mediforce, mediforceSilent } from '@/lib/mediforce';
 import { apiFetch } from '@/lib/api-fetch';
 import { ReferenceIssueSchema, type ReferenceIssue } from '@mediforce/platform-api/contract';
 import { pickRunnableVersion, type WorkflowDefinition } from '@mediforce/platform-core';
@@ -57,26 +57,40 @@ function referenceIssueHref(issue: ReferenceIssue): string | null {
 }
 
 /** Renders a blocked copy/transfer: either the issues the server found (named,
- *  linked, with a fix hint) or a plain fallback message for any other error. */
-function WorkflowActionErrorView({ error, hint }: { error: WorkflowActionError; hint: string }) {
+ *  linked, with a fix hint per reason) or a plain fallback message for any
+ *  other error. 'private' issues can be fixed by making the element public;
+ *  'missing' ones no longer exist and need a different hint. */
+function WorkflowActionErrorView({ error, action }: { error: WorkflowActionError; action: 'copy' | 'transfer' }) {
   if (error.issues.length > 0) {
+    const groups: { reason: ReferenceIssue['reason']; hint: string }[] = [
+      { reason: 'private', hint: `This workflow uses private elements that the target workspace can't reach. To ${action} it, make the elements below public, then try again.` },
+      { reason: 'missing', hint: `This workflow references elements that no longer exist. Fix the steps below before you ${action} it.` },
+    ];
     return (
-      <div className="mb-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
-        <p className="mb-2">{hint}</p>
-        <ul className="list-disc space-y-1 pl-4">
-          {error.issues.map((issue, index) => {
-            const href = referenceIssueHref(issue);
-            const label = `${issue.kind === 'agent' ? 'Agent' : 'Skill'} "${issue.name ?? issue.id}"`;
-            return (
-              <li key={index}>
-                {href !== null ? (
-                  <Link href={href} className="underline" target="_blank" rel="noreferrer">{label}</Link>
-                ) : label}
-                {issue.stepName && <>, used in step &ldquo;{issue.stepName}&rdquo;</>}
-              </li>
-            );
-          })}
-        </ul>
+      <div className="mb-3 space-y-2">
+        {groups.map(({ reason, hint }) => {
+          const issues = error.issues.filter((issue) => issue.reason === reason);
+          if (issues.length === 0) return null;
+          return (
+            <div key={reason} className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+              <p className="mb-2">{hint}</p>
+              <ul className="list-disc space-y-1 pl-4">
+                {issues.map((issue, index) => {
+                  const href = referenceIssueHref(issue);
+                  const label = `${issue.kind === 'agent' ? 'Agent' : 'Skill'} "${issue.name ?? issue.id}"`;
+                  return (
+                    <li key={index}>
+                      {href !== null ? (
+                        <Link href={href} className="underline" target="_blank" rel="noreferrer">{label}</Link>
+                      ) : label}
+                      {issue.stepName && <>, used in step &ldquo;{issue.stepName}&rdquo;</>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -230,6 +244,7 @@ function ProcessDefinitionPagePublic({ name, handle }: { name: string; handle: s
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(body),
+                  reportErrors: false,
                 },
               );
               if (res.ok) {
@@ -895,6 +910,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(body),
+                  reportErrors: false,
                 },
               );
               if (res.ok) {
@@ -936,10 +952,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
                 </option>
               ))}
             </select>
-            <WorkflowActionErrorView
-              error={transferError}
-              hint="This workflow uses private elements that the target workspace can't reach. To transfer it, make the elements below public, then try again."
-            />
+            <WorkflowActionErrorView error={transferError} action="transfer" />
             <div className="flex items-center justify-end gap-2 mt-3">
               <button
                 onClick={() => {
@@ -957,7 +970,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
                   setTransferring(true);
                   setTransferError(NO_ACTION_ERROR);
                   try {
-                    await mediforce.workflows.transferNamespace({
+                    await mediforceSilent.workflows.transferNamespace({
                       name: decodedName,
                       sourceNamespace: handle,
                       targetNamespace: transferTarget,
@@ -1065,10 +1078,7 @@ function CopyWorkflowDialog({
             (copyError.message !== '' || copyError.issues.length > 0) && 'border-destructive',
           )}
         />
-        <WorkflowActionErrorView
-          error={copyError}
-          hint="This workflow uses private elements that the target workspace can't reach. To copy it, make the elements below public, then try again."
-        />
+        <WorkflowActionErrorView error={copyError} action="copy" />
         {versions && versions.length > 0 && setCopyVersion && (
           <>
             <label className="block text-sm font-medium mb-1">Version</label>

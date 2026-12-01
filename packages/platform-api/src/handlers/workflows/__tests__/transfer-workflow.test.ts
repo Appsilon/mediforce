@@ -13,7 +13,7 @@ import {
   createTestScope,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
-import { ForbiddenError } from '../../../errors';
+import { ForbiddenError, ValidationError } from '../../../errors';
 
 describe('transferWorkflowNamespace handler', () => {
   let processRepo: InMemoryProcessRepository;
@@ -153,6 +153,40 @@ describe('transferWorkflowNamespace handler', () => {
 
     expect(err).toBeInstanceOf(ForbiddenError);
     const stillAtSource = await processRepo.getWorkflowDefinition('team-alpha', 'flow-tgt-only', 1);
+    expect(stillAtSource).not.toBeNull();
+    expect(auditRepo.getAll()).toHaveLength(0);
+  });
+
+  it('refuses to transfer a workflow that still carries a retired file-skill marker (#1703)', async () => {
+    await processRepo.saveWorkflowDefinition(
+      buildWorkflowDefinition({
+        name: 'flow-move',
+        version: 1,
+        namespace: 'team-alpha',
+        steps: [
+          { id: 'intake', name: 'Intake', type: 'creation', executor: 'human' },
+          {
+            id: 'review',
+            name: 'Review',
+            type: 'review',
+            executor: 'agent',
+            autonomyLevel: 'L2',
+            agent: { prompt: 'Go.', retiredFileSkill: 'skills/summarize' },
+          },
+          { id: 'complete', name: 'Complete', type: 'terminal', executor: 'human' },
+        ],
+      }),
+    );
+    const scope = buildScope(['team-alpha', 'team-beta']);
+
+    const err = await transferWorkflowNamespace(
+      { name: 'flow-move', sourceNamespace: 'team-alpha', targetNamespace: 'team-beta' },
+      scope,
+    ).catch((caught) => caught);
+
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).message).toContain("step 'review' uses the file skill 'skills/summarize'");
+    const stillAtSource = await processRepo.getWorkflowDefinition('team-alpha', 'flow-move', 1);
     expect(stillAtSource).not.toBeNull();
     expect(auditRepo.getAll()).toHaveLength(0);
   });
