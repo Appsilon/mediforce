@@ -56,7 +56,7 @@ Commands, levels, and how long each gate takes: [`start/dev-quickref.md`](../sta
 
 ### When to create a new skill
 
-When you catch yourself giving the same multi-step instructions repeatedly. Add the skill to `skills/` and symlink it into `.claude/skills/`. The symlink is what makes Claude auto-load the description at session start — no `AGENTS.md` edit is needed unless a cross-cutting rule changes.
+When you catch yourself giving the same multi-step instructions repeatedly. Shape it with `/skill-shaper` — it first asks whether a script, check or hook would do instead — then add it to `skills/` and symlink it into `.claude/skills/`. `/skill-audit` shows which skills actually fire; `/ask-mediforce` is the map of all of them. The symlink is what makes Claude auto-load the description at session start — no `AGENTS.md` edit is needed unless a cross-cutting rule changes.
 
 Custom subagents live in `agents/`; `.claude/agents/` is a directory symlink, so
 there is one copy to maintain.

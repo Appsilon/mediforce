@@ -73,3 +73,5 @@ understand → simplify → write test (RED) → implement (GREEN) → docs → 
 
 Skills live in `skills/<name>/SKILL.md` (symlinked into `.claude/skills/`). In
 another harness, read the matching skill and translate its tool names.
+Not sure which applies? `/ask-mediforce`. A skill misfiring or missing?
+`/skill-shaper`; a periodic check of what actually fires: `/skill-audit`.
