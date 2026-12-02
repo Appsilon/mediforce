@@ -62,8 +62,9 @@ The guide uses the example workflow
 [`13-external-integration.wd.json`](../workflow-examples/13-external-integration.wd.json)
 (`tutorial-external-integration`). The application side is
 [`headless-operation/receiver.py`](headless-operation/receiver.py), a small
-Python program that does steps 6–9 below on its own. Step 10 explains how to
-run it and adapt it.
+Python program that receives the events of step 6, prints each one, and
+suggests the calls of steps 8–9. You make those calls yourself. Step 10
+explains how to run it.
 
 | Step | What happens | What your application does |
 |---|---|---|
@@ -225,6 +226,12 @@ pnpm exec mediforce workflow trigger-add tutorial-external-integration --namespa
 A workflow has one webhook trigger.
 
 ### 5. Tell Mediforce where to send events (webhook subscription)
+
+> **No receiver yet?** To follow along step by step, use the example
+> application as your receiver: jump to
+> [step 10 — Try it on local dev](#try-it-on-local-dev). It subscribes with
+> `http://localhost:8788/mediforce-events` and starts `receiver.py`, which
+> prints every event it receives. Then come back here for the details.
 
 **First, decide the URL.** It is an endpoint **in your application** that
 accepts `POST` requests with a JSON body, for example
@@ -406,7 +413,8 @@ Within a second or two the run reaches `upload-evidence` and your endpoint gets
 ### 8. Do each step
 
 Every `task.created` goes the same way: read the context, decide, complete.
-Use the URLs from the event's `links`.
+Use the URLs from the event's `links`. The `<taskId>` below is the event's
+`taskId` (when polling, the `id` of a pending task).
 
 #### Read the context
 
@@ -425,15 +433,79 @@ It returns what a reviewer would see on the step page:
 | `files` | files of the run so far, each with a `downloadPath` |
 | `completion` | `kind`, and `schema`: the JSON Schema of the exact body `complete` accepts for this task |
 
-Fetch a file with `GET $MEDIFORCE_BASE_URL<downloadPath>` and the same header.
-
 CLI:
 
 ```bash
 pnpm exec mediforce task context <taskId>            # summary + the completion schema
 pnpm exec mediforce task context <taskId> --json     # the full response
-pnpm exec mediforce run download <runId> .mediforce/output/draft-assessment/summary.md --output ./out
 ```
+
+#### Read the files
+
+`files` holds two kinds of entry, told apart by `source`:
+
+- `"output"`: a file an agent step wrote under `.mediforce/output/<stepId>/`.
+  It carries the `stepId` that wrote it, its `name`, its repo-relative `path`
+  and `size`.
+- `"attachment"`: a file uploaded to the run (in the example, at
+  `upload-evidence`). It carries `attachmentId`, `name`, `contentType` and
+  `size`.
+
+At `final-decision` in the example workflow it looks like this:
+
+```json
+"files": [
+  {
+    "source": "attachment",
+    "attachmentId": "<attachmentId>",
+    "name": "adverse-events.csv",
+    "contentType": "text/csv",
+    "size": 61,
+    "downloadPath": "/api/attachments/<attachmentId>/blob"
+  },
+  {
+    "source": "output",
+    "stepId": "draft-assessment",
+    "name": "summary.md",
+    "path": ".mediforce/output/draft-assessment/summary.md",
+    "size": 212,
+    "downloadPath": "/api/runs/<runId>/files/.mediforce/output/draft-assessment/summary.md"
+  }
+]
+```
+
+To download a file, send `GET` to `downloadPath` with the same header:
+
+```bash
+curl "$MEDIFORCE_BASE_URL/api/runs/<runId>/files/.mediforce/output/draft-assessment/summary.md" \
+  -H "X-Api-Key: $MEDIFORCE_API_KEY" -o summary.md
+```
+
+To get only the files one step wrote, filter on `stepId`. This example uses
+[`jq`](https://jqlang.org). For the files of the step just before this task,
+whatever its id, use the filter
+`. as $ctx | .files[] | select(.stepId == $ctx.previousStepOutput.stepId) | .downloadPath`.
+
+```bash
+curl -s "$MEDIFORCE_BASE_URL/api/tasks/<taskId>/context" -H "X-Api-Key: $MEDIFORCE_API_KEY" \
+  | jq -r '.files[] | select(.stepId == "draft-assessment") | .downloadPath' \
+  | while read -r downloadPath; do
+      curl -s "$MEDIFORCE_BASE_URL$downloadPath" -H "X-Api-Key: $MEDIFORCE_API_KEY" \
+        -o "$(basename "$downloadPath")"
+    done
+```
+
+CLI. `run files` lists a run's output files grouped by step. `run download`
+takes a `path` from that list, or downloads every output file into
+`<dir>/<stepId>/<name>` when you leave the path out:
+
+```bash
+pnpm exec mediforce run files <runId>
+pnpm exec mediforce run download <runId> .mediforce/output/draft-assessment/summary.md --output ./out
+pnpm exec mediforce run download <runId> --output ./out    # every output file
+```
+
+The CLI does not download attachments. Use their `downloadPath`.
 
 `completion.schema` is the source of truth for step 8's payloads. If you are
 unsure what a step accepts, read it there rather than guessing.
@@ -576,42 +648,25 @@ pnpm exec mediforce run cancel <runId> --reason "Study withdrawn"
 
 People see the same failure on the run page and can retry it there.
 
-### 10. Run the example application (`receiver.py`)
+### 10. Run the example receiver (`receiver.py`)
 
-[`headless-operation/receiver.py`](headless-operation/receiver.py) plays the
-role of "your application" for the example workflow. It is the receiving side
-of steps 6–9 in one file, using only the Python standard library. Run it to see
-the whole flow work, then move its logic into your own service. It is not a
-production server: it has no TLS and listens on `127.0.0.1` only.
-
-#### What is where
-
-| Guide step | In `receiver.py` |
-|---|---|
-| 6. verify the signature, store the event, answer `204`, ignore repeats | `signature_is_valid`, `enqueue`, `WebhookReceiver.do_POST` |
-| 6. do the work, retry until it succeeds | `work_loop`, `process` |
-| 6. route on the event `type` and `stepId` | `handle_event`, `STEP_HANDLERS` |
-| 8. read the context, upload, complete | `read_context`, `upload_attachment`, `complete` |
-| 8. the decision for each step | `upload_evidence`, `draft_assessment`, `final_decision` |
-| 9. step failures and the end of the run | `handle_event` (`run.paused` by `pauseReason`, `run.completed`, …) |
-
-```python
-STEP_HANDLERS = {
-    "upload-evidence": upload_evidence,      # upload the study's files
-    "draft-assessment": draft_assessment,    # approve or revise the agent's draft
-    "final-decision": final_decision,        # record the decision
-}
-```
-
-#### Settings
+[`headless-operation/receiver.py`](headless-operation/receiver.py) is the
+receiving end of step 6 in one file, using only the Python standard library.
+It verifies each request's signature, prints the event, and prints the calls
+you could make in reply: read the context, upload, complete, retry. It never
+calls Mediforce itself, so every decision in the run is yours: copy a suggested
+command, or make the call from your own application. It is not a production
+server: it has no TLS, listens on `127.0.0.1` only, keeps the ids it has seen
+in memory and stores nothing (step 6 asks your real endpoint to store each
+event before answering).
 
 | Variable | Value | Comes from |
 |---|---|---|
-| `MEDIFORCE_BASE_URL` | e.g. `http://localhost:9003` (the default) | your deployment |
-| `MEDIFORCE_API_KEY` | `mf_pat_…` | step 3 |
 | `MEDIFORCE_WEBHOOK_SECRET` | `whsec_…` | step 5, shown once when you subscribe |
-| `EVIDENCE_FILE` | the file it uploads at `upload-evidence` | any PDF, image or CSV |
 | `PORT` | where it listens, default `8788` | your choice; it accepts events on any path |
+
+The suggested commands read the token from `$MEDIFORCE_API_KEY` (step 3), so
+export it in the terminal where you run them.
 
 #### Try it on local dev
 
@@ -622,52 +677,50 @@ With `pnpm dev` running and steps 1–4 done in a workspace:
 2. **Start the receiver** in one terminal:
 
    ```bash
-   printf 'subject,ae,grade\n01-701-1015,HEADACHE,1\n' > adverse-events.csv
-   MEDIFORCE_BASE_URL=http://localhost:9003 MEDIFORCE_API_KEY=mf_pat_… \
-   MEDIFORCE_WEBHOOK_SECRET=whsec_… EVIDENCE_FILE=adverse-events.csv \
-     python3 docs/guides/headless-operation/receiver.py
-   # Listening on http://localhost:8788
+   MEDIFORCE_WEBHOOK_SECRET=whsec_… python3 docs/guides/headless-operation/receiver.py
+   # Listening on http://localhost:8788; events are printed here, every reply is up to you
    ```
 
 3. **Check the connection**: the subscription's test button in
-   **Settings → Webhooks**, or `webhook-subscription test` (step 5). It should
-   report `204`.
-4. **Start a run** in another terminal (step 7). Within a minute the receiver
-   prints:
+   **Settings → Webhooks**, or `webhook-subscription test` (step 5). The
+   receiver prints the `ping` event, and the test reports `204`.
+4. **Start a run** in another terminal (step 7). The receiver prints the
+   `task.created` for `upload-evidence`:
 
    ```
-   [upload-evidence] sending adverse-events.csv for CDISCPILOT01
-   [draft-assessment] agent wrote: 1 file was indexed: adverse-events.csv.
-   [final-decision] approving run 51eead92-…
-   [run.completed] run 51eead92-…
+   === task.created  upload-evidence  (2026-12-01T13:55:34.541Z) ====================
+   {
+     "id": "8edac89b-…",
+     "type": "task.created",
+     "runId": "475d3402-…",
+     "taskId": "d256221a-…",
+     "stepId": "upload-evidence",
+     "taskKind": "upload",
+     "links": { "context": "…", "complete": "…", "run": "…", "taskPage": "…" },
+     …
+   }
+   --- you could run:
+   # What the step shows a reviewer, and completion.schema: the body 'complete' accepts
+   curl "http://localhost:9003/api/tasks/d256221a-…/context" -H "X-Api-Key: $MEDIFORCE_API_KEY"
+   # Upload a file, then complete with the attachment it returns
+   …
    ```
 
-5. **Confirm** with `GET /api/runs/<runId>` (or `mediforce run get <runId>`):
+5. **Do the step** in the second terminal, as step 8 describes, for example
+   `pnpm exec mediforce task complete <taskId> --file adverse-events.csv`. The
+   receiver prints `task.completed`, then the next `task.created`
+   (`draft-assessment`, `taskKind: agent_review`). Repeat until it prints
+   `run.completed`.
+6. **Confirm** with `GET /api/runs/<runId>` (or `mediforce run get <runId>`):
    `status: completed`, `finalOutput: {"verdict":"approve"}`. The run page in
    the UI shows every step done by the token's user.
 
+If the receiver prints `rejected a request … (401)`, the secret does not match
+the subscription. A `run.paused` with a reason such as `step_failure` or
+`missing_env` comes with the commands to read the error and retry (step 9).
+
 To run it against a shared deployment, expose port 8788 through a tunnel (for
-example `ngrok http 8788`), subscribe the tunnel's `https://` URL instead, and
-set `MEDIFORCE_BASE_URL` to the deployment.
-
-#### Make it yours
-
-- Write one handler per step id your application owns, and register it in
-  `STEP_HANDLERS`. Each handler gets the event and the task context; it must end
-  by calling `complete(event, payload)` with a body that matches
-  `context["completion"]["schema"]`.
-- A step with no handler is left to people: the receiver prints its `taskPage`
-  link and does nothing else.
-- Keep the rules of step 6 when you move this into your own web framework:
-  verify the signature over the raw body, store the event before you answer,
-  and ignore repeated event ids. Once you have answered `2xx`, Mediforce will
-  not send the event again, so an event must not be lost after that: the
-  receiver writes it to `receiver-spool/pending/` next to the script first, and a worker deletes
-  it only after its handler succeeded, retrying every 30 s while the
-  Mediforce API is unreachable or answers `5xx`, `401`, `403`, `408` or `429`
-  (a bad token is fixed and the work goes on). Use your database or queue in
-  production in place of the spool folder, and keep handled event ids there;
-  the example's `done/` markers are never pruned.
+example `ngrok http 8788`) and subscribe the tunnel's `https://` URL instead.
 
 ### Without webhooks: polling
 
