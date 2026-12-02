@@ -1,6 +1,6 @@
 ---
 name: sync-docs
-description: Check whether the current session's code changes made any documentation untrue, and fix what did. Routes each change to the doc that owns it — colocated package/app READMEs first, then the docs/ routing table. Use before reporting a task done, opening a PR, or committing; also on demand for a commit, a PR, or a full audit. Triggers include "sync docs", "update docs", "check docs", "are docs up to date", "docs stale", "documentation outdated", "did I break any docs".
+description: Checks whether code changes made documentation untrue and fixes it, routing each change to the doc that owns it. Use when asked to sync, update or check docs, when the docs gate hook asks for it, or for a full docs audit.
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob
 metadata:
   author: Mediforce

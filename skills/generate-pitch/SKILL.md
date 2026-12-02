@@ -1,6 +1,7 @@
 ---
 name: generate-pitch
 description: Generate a Marp pitch deck (docs/pitch/deck.md) from the product vision and this skill's structure definition, then export it to PDF. Use when the deck needs regenerating after a vision or positioning change.
+disable-model-invocation: true
 allowed-tools: Read, Write, Bash
 metadata:
   author: Appsilon

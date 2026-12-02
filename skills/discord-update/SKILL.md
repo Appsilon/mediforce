@@ -1,6 +1,7 @@
 ---
 name: discord-update
 description: Write a Discord update for the MediForce community from rough notes. Use when the user asks for a "Discord update", "Discord post", "community update", "weekly digest for Discord", or hands over bullet-point notes to turn into a community announcement. Produces two versions (short and detailed) in engineer-to-peers tone, no marketing language.
+disable-model-invocation: true
 allowed-tools: Read, Write
 metadata:
   author: Appsilon

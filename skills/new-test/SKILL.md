@@ -1,6 +1,6 @@
 ---
 name: new-test
-description: Write a new test for a feature, endpoint, handler, or pure function. Use when adding test coverage for new or changed code, or when starting a feature TDD-style (RED → GREEN). Triggers include "write a test for", "add unit test", "add integration test", "add API E2E", "TDD this", "red-green this", "cover X with a test", "test plan for". Decides the right level (L1 unit / L2 integration / L3 API E2E / L4 UI E2E / L5 external), scaffolds the file, and walks the RED-GREEN loop. Use `/e2e-test` instead for the L4 UI journey workflow.
+description: Writes a test at the right level (L1 unit to L5 external) and walks it from red to green. Use when adding test coverage or building a feature test-first. For an L4 browser journey, use /e2e-test.
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 metadata:
   author: Mediforce

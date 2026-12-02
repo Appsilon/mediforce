@@ -1,6 +1,6 @@
 ---
 name: e2e-test
-description: Write and run L4 UI E2E journey tests. Use when implementing UI features (TDD red-green), adding tests for existing features, or when E2E tests need updating. Handles the workflow: write test → run → green.
+description: Writes and runs L4 Playwright UI journey tests under packages/platform-ui/e2e/ui. Use when a UI feature needs a browser journey test or an existing journey fails. For any other test level, use /new-test.
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 metadata:
   author: Appsilon

@@ -29,7 +29,7 @@ Treat it as drift: surface it and fix it in the same task.
 ## Per-task workflow
 
 ```
-understand → simplify → write test (RED) → implement (GREEN) → self-review → docs → ship
+understand → simplify → write test (RED) → implement (GREEN) → docs → self-review → ship
 ```
 
 1. **Simplify first.** Before coding, ask: *can this be smaller?* Cut layers,
@@ -79,11 +79,11 @@ understand → simplify → write test (RED) → implement (GREEN) → self-revi
    client), and the recipe for adding a CLI command. **Never hit
    production.**
 
-5. **Self-review before reporting done via `/self-review`.** Always invoke as
-   a **subagent** — clean context yields honest review. The skill runs
-   typecheck, affected tests, diff inspection, style audit, and
-   `/code-review`, returning SHIP or ITERATE. Iterate until the diff is
-   something you'd approve in someone else's PR.
+5. **Self-review before opening a PR via `/self-review`.** It runs
+   `/code-review` and a docs check in a fresh subagent — clean context yields
+   honest review — and returns SHIP or ITERATE. Iterate until the diff is
+   something you'd approve in someone else's PR. Before that point, offer it in
+   one line instead of running it unasked.
 
 6. **Ask, don't sneak.** If the codebase lacks something the task needs
    (missing CLI command, endpoint, unmocked dep, blocking refactor), STOP

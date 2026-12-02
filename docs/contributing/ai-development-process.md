@@ -22,7 +22,6 @@ CONTEXT.md (root)             ← Domain vocabulary — what our terms mean
 
 skills/<name>/SKILL.md        ← On-demand workflows (invoked via /skill-name)
 skills/<name>/references/     ← Checklists and templates used by a skill
-skills/_registry.yml          ← Hand-maintained index of the skills above
 .claude/skills/<name>         ← Symlink → skills/<name>. Claude reads descriptions here
 
 agents/<name>.md              ← Custom subagent definitions (design, discuss-vision)
@@ -43,9 +42,8 @@ In practice: receive task → break it down → dispatch subagents → verify ac
 
 ### Skills (Standardized Workflows)
 
-Skills are reusable, on-demand instruction sets. Browse the live catalog in
-[`skills/_registry.yml`](../../skills/_registry.yml) or with
-`ls .claude/skills/`; do not maintain a second list here. Each skill owns its
+Skills are reusable, on-demand instruction sets. Browse the catalog with `ls .claude/skills/`; each `SKILL.md` frontmatter is
+the only index, so there is no second list to keep in sync. Each skill owns its
 procedure in `SKILL.md` and may carry checklists or templates under `references/`.
 
 ### Testing
@@ -58,7 +56,7 @@ Commands, levels, and how long each gate takes: [`start/dev-quickref.md`](../sta
 
 ### When to create a new skill
 
-When you catch yourself giving the same multi-step instructions repeatedly. Add the skill to `skills/`, list it in `skills/_registry.yml`, and symlink it into `.claude/skills/`. The symlink is what makes Claude auto-load the description at session start — no `AGENTS.md` edit is needed unless a cross-cutting rule changes.
+When you catch yourself giving the same multi-step instructions repeatedly. Add the skill to `skills/` and symlink it into `.claude/skills/`. The symlink is what makes Claude auto-load the description at session start — no `AGENTS.md` edit is needed unless a cross-cutting rule changes.
 
 Custom subagents live in `agents/`; `.claude/agents/` is a directory symlink, so
 there is one copy to maintain.
