@@ -1,7 +1,7 @@
 ---
 status: living
 audience: workflow-authors
-last_reviewed: 2026-09-17
+last_reviewed: 2026-12-02
 ---
 
 # Creating and registering Docker images
@@ -180,7 +180,11 @@ In the workflow editor, each agent and script step has an **Image source**:
 | **Built from a git repo** | A | `repo`, `commit`, `dockerfile`, `context` |
 
 The picker offers only catalogued images suited to the step — an agent step sees
-agent-capable images, an inline script sees images with its runtime. An image
+agent-capable images, an inline script sees images with its runtime. The
+capability probe runs the image with no network and looks for `claude`,
+`opencode`, `bash`, `sh`, `python3`, `Rscript` and `node`; an image is
+agent-capable with `bash` plus either agent CLI. An image whose probe could not
+run is `unknown` and is still offered. An image
 nobody has catalogued yet can still be typed in with **Name an image the catalog
 does not list**, but registering it is what makes it discoverable for the next
 author. See [Choosing

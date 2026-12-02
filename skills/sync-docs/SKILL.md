@@ -22,7 +22,7 @@ for a README that still describes a renamed export. That is this skill's job.
 ## Default mode — the session check
 
 `/sync-docs` with no arguments checks **what you changed in this session**. This
-is the mode `AGENTS.md` rule 11 invokes and the one that matters; the rest are
+is the mode that `AGENTS.md` rule 11 and the docs gate hook point to, and the one that matters; the rest are
 on demand.
 
 ```bash
