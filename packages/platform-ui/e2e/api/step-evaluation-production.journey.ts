@@ -64,6 +64,7 @@ test.describe('Step Evaluation production Evaluators — API E2E', () => {
     }, { description: `the error of paused run ${gatedRunRes.run.id}` });
     expect(pausedRun).toMatchObject({
       status: 'paused',
+      pauseReason: 'agent_escalated',
       error: "Agent step 'grade-aes' failed a production Evaluator: Evaluator 'findings-present' v1 failed: missing required keys: findings",
     });
     const [score] = await scoresOf(request, gatedRunRes.run.id);

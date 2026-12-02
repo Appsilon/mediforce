@@ -38,13 +38,13 @@ pnpm exec mediforce task list --instance-id <runId> --status pending     # what 
 pnpm exec mediforce task context <taskId>        # evidence + JSON Schema of the payload it accepts
 pnpm exec mediforce task complete <taskId> --payload '{"kind":"verdict","verdict":"approve"}'
 pnpm exec mediforce task complete <taskId> --file a.csv --file b.pdf     # upload step
-pnpm exec mediforce run get <runId>              # status, currentStep, error
+pnpm exec mediforce run get <runId>              # status, currentStep, pauseReason, error
 pnpm exec mediforce run retry <runId> --step <stepId>                   # failed/escalated step
 pnpm exec mediforce run cancel <runId> --reason "…"
 ```
 
 - Build the payload from `task context`'s `completion.schema`; never guess the `kind`. L3 agent review = `verdict` with `approve` / `revise` (+ `comment`).
-- A failed agent/script step **pauses** the run (`pauseReason: agent_escalated` / `step_failure`, `error` set) and creates no task — check `run get`, then `run retry`.
+- A failed agent/script step **pauses** the run (`pauseReason` `step_failure` / `routing_error` / `agent_escalated` / `agent_paused`) and creates no task — check `run get`, then `run retry`.
 - Event webhooks for an outside system: `webhook-subscription create|list|test|deliveries|disable` (workspace owner/admin; prints the `whsec_…` secret once). Webhook trigger: `workflow trigger-add <name> --type webhook --path /start`.
 
 ## REST fallback — only when no CLI command exists

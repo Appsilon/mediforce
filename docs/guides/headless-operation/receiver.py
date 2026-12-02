@@ -10,7 +10,9 @@ Standard library only, so it runs anywhere Python 3.10+ does:
     EVIDENCE_FILE=./adverse-events.csv \
     python3 receiver.py
 
-Replace the three step handlers with calls into your own system.
+Each event is written to SPOOL_DIR (default: receiver-spool/ next to this file) before the 204,
+and removed only once its handler succeeded, so a crash or an unreachable API
+does not lose it. Replace the three step handlers with calls into your own system.
 """
 
 import hashlib
@@ -32,9 +34,16 @@ SIGNING_SECRET = os.environ["MEDIFORCE_WEBHOOK_SECRET"].encode()
 EVIDENCE_FILE = Path(os.environ.get("EVIDENCE_FILE", "adverse-events.csv"))
 PORT = int(os.environ.get("PORT", "8788"))
 SIGNATURE_TOLERANCE_SECONDS = 300
+RETRY_INTERVAL_SECONDS = 30
+SPOOL_DIR = Path(os.environ.get("SPOOL_DIR", Path(__file__).parent / "receiver-spool"))
+PENDING_DIR = SPOOL_DIR / "pending"
+DONE_DIR = SPOOL_DIR / "done"
+WAITING_PAUSE_REASONS = ("waiting_for_human", "awaiting_agent_approval", "cowork_in_progress", "waiting_for_timer")
+RETRYABLE_PAUSE_REASONS = ("step_failure", "routing_error", "agent_escalated", "agent_paused")
+RETRYABLE_HTTP_CODES = (401, 403, 408, 429)
 
-seen_event_ids: set[str] = set()
-seen_lock = threading.Lock()
+spool_lock = threading.Lock()
+work_available = threading.Event()
 
 
 # --- Signature -----------------------------------------------------------------
@@ -139,17 +148,51 @@ def handle_event(event: dict) -> None:
             print(f"[{event['stepId']}] not handled here; a person acts on {event['links']['taskPage']}")
             return
         handler(event, read_context(event))
-    elif event["type"] == "run.paused" and event.get("pauseReason") in ("agent_escalated", "step_failure"):
-        print(f"[run.paused] run {event['runId']} needs attention: {event['pauseReason']}")
+    elif event["type"] == "run.paused" and event.get("pauseReason") in RETRYABLE_PAUSE_REASONS:
+        print(f"[run.paused] run {event['runId']} failed ({event['pauseReason']}): fix the cause, then run retry")
+    elif event["type"] == "run.paused" and event.get("pauseReason") not in WAITING_PAUSE_REASONS:
+        print(f"[run.paused] run {event['runId']} needs a person in Mediforce: {event.get('pauseReason')}")
     elif event["type"] in ("run.completed", "run.failed", "run.cancelled"):
         print(f"[{event['type']}] run {event['runId']}")
 
 
-def process(event: dict) -> None:
+# --- Durable spool: store before answering, delete after success ---------------
+
+
+def enqueue(event_id: str, raw_body: bytes) -> None:
+    """Keep the event on disk; ignore one already pending or done (delivery is at-least-once)."""
+    with spool_lock:
+        pending = PENDING_DIR / f"{event_id}.json"
+        if pending.exists() or (DONE_DIR / event_id).exists():
+            return
+        partial = PENDING_DIR / f"{event_id}.partial"
+        partial.write_bytes(raw_body)
+        partial.replace(pending)
+    work_available.set()
+
+
+def process(path: Path) -> bool:
+    """True once the event is finished with: handled, or refused for good by the API."""
     try:
-        handle_event(event)
+        handle_event(json.loads(path.read_bytes()))
     except urllib.error.HTTPError as error:
-        print(f"[{event['type']}] {error.code} {error.read().decode()}")
+        print(f"[{path.stem}] {error.code} {error.read().decode()}")
+        return error.code < 500 and error.code not in RETRYABLE_HTTP_CODES
+    except Exception as error:  # keep the worker alive; the event stays pending and is retried
+        print(f"[{path.stem}] {type(error).__name__}: {error}; retrying")
+        return False
+    return True
+
+
+def work_loop() -> None:
+    while True:
+        work_available.clear()
+        for path in sorted(PENDING_DIR.glob("*.json"), key=lambda pending: pending.stat().st_mtime):
+            if process(path):
+                with spool_lock:
+                    (DONE_DIR / path.stem).touch()
+                    path.unlink()
+        work_available.wait(timeout=RETRY_INTERVAL_SECONDS)
 
 
 class WebhookReceiver(BaseHTTPRequestHandler):
@@ -159,21 +202,22 @@ class WebhookReceiver(BaseHTTPRequestHandler):
             self.send_response(401)
             self.end_headers()
             return
+        # Parsing as a UUID also keeps the id safe to use as a spool file name.
+        event_id = str(uuid.UUID(json.loads(raw_body)["id"]))
+        enqueue(event_id, raw_body)
         # Answer at once: a reply slower than 10 s counts as a failed delivery and is retried.
+        # A 2xx is final, which is why the event is already on disk.
         self.send_response(204)
         self.end_headers()
-        event = json.loads(raw_body)
-        with seen_lock:
-            if event["id"] in seen_event_ids:  # delivery is at-least-once
-                return
-            seen_event_ids.add(event["id"])
-        threading.Thread(target=process, args=(event,), daemon=True).start()
 
     def log_message(self, message_format: str, *args: object) -> None:
         return
 
 
 def main() -> None:
+    PENDING_DIR.mkdir(parents=True, exist_ok=True)
+    DONE_DIR.mkdir(parents=True, exist_ok=True)
+    threading.Thread(target=work_loop, daemon=True).start()
     print(f"Listening on http://localhost:{PORT}")
     ThreadingHTTPServer(("127.0.0.1", PORT), WebhookReceiver).serve_forever()
 

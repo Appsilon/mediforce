@@ -37,6 +37,7 @@ export const runGetCommand = defineCommand({
     printKv(output, [
       ['status', result.status],
       ['currentStep', result.currentStepId],
+      ['pauseReason', result.pauseReason],
       ['error', result.error],
       ['url', url],
       ['cost', cost],

@@ -120,7 +120,7 @@ CLI:
 pnpm exec mediforce workflow register --file docs/workflow-examples/13-external-integration.wd.json --namespace $WORKSPACE
 ```
 
-### 2. Create a user for your application and give it the step roles
+### 2. Create a user for your application and give it its roles
 
 Use a dedicated account, for example `epic-bot@your-company.com`. That way the
 audit trail shows that the integration made a decision, and its access is only
@@ -130,8 +130,8 @@ what you grant it.
 1. **Settings → Members → Invite user**, with the account's email. Sign in to
    that account once from the activation email.
 2. **Settings → Roles → Assign role**: pick the member, type the role
-   (`uploader`, then again for `approver`), optionally limit it to the workflow
-   under *Workflows*, then **Grant**.
+   (`executor`, then again for `uploader` and `approver`), optionally limit it
+   to the workflow under *Workflows*, then **Grant**.
 
 **HTTP:** invite, find the new member's `uid`, then set its roles:
 
@@ -146,7 +146,8 @@ curl "$MEDIFORCE_BASE_URL/api/users/members?namespace=$WORKSPACE" -H "X-Api-Key:
 # PUT replaces all of this member's roles in the workspace
 curl -X PUT "$MEDIFORCE_BASE_URL/api/namespaces/$WORKSPACE/members/<uid>/roles" \
   -H "X-Api-Key: $MEDIFORCE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"grants":[{"role":"uploader","workflowName":"tutorial-external-integration"},
+  -d '{"grants":[{"role":"executor","workflowName":"tutorial-external-integration"},
+                 {"role":"uploader","workflowName":"tutorial-external-integration"},
                  {"role":"approver","workflowName":"tutorial-external-integration"}]}'
 ```
 
@@ -156,10 +157,15 @@ CLI:
 pnpm exec mediforce users invite $WORKSPACE epic-bot@your-company.com --name "EPIC integration"
 pnpm exec mediforce namespace list-members $WORKSPACE
 pnpm exec mediforce namespace set-member-roles --handle $WORKSPACE --uid <uid> \
-  --roles uploader,approver --workflow tutorial-external-integration
+  --roles executor,uploader,approver --workflow tutorial-external-integration
 ```
 
-The roles a workflow uses are in each step's `allowedRoles`. Grant only the
+`executor` lets the application start runs (step 7). A workflow registered by
+a signed-in user or with a token gets the default access `run: [executor,
+workflow-manager]`; without one of those roles, starting a run answers `403`.
+The workflow's **Access** tab shows and changes that list.
+
+The roles for the steps are in each step's `allowedRoles`. Grant only the
 roles of the steps your application should do. Every other step stays with
 people: your application gets `403` if it tries one.
 
@@ -319,7 +325,7 @@ output or clinical data. Your application fetches those with its token:
 |---|---|---|
 | `task.created` | a step is waiting; `stepId` says which | routing on `stepId` to your handler (step 8) |
 | `task.completed` | a task was done, by you or by a person | updating your own record, if you track it |
-| `run.paused` | the run stopped; `pauseReason` says why | nothing for `waiting_for_human` / `awaiting_agent_approval`, since `task.created` covers it. For `agent_escalated` / `step_failure`, a step failed (step 9) |
+| `run.paused` | the run stopped; `pauseReason` says why | nothing for `waiting_for_human` / `awaiting_agent_approval` / `cowork_in_progress` / `waiting_for_timer`: a task or the engine takes it on. For `step_failure`, `routing_error`, `agent_escalated` / `agent_paused`, fix and retry (step 9). Any other reason (`missing_env`, `max_iterations_exceeded`) needs a person in Mediforce |
 | `run.completed` | the run reached its end | closing the case (step 9) |
 | `run.failed` / `run.cancelled` | the run stopped for good | flagging the case |
 
@@ -330,8 +336,11 @@ Your endpoint must:
    HMAC-SHA256 of `"<t>.<raw body>"` keyed with the `whsec_…` secret. Reject
    timestamps older than about five minutes, so a captured request cannot be
    replayed.
-2. **Answer `2xx` within 10 seconds, then do the work.** A slower or non-`2xx`
-   answer counts as a failure and the event is sent again later.
+2. **Store the event, answer `2xx` within 10 seconds, then do the work.** A
+   slower or non-`2xx` answer counts as a failure and the event is sent again
+   later. A `2xx` is final: Mediforce does not send that event again, so keep
+   it durably (a database row, a queue) before answering, and retry your own
+   work from there until it succeeds.
 3. **Ignore an event it has already handled.** The same event can arrive more
    than once; `id` (also in the `Mediforce-Event-Id` header) identifies it.
 4. **Not rely on order.** For example, `run.paused` can arrive before the
@@ -528,7 +537,7 @@ Other workflows use other payload kinds: `params` (form values),
 
 ```bash
 curl "$MEDIFORCE_BASE_URL/api/runs/<runId>" -H "X-Api-Key: $MEDIFORCE_API_KEY"
-# {"runId":"…","status":"completed","currentStepId":null,"error":null,
+# {"runId":"…","status":"completed","currentStepId":null,"error":null,"pauseReason":null,
 #  "finalOutput":{"verdict":"approve"},…}
 ```
 
@@ -539,12 +548,13 @@ stored as `failed`). `finalOutput` is the
 output of the last step before the end: here, the decision.
 
 **A failing step pauses the run; it does not fail it.** When an agent or script
-step errors (a container error or a timeout), the run pauses with an `error`,
-and Mediforce sends `run.paused` with `pauseReason: agent_escalated` or
-`step_failure`. No task is created, so an application that only listens for
-`task.created` would wait forever. On those two reasons, read `error` from
-`GET /api/runs/<runId>`. Once the cause is fixed, retry the step, or cancel the
-run:
+step errors (a container error or a timeout) or stops for review, or no
+transition after a step matches, the run pauses, and Mediforce sends
+`run.paused` with `pauseReason` `step_failure`, `routing_error`,
+`agent_escalated` or `agent_paused`. No task is created, so an application that
+only listens for `task.created` would wait forever. On those reasons, read
+`error` from `GET /api/runs/<runId>` (it returns `pauseReason` too). Once the
+cause is fixed, retry the step, or cancel the run:
 
 ```bash
 curl -X POST "$MEDIFORCE_BASE_URL/api/processes/<runId>/steps/<stepId>/retry" \
@@ -578,11 +588,12 @@ production server: it has no TLS and listens on `127.0.0.1` only.
 
 | Guide step | In `receiver.py` |
 |---|---|
-| 6. verify the signature, answer `204` at once, ignore repeats | `signature_is_valid`, `WebhookReceiver.do_POST` |
+| 6. verify the signature, store the event, answer `204`, ignore repeats | `signature_is_valid`, `enqueue`, `WebhookReceiver.do_POST` |
+| 6. do the work, retry until it succeeds | `work_loop`, `process` |
 | 6. route on the event `type` and `stepId` | `handle_event`, `STEP_HANDLERS` |
 | 8. read the context, upload, complete | `read_context`, `upload_attachment`, `complete` |
 | 8. the decision for each step | `upload_evidence`, `draft_assessment`, `final_decision` |
-| 9. step failures and the end of the run | `handle_event` (`run.paused` with `agent_escalated` / `step_failure`, `run.completed`, …) |
+| 9. step failures and the end of the run | `handle_event` (`run.paused` by `pauseReason`, `run.completed`, …) |
 
 ```python
 STEP_HANDLERS = {
@@ -648,16 +659,27 @@ set `MEDIFORCE_BASE_URL` to the deployment.
 - A step with no handler is left to people: the receiver prints its `taskPage`
   link and does nothing else.
 - Keep the rules of step 6 when you move this into your own web framework:
-  verify the signature over the raw body, answer before doing the work, and
-  ignore repeated event ids. `seen_event_ids` lives in memory here; use your
-  database in production, so a restart does not forget what was handled.
+  verify the signature over the raw body, store the event before you answer,
+  and ignore repeated event ids. Once you have answered `2xx`, Mediforce will
+  not send the event again, so an event must not be lost after that: the
+  receiver writes it to `receiver-spool/pending/` next to the script first, and a worker deletes
+  it only after its handler succeeded, retrying every 30 s while the
+  Mediforce API is unreachable or answers `5xx`, `401`, `403`, `408` or `429`
+  (a bad token is fixed and the work goes on). Use your database or queue in
+  production in place of the spool folder, and keep handled event ids there;
+  the example's `done/` markers are never pruned.
 
 ### Without webhooks: polling
 
 If your application cannot expose a URL, it can ask instead. Poll at a
-reasonable interval, e.g. every 30 s:
+reasonable interval, e.g. every 30 s, both the run and its waiting tasks. The
+task list alone is not enough: it is empty while the engine works between
+steps, and also once the run has ended or paused on a failure.
 
 ```bash
+curl "$MEDIFORCE_BASE_URL/api/runs/<runId>" -H "X-Api-Key: $MEDIFORCE_API_KEY"
+# {"runId":"…","status":"paused","pauseReason":"step_failure","error":"…",…}
+
 curl "$MEDIFORCE_BASE_URL/api/tasks?instanceId=<runId>&status=pending" -H "X-Api-Key: $MEDIFORCE_API_KEY"
 # {"tasks":[{"id":"<taskId>","stepId":"upload-evidence","status":"pending",…}]}
 
@@ -668,12 +690,24 @@ curl "$MEDIFORCE_BASE_URL/api/tasks?actionable=true&status=pending" -H "X-Api-Ke
 CLI:
 
 ```bash
+pnpm exec mediforce run get <runId>
 pnpm exec mediforce task list --instance-id <runId> --status pending
 pnpm exec mediforce task list --actionable --status pending
 ```
 
-Then do step 8 for each task. Webhooks are faster and cheaper; polling is the
-fallback.
+Branch on the run's `status` the way the webhook events do:
+
+- `created` or `running`, or `paused` with `waiting_for_human`,
+  `awaiting_agent_approval`, `cowork_in_progress` or `waiting_for_timer`: do
+  step 8 for each pending task you own, and keep polling.
+- `paused` with `step_failure`, `routing_error`, `agent_escalated` or
+  `agent_paused`: fix the cause and retry, as in step 9.
+- `paused` with any other reason (`missing_env`, `max_iterations_exceeded`): a
+  person has to act in Mediforce; a retry does not help.
+- `completed` or `failed`: the run has ended (a cancelled run is `failed`);
+  read `finalOutput` (step 9) and stop polling it.
+
+Webhooks are faster and cheaper; polling is the fallback.
 
 ---
 

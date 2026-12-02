@@ -22,6 +22,9 @@ export const GetRunOutputSchema = z.object({
   status: InstanceStatusSchema,
   currentStepId: z.string().nullable(),
   error: z.string().nullable(),
+  /** Why a `paused` run stopped (`waiting_for_human`, `step_failure`,
+   *  `routing_error`, …); null otherwise. Optional for older servers. */
+  pauseReason: ProcessInstanceSchema.shape.pauseReason.optional(),
   finalOutput: z.unknown(),
   /** Workflow definition name the run was started from. Optional for
    *  backward compat with older servers — omit when absent. */
