@@ -10,6 +10,17 @@ pnpm exec mediforce task complete <taskId> --payload '{"kind":"verdict","verdict
 pnpm exec mediforce task complete <taskId> --file protocol.pdf --file sap.pdf   # upload step
 ```
 
+**Credentials.** `MEDIFORCE_API_KEY` (or `PLATFORM_API_KEY`) is sent as
+`X-Api-Key`. It holds either the system key, which bypasses every role check,
+or a personal access token `mf_pat_…`, which acts as its user and passes the
+same workspace and step-role gates that user passes in the UI
+([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)). Give an
+integration a token, not the system key. Tokens are minted in the UI
+(Settings → Personal access tokens); `token list` and `token revoke` manage
+them from here. Driving a run end to end from another system (token, event
+webhooks, `task context`, `task complete`, `run retry`) is
+[`docs/guides/headless-operation.md`](../../docs/guides/headless-operation.md).
+
 ## Why it exists
 
 **If the CLI covers an operation, use it — never hand-rolled REST.** Curling an
@@ -47,6 +58,11 @@ for them. `skill import --repo <url> --dir <dir>` does the same for every
 new Skills are created, changed ones updated, identical ones left alone
 ([ADR-0028](../../docs/adr/0028-retire-file-skills.md)). `workflow import` runs
 it for the `skills/` folder of the package it imports.
+
+`run retry <runId> --step <stepId>` re-runs a step that failed or escalated
+and left the run paused (`pauseReason: agent_escalated` / `step_failure`), the
+same action as the run page's Retry button. It refuses when the step's agent
+changed since the step last ran, unless `--allow-agent-drift`.
 
 `agent set-skills <id> --skills <list>` replaces the Skills an agent holds. Each
 entry is `<namespace>/<id>`, or a bare `<id>` for a Skill in the agent's own

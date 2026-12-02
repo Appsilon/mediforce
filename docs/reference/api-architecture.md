@@ -188,6 +188,11 @@ Level model and what a feature must ship:
   the data-access boundary.
 - [ADR-0005](../adr/0005-headless-platform-api-ui-separation.md) — error
   envelope, status mapping, response shape, Server Action policy, audit bridge.
+- [ADR-0032](../adr/0032-personal-access-tokens.md) — personal access tokens:
+  a machine acts as a user and passes the same role gates.
+- [ADR-0033](../adr/0033-outbound-event-webhooks.md) — outbound event webhooks.
+  How an outside system uses both end to end:
+  [`guides/headless-operation.md`](../guides/headless-operation.md).
 - [`archive/headless-migration.md`](../archive/headless-migration.md) —
   historical record; the migration concluded in PR #534 (2026-05-31).
 

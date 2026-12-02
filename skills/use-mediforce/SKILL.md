@@ -4,7 +4,7 @@ description: Work with the mediforce CLI, the dev environment, and the platform 
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 metadata:
   author: Mediforce
-  version: "1.1"
+  version: "1.2"
   domain: development
   complexity: intermediate
   tags: cli, dev-env, api, dogfood
@@ -24,7 +24,28 @@ pnpm exec mediforce workflow list --json   # machine-readable
 
 Auth: `MEDIFORCE_API_KEY` from your shell. Base URL: `MEDIFORCE_BASE_URL` (default `http://localhost:9003`; staging = `https://staging.mediforce.ai`).
 
+The key is the system `PLATFORM_API_KEY` (skips role checks, records no user) or a personal access token `mf_pat_…` (acts as its user, same role checks — ADR-0032). Tokens are minted in the UI only (Settings → Personal access tokens).
+
 **NEVER hit production.** No env var, no flag, no exception.
+
+## Operating runs headlessly
+
+Drive a run end to end without the UI — start it, act on each waiting step, recover a failed one. Full walkthrough with HTTP equivalents and a webhook receiver: `docs/guides/headless-operation.md` (example workflow `docs/workflow-examples/13-external-integration.wd.json`).
+
+```bash
+pnpm exec mediforce run start --workflow <name> --namespace <ws> --input '{"studyId":"X"}'
+pnpm exec mediforce task list --instance-id <runId> --status pending     # what is waiting
+pnpm exec mediforce task context <taskId>        # evidence + JSON Schema of the payload it accepts
+pnpm exec mediforce task complete <taskId> --payload '{"kind":"verdict","verdict":"approve"}'
+pnpm exec mediforce task complete <taskId> --file a.csv --file b.pdf     # upload step
+pnpm exec mediforce run get <runId>              # status, currentStep, pauseReason, error
+pnpm exec mediforce run retry <runId> --step <stepId>                   # failed/escalated step
+pnpm exec mediforce run cancel <runId> --reason "…"
+```
+
+- Build the payload from `task context`'s `completion.schema`; never guess the `kind`. L3 agent review = `verdict` with `approve` / `revise` (+ `comment`).
+- A failed agent/script step **pauses** the run (`pauseReason` `step_failure` / `routing_error` / `agent_escalated` / `agent_paused`) and creates no task — check `run get`, then `run retry`.
+- Event webhooks for an outside system: `webhook-subscription create|list|test|deliveries|disable` (workspace owner/admin; prints the `whsec_…` secret once). Webhook trigger: `workflow trigger-add <name> --type webhook --path /start`.
 
 ## REST fallback — only when no CLI command exists
 
@@ -40,7 +61,7 @@ import { apiFetch } from '@/lib/api-fetch';
 const res = await apiFetch('/api/custom-path');
 ```
 
-**NEVER** use raw `fetch('/api/...')` from client components — middleware will 401 silently because the Firebase ID token isn't attached.
+**NEVER** use raw `fetch('/api/...')` from client components. `apiFetch` pins `credentials: 'same-origin'` so the session cookie always rides, and reports error responses to the UI; a raw `fetch` loses both.
 
 ### From Node (server-to-server)
 
@@ -58,14 +79,14 @@ Only `@mediforce/platform-api/client` (and `/contract`, `/services`) are exporte
 
 | Command              | What runs                                                | Port  | When to use                                |
 |----------------------|----------------------------------------------------------|-------|--------------------------------------------|
-| `pnpm dev`           | Real Firebase + Docker agents                            | 9003  | Default — most realistic local setup       |
+| `pnpm dev`           | Postgres (auto-migrate) + Docker agents                  | 9003  | Default — most realistic local setup       |
 | `pnpm dev:mock`      | Mocked agents + seeded demo data                         | 9007  | Fastest spin-up, no cloud keys             |
 | `pnpm dev:no-docker` | Agents via host `claude` CLI (no Docker)                 | 9003  | Local agent debugging without containers   |
 | `pnpm dev:queue`     | Queue mode: BullMQ worker + Redis (`docker compose up`)  | 9003 + bull-board on 3100 | Testing queue-based agent runs |
 
 For `dev:queue`: run `docker compose up -d` first (Redis + worker + bull-board), `docker compose down` after.
 
-For `dev` to actually start: see `README.md` for one-time `.env.local` + Firebase CLI setup.
+For `dev` to actually start: one-time `.env.local` setup in `GETTING-STARTED.md`; ports, env vars and troubleshooting in `docs/start/dev-quickref.md`.
 
 ## Adding a CLI command
 
@@ -80,13 +101,13 @@ packages/cli/src/
   __tests__/<domain>-<action>.test.ts   # cover happy path + error
 ```
 
-Existing examples: `workflow-list.ts`, `agent-get.ts`, `run-start.ts` — 21 commands in `packages/cli/src/commands/`. Copy the closest one as a template.
+Existing examples: `workflow-list.ts`, `agent-get.ts`, `run-start.ts` — one file per command in `packages/cli/src/commands/`. Copy the closest one as a template.
 
 ### Steps
 
 1. **Copy a template** — pick the closest existing command (e.g. `workflow-list.ts` for a read, `secret-set.ts` for a write).
-2. **Rename + edit** — adjust `HELP`, `_OPTIONS`, and the exported `<domain><Action>Command` function. Hit the platform via `Mediforce` client from `@mediforce/platform-api/client`.
-3. **Wire in `cli.ts`** — import the new function, add a `case` in the dispatch and a line to the help text.
+2. **Rename + edit** — `defineCommand({ name, description, args, run })` (`src/define-command.ts`) builds the help text and parses flags from `args`; `run` receives a ready `mediforce` client from `@mediforce/platform-api/client`. Export it as `<domain><Action>Command`.
+3. **Wire in `cli.ts`** — import the new function and add it to its group's `leaves` table (that also lists it in the group's help).
 4. **Add a test** — co-located in `packages/cli/src/__tests__/`. Cover the happy path with `--json` output and at least one error case.
 5. **Self-test** — `pnpm exec mediforce <domain> <action> --help` and a real invocation against `pnpm dev:mock`.
 
