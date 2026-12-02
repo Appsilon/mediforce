@@ -150,8 +150,8 @@ understand → simplify → write test (RED) → implement (GREEN) → self-revi
     flips, missing parity branches in the new abstraction — all regressions.
     Call them **regressions**, never "regression risk" — if you'd write
     "risk", reproduce the failing input first and either fix it in the PR
-    or get explicit user acceptance with a tracked follow-up. `/code-review`
-    checklist §3a enforces this; treat it as a SHIP gate.
+    or get explicit user acceptance with a tracked follow-up. `/code-review`'s
+    regressions pass enforces this; treat it as a SHIP gate.
 
 13. **Safe defaults — new features ship deployable.** Every new env var /
     feature gets a safe default or degrades gracefully, so deploying new code
