@@ -20,7 +20,7 @@ Agent({
   subagent_type: "general-purpose",
   description: "Self-review current branch",
   run_in_background: true,
-  prompt: "Run /code-review on the current branch. Return the full review verbatim plus a one-line SHIP or ITERATE verdict at the end."
+  prompt: "Run /code-review on the current branch. Then answer one more question: what did this diff make untrue in the docs? Run `pnpm check:doc-refs`, then follow /sync-docs Step 1 to route each change to the doc that owns it, and list each stale claim as `doc:line — claim — what is true now`. Do not edit files. Return the full review verbatim, the docs findings under `## Docs`, and a one-line SHIP or ITERATE verdict at the end; stale docs are an ITERATE."
 })
 ```
 

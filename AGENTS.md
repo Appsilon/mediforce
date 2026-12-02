@@ -133,9 +133,11 @@ understand → simplify → write test (RED) → implement (GREEN) → self-revi
     is the file that now lies), then the routing table in `docs/README.md` for
     anything cross-cutting. Renamed a symbol → every doc naming it is stale;
     `/sync-docs` greps for them. New package or app → its README ships in this
-    PR (`pnpm check:readmes` fails the build otherwise). `pnpm check:docs`
-    catches broken links, never stale prose — passing CI is not evidence the
-    docs are true. A doc fix is never a follow-up issue: the reader who hits the
+    PR (`pnpm check:readmes` fails the build otherwise). `pnpm check:doc-refs`
+    fails a PR whose docs still name a removed symbol, file or script, and the
+    `.claude/hooks/docs_gate.py` hook runs it before `git push` / `gh pr create`.
+    `pnpm check:docs` catches broken links, never stale prose — passing CI is
+    not evidence the docs are true. A doc fix is never a follow-up issue: the reader who hits the
     stale line has no way to know it is stale, which is how the retired wiki got
     to "`platform-infra` = Firestore repositories" (ADR-0017).
 

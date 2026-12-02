@@ -196,7 +196,10 @@ mediforce system status                               # Docker daemon reachabili
 ```
 
 An entry reading `(no image on the daemon)` is registered but not created yet —
-build, upload or pull it.
+build, upload or pull it. `images list` indents each entry under the one its
+images were built on, computed from image layers rather than a `FROM` line.
+`images build` holds the connection for the whole build — minutes, not the
+sub-second every other command takes.
 
 The sections below are the detail behind each path.
 
@@ -319,6 +322,11 @@ browser, and **Upload version** on the entry adds the next one.
   name, description and declared source are set once — a later upload may repeat
   them unchanged but is refused if they differ. Change them with **Edit** on the
   entry, or `mediforce images update`.
+- **The CLI packs the folder itself**, with platform-core's packer rather than
+  the system `tar`, whose macOS build adds `._*` files a `COPY .` would carry
+  into the image (`packages/cli/src/build-context.ts`). The walk only stats,
+  skips an excluded directory whole, and refuses an oversized context before
+  reading a byte.
 - **The browser cannot read file permissions**, so every file uploaded from
   **Local folder** arrives non-executable. A script the Dockerfile runs directly
   needs a `RUN chmod +x` — or upload it with the CLI, which keeps the bit.

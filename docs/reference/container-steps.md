@@ -1,7 +1,7 @@
 ---
 status: living
 audience: engineers
-last_reviewed: 2026-10-16
+last_reviewed: 2026-12-02
 ---
 
 # Container step execution
@@ -193,13 +193,26 @@ image. A server that cannot start is
 dropped by the CLI without failing the run, so the agent simply sees no
 tools from it. The platform says so in three places, all advisory: the tool
 catalog form and `mediforce images check-command` probe a command against an
-image on demand; the step editor warns when the
+image on demand (default: the golden image), and `mediforce tool-catalog add`
+warns on stderr when the default image lacks the entry's command. Only a
+resolution to a filesystem path counts as available: a shell built-in or alias
+does not, because an MCP server is spawned directly, not through a shell
+(`parseImageCommandCheck` in platform-core). The step editor warns when the
 image the step will use is known to lack a bound server's command (a step that
 builds its own image is not checked — there is nothing to probe until it is
 built); and the run
 records a `status` event naming each server the CLI reported `failed` — Claude
 Code in its `system/init` event, OpenCode in its log under
 `/engine/.local/share/opencode/log/`, the only place it reports MCP status.
+
+The 120s is the plugins' default for a step that binds a stdio server and sets
+no `MCP_TIMEOUT` in its workflow or step `env`; in local mode it also overrides
+a value exported in the host shell, and the host's own `claude` decides whether
+it waits at all. Every agent that binds an MCP server also gets an
+`## MCP Servers` prompt section (`buildPrompt` in the base plugin) telling it to
+wait about two minutes for tools not yet there — an older CLI image does not
+hold the first turn — and `ClaudeCodeAgentPlugin` adds how, by calling
+`WaitForMcpServers` until `ready`.
 
 ## Result and Agent Trajectory
 
@@ -328,6 +341,31 @@ them and they are older than 14 days — with the same `resolveStepImage` scan
 deciding what is named. A superseded version made the default again rebuilds
 its image on its first run
 ([docker-image-setup](../guides/docker-image-setup.md#pruning-images-nothing-needs)).
+
+## Uploaded build contexts
+
+An uploaded folder ([docker-image-setup](../guides/docker-image-setup.md#uploading-a-local-folder))
+reaches the daemon's builder as an `application/x-tar` body on
+`POST /images/build`. It is extracted, not piped: `docker build -` reads a tar
+from stdin but applies no `.dockerignore` inside it, so `buildImageFromUpload`
+([`docker-image-builder.ts`](../../packages/container-worker/src/docker-image-builder.ts))
+unpacks the archive into a `mkdtemp` directory with the host's `tar` and builds
+that directory exactly as `buildImageFromRepo` builds a checkout — the same
+symlink refusal, the same `finally rm`. The CLI and the Images view have already
+left out what the `.dockerignore` excludes; Docker applying it again is what
+stops a client's reading of the file from changing the image.
+
+A path that is absolute, climbs out or runs through a symlink is refused three
+times: by the platform (`checkBuildContextArchive`), by `tar`'s own defaults,
+and by `assertInsideClone`. The build runs under a throwaway
+`mediforce-upload-staging:*` tag, moved onto the requested tag only if the daemon
+still has none there — **409** (`ImageTagTakenError`) when another upload took
+it during the build ([ADR-0022](../adr/0022-image-catalog.md)). The check and
+`docker tag` run back to back and synchronously, so no other upload in the same
+process can land between them; only a second process tagging on the same daemon
+in those milliseconds could. The body is counted as it unpacks and answered
+**413** (`BuildContextTooLargeError`) past 100 MiB, for a caller that skipped the
+platform's own check.
 
 ## Where the container runs
 

@@ -114,13 +114,19 @@ Auth: `MEDIFORCE_API_KEY` — `PLATFORM_API_KEY` (system) or a personal access t
 pnpm typecheck        # tsc -b --noEmit, whole workspace
 pnpm check:docs       # doc metadata, routing, links, backticked docs//skills/ paths
 pnpm check:readmes    # every packages/*/ and apps/*/ has a README.md
+pnpm check:doc-refs   # no living doc names a symbol, file or script this branch removed
 ```
 
 `check:docs` runs in both `ci.yml` and `docs.yml` — a docs-only PR skips CI,
 and a code-only PR that renames a linked source file matches no `**.md` path
 filter. `check:readmes` runs in `ci.yml` only, for the same second reason: a new
-package with no Markdown file would never fire the docs workflow. Both check
-*references*, never whether prose is true. For that, `/sync-docs`.
+package with no Markdown file would never fire the docs workflow.
+`check:doc-refs` runs in `ci.yml` on pull requests (diffing against the base
+branch) and in the Claude Code `PreToolUse` hook
+[`.claude/hooks/docs_gate.py`](../../.claude/hooks/docs_gate.py) before `git push`
+/ `gh pr create`. The hook also asks once per commit for `/sync-docs` when the
+branch changes source but no Markdown. All three check *references*, never
+whether prose is true. For that, `/sync-docs`.
 
 ## Add a migration
 
@@ -236,3 +242,7 @@ Two tiers, different resolution — don't confuse them:
 
 A step names catalog Skills, never a path. To load a package's Skills without
 importing the workflow: `mediforce skill import --repo <url> --dir apps/<app>/skills --namespace <ns>`.
+To upload one local folder: `mediforce skill create --from <dir>` (or
+`skill update <id> --from <dir>`). Id, name and description come from its
+`SKILL.md` frontmatter — no flags for them; hidden entries are skipped, and a
+symlink or a non-UTF-8 file is refused by name.

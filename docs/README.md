@@ -68,7 +68,9 @@ Every engineering doc, what it is for, and how far to trust it.
 | Evaluate an agent step — Evaluators, Eval Cases, Datasets | [`reference/step-evaluation.md`](reference/step-evaluation.md) | workflow-authors | living |
 | Know the rules a production workflow must satisfy | [`reference/workflow-authoring-golden-rules.md`](reference/workflow-authoring-golden-rules.md) | workflow-authors | living |
 | Add a handler, contract, or repository | [`reference/api-architecture.md`](reference/api-architecture.md) | engineers | living |
+| Change the evaluation handlers, assistants, or model settings in `platform-api` | [`reference/platform-api-llm-and-evaluation.md`](reference/platform-api-llm-and-evaluation.md) | engineers | living |
 | Understand container step execution | [`reference/container-steps.md`](reference/container-steps.md) | engineers | living |
+| Operate or debug the autonomous issue → PR workflow (mediforce-fullstack) | [`reference/mediforce-fullstack.md`](reference/mediforce-fullstack.md) | engineers | living |
 | Carry values into the next run | [`reference/previous-run.md`](reference/previous-run.md) | engineers | living |
 | Copy a working workflow definition | [`workflow-examples/README.md`](workflow-examples/README.md) | workflow-authors | living |
 | Write a test at the right level | [`testing/e2e-strategy.md`](testing/e2e-strategy.md) | engineers | living |
@@ -163,8 +165,10 @@ This is geometry, not filing preference: `git rm -r packages/foo` carries off
 directories away. That asymmetry is why the retired knowledge base filled up
 with entries describing deleted code
 ([ADR-0017](adr/0017-retire-llm-maintained-wiki.md)). Colocation does not
-prevent edit drift — `/sync-docs` checks changed names and claims against
-source. Keep READMEs short and aimed at what the code does not say.
+prevent edit drift — `pnpm check:doc-refs`
+([`check_doc_refs.py`](../scripts/check_doc_refs.py)) fails a PR whose living
+docs still name a symbol, file or script it removed, and `/sync-docs` checks the
+claims a grep cannot. Keep READMEs short and aimed at what the code does not say.
 
 `docs/` covers only what spans more than one package:
 

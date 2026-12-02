@@ -65,7 +65,7 @@ the owning README or routed reference doc.
 | New `packages/*/` or `apps/*/` | its `README.md` (CI gate: `pnpm check:readmes`) |
 | Renamed / deleted export, class, dir, `.wd.json`, script | **every** doc naming it — see the grep below |
 | Export added to `src/index.ts` | usually **nothing** — see "what not to write" |
-| CLI command added / renamed / flag changed | `packages/cli/README.md`, `docs/start/dev-quickref.md` |
+| CLI command added / renamed / flag changed | the command's own `--help` text; `docs/start/dev-quickref.md` and guides that show it |
 | Env var added / renamed | README of the package reading it, `docs/start/dev-quickref.md`, and `docker-compose.prod.yml` (`AGENTS.md` rule 13 — an unforwarded var silently never arrives) |
 | Port changed | `docs/start/dev-quickref.md`, `packages/platform-ui/README.md` |
 | Step executor / action kind / step type | `docs/reference/workflow-capabilities.md`, `packages/core-actions/README.md` |
@@ -75,15 +75,17 @@ the owning README or routed reference doc.
 | Test level or harness | `docs/testing/` |
 | An architectural decision | a **new ADR** — never retro-edit an existing one |
 
-A rename is the highest-yield case and is mechanical:
+A rename is the highest-yield case and is mechanical, so a script does it:
 
 ```bash
-grep -rln 'OldSymbolName' --include='*.md' packages/ apps/ docs/ skills/ AGENTS.md CONTEXT.md
+pnpm check:doc-refs    # removed exports, deleted/renamed files, dropped pnpm scripts
 ```
 
 Every hit is a doc that now lies. This is the check that catches
 `TriggerHandler`, `MockClaudeCodeAgentPlugin`, `src/graph/` — the class that
-killed the wiki.
+killed the wiki. It runs in CI and in the pre-push hook too; running it here
+just finds the hits before they block. Renamed CLI commands, env vars and
+directories are not covered by it — grep for those by hand.
 
 ## Step 2 — fix directly, or propose
 
@@ -131,7 +133,7 @@ not when an implementation detail moved beneath it.
 ```
 sync-docs — session diff (7 files changed)
 
-  fixed     packages/cli/README.md — 60 → 62 commands
+  fixed     docs/guides/headless-operation.md:88 — `run resume` → `run retry`
   fixed     docs/start/dev-quickref.md:44 — port 9003 → 9004
   proposed  packages/agent-runtime/README.md — TriggerHandler renamed to
             WebhookRouter (review `git diff` before staging)
