@@ -48,7 +48,7 @@
       "follow-redirects": "1.16.1",
       "brace-expansion": "5.0.12",
       "@tootallnate/once": "3.0.1",
-      "next": "16.4.1",
+      "next": "16.4.6",
       "@auth/core": "0.41.3",
       "proxy-addr": "2.0.8",
       "tinypool": "2.1.2",
@@ -76,7 +76,7 @@
       "undici@8.10.0": "8.10.2",
       "uuid@8.3.2": "11.1.1",
       "webpack-dev-middleware": "7.4.6",
-      "websocket-driver": "0.8.1"
+      "websocket-driver": "0.8.0"
     },
     "minimumReleaseAgeExclude": [
       "axios",
@@ -84,8 +84,7 @@
       "hono",
       "source-map-js",
       "source-map-js",
-      "cross-spawn",
-      "websocket-driver"
+      "cross-spawn"
     ]
   },
   "devDependencies": {
