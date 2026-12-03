@@ -22,9 +22,8 @@ recommending that a step be skipped.
    - new env var or toggle → `/add-env-var`
    - a workflow package (`.wd.json`) → `/design-workflow`
    - calling the platform, running it locally, a missing CLI command → `/use-mediforce`
-   - driving a web page → `/agent-browser`
 4. **Docs** — `/sync-docs`; the pre-push hook backs it up.
-5. **Review** — `/self-review` before opening the PR.
+5. **Review** — in a separate session; suggest `/self-review`, don't run it unasked.
 
 ## On-ramps
 

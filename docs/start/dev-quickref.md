@@ -41,6 +41,10 @@ Notes:
   email/password, or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for Google.
   See `packages/platform-ui/.env.example`.
 - Port override: `PORT=9999 pnpm dev`.
+- Seeded sign-in (`dev:mock`, E2E): `test@mediforce.dev` / `test123456`
+  ([`e2e/helpers/constants.ts`](../../packages/platform-ui/e2e/helpers/constants.ts)).
+- Screenshots: the app scrolls inside an inner container, so Playwright's
+  `fullPage` captures only the first screen — use a tall viewport instead.
 
 ### `dev:mock` env overrides
 

@@ -1,6 +1,6 @@
 ---
 name: self-review
-description: Reviews your own changes from this session in a fresh subagent and returns SHIP or ITERATE, including stale docs. Use when the user asks to review your changes, or before opening a PR. For someone else's PR or branch, use /code-review.
+description: Reviews your own changes from this session in a fresh subagent and returns SHIP or ITERATE, including stale docs. Use when the user asks to review your changes, ideally from a separate session. For someone else's PR or branch, use /code-review.
 allowed-tools: Agent
 metadata:
   version: "4.0"

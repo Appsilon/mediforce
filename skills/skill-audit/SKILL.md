@@ -25,7 +25,7 @@ this machine's transcripts — say so in the report.
 For each skill that ran rarely or never, ask: should it have fired? Grep recent
 transcripts (`~/.claude/projects/<repo-slug>*/*.jsonl`) for the situations it
 covers — a bug hunt with no `/diagnose`, a new route with no `/add-endpoint`, a
-PR with no `/self-review`. Also look for repeated corrections from the user:
+source change with no `/sync-docs`. Also look for repeated corrections from the user:
 the same instruction given twice is a missing rule or skill.
 
 ## 3. Decide the lightest fix
