@@ -171,6 +171,12 @@ export { createSkill } from './skills/create-skill';
 export { updateSkill } from './skills/update-skill';
 export { deleteSkill } from './skills/delete-skill';
 export { importSkills } from './skills/import-skills';
+export { shareSkill } from './shares/share-skill';
+export { unshareSkill } from './shares/unshare-skill';
+export { listSkillShares } from './shares/list-skill-shares';
+export { shareAgent } from './shares/share-agent';
+export { unshareAgent } from './shares/unshare-agent';
+export { listAgentShares } from './shares/list-agent-shares';
 export { discoverMcpTools } from './mcp-tools/discover-tools';
 
 export { listImageCatalogEntries } from './image-catalog/list-entries';

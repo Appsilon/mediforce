@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
+  InMemoryAgentDefinitionRepository,
   InMemoryAuditRepository,
   InMemoryProcessInstanceRepository,
   InMemoryProcessRepository,
@@ -35,12 +36,12 @@ const _template = buildWorkflowDefinition({
 _template.steps[1].agent = { ..._template.steps[1].agent, image: 'test-image' };
 const { namespace: _ns, version: _v, createdAt: _ca, ...VALID_TEMPLATE } = _template;
 
-function buildScope() {
+function buildScope(overrides: { agentDefinitionRepo?: InMemoryAgentDefinitionRepository } = {}) {
   const processRepo = new InMemoryProcessRepository();
   const instanceRepo = new InMemoryProcessInstanceRepository();
   const auditRepo = new InMemoryAuditRepository(instanceRepo);
   return {
-    scope: createTestScope({ processRepo, auditRepo, caller: userCaller('user-1', ['test-ns']) }),
+    scope: createTestScope({ processRepo, auditRepo, caller: userCaller('user-1', ['test-ns']), ...overrides }),
     processRepo,
   };
 }
@@ -191,6 +192,36 @@ describe('importWorkflow handler', () => {
       ),
     ).rejects.toThrow(ValidationError);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a step whose agentId names a private Agent in another workspace (ADR-0034 §2)', async () => {
+    const foreignAgentId = 'foreign-agent';
+    const agentDefinitionRepo = new InMemoryAgentDefinitionRepository();
+    await agentDefinitionRepo.upsert(foreignAgentId, {
+      kind: 'plugin',
+      name: 'Foreign Agent',
+      iconName: 'Bot',
+      description: '',
+      foundationModel: 'anthropic/claude-sonnet-4',
+      systemPrompt: '',
+      inputDescription: '',
+      outputDescription: '',
+      namespace: 'other-ns',
+      visibility: 'private',
+    });
+    const template = {
+      ...VALID_TEMPLATE,
+      steps: VALID_TEMPLATE.steps.map((step) => (step.id === 'review' ? { ...step, agentId: foreignAgentId } : step)),
+    };
+    mockFetchOk(template);
+    const { scope } = buildScope({ agentDefinitionRepo });
+
+    await expect(
+      importWorkflow(
+        { repo: 'https://github.com/Appsilon/mediforce-workflows', path: 'wf/wf.wd.json', ref: SHA, namespace: 'test-ns' },
+        scope,
+      ),
+    ).rejects.toThrow(`agent '${foreignAgentId}' does not exist`);
   });
 
   describe('the Skills a package ships', () => {

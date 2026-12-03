@@ -87,9 +87,11 @@ export interface SkillHolder {
 export function mayHoldSkill(
   holder: SkillHolder,
   skill: Pick<Skill, 'namespace' | 'visibility'>,
+  sharedWithNamespaces: readonly string[] = [],
 ): boolean {
   if (skill.visibility === 'public') return true;
-  return holder.visibility === 'private' && holder.namespace === skill.namespace;
+  if (holder.visibility !== 'private' || holder.namespace === undefined) return false;
+  return holder.namespace === skill.namespace || sharedWithNamespaces.includes(holder.namespace);
 }
 
 export const CreateAgentDefinitionInputSchema = AgentDefinitionSchema.omit({

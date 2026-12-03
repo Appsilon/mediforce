@@ -666,6 +666,13 @@
       "when": 1789641864100,
       "tag": "0094_webhook_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1789641864200,
+      "tag": "0095_resource_shares",
+      "breakpoints": true
     }
   ]
 }

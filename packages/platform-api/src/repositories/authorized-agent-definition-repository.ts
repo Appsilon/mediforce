@@ -30,6 +30,8 @@ export class AuthorizedAgentDefinitionRepository extends AuthorizedScope {
       ? this.raw.getById(id)
       : this.raw.getByIdVisibleTo(id, [...this.caller.namespaces]);
 
+  getByIdUnchecked = async (id: string): Promise<AgentDefinition | null> => this.raw.getById(id);
+
   /**
    * `namespace` is a client-supplied *filter*, never a grant: `narrowToMemberships`
    * intersects it with what the caller may read, so a non-member asking for

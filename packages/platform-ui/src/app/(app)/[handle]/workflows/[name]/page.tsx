@@ -63,7 +63,7 @@ function referenceIssueHref(issue: ReferenceIssue): string | null {
 function WorkflowActionErrorView({ error, action }: { error: WorkflowActionError; action: 'copy' | 'transfer' }) {
   if (error.issues.length > 0) {
     const groups: { reason: ReferenceIssue['reason']; hint: string }[] = [
-      { reason: 'private', hint: `This workflow uses private elements that the target workspace can't reach. To ${action} it, make the elements below public, then try again.` },
+      { reason: 'private', hint: `This workflow uses private elements that the target workspace can't reach. To ${action} it, make the elements below public or share them with the target workspace, then try again.` },
       { reason: 'missing', hint: `This workflow references elements that no longer exist. Fix the steps below before you ${action} it.` },
     ];
     return (

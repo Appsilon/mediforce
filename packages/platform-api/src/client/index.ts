@@ -218,6 +218,18 @@ import {
   DeleteSkillOutputSchema,
   ImportSkillsInputSchema,
   ImportSkillsOutputSchema,
+  ShareSkillInputSchema,
+  ShareSkillOutputSchema,
+  UnshareSkillInputSchema,
+  UnshareSkillOutputSchema,
+  ListSkillSharesInputSchema,
+  ListSkillSharesOutputSchema,
+  ShareAgentInputSchema,
+  ShareAgentOutputSchema,
+  UnshareAgentInputSchema,
+  UnshareAgentOutputSchema,
+  ListAgentSharesInputSchema,
+  ListAgentSharesOutputSchema,
   DiscoverMcpToolsInputApiSchema,
   DiscoverMcpToolsOutputSchema,
   ListImageCatalogEntriesInputSchema,
@@ -350,6 +362,18 @@ import {
   type DeleteSkillOutput,
   type ImportSkillsInput,
   type ImportSkillsOutput,
+  type ShareSkillInput,
+  type ShareSkillOutput,
+  type UnshareSkillInput,
+  type UnshareSkillOutput,
+  type ListSkillSharesInput,
+  type ListSkillSharesOutput,
+  type ShareAgentInput,
+  type ShareAgentOutput,
+  type UnshareAgentInput,
+  type UnshareAgentOutput,
+  type ListAgentSharesInput,
+  type ListAgentSharesOutput,
   type DiscoverMcpToolsInputApi,
   type DiscoverMcpToolsOutput,
   type ListImageCatalogEntriesInput,
@@ -1067,6 +1091,9 @@ export class Mediforce {
       input: AskAgentAssistantInput,
       options?: { signal?: AbortSignal; onProgress?: (event: AgentAssistantProgress) => void },
     ) => Promise<AskAgentAssistantOutput>;
+    share: (input: ShareAgentInput) => Promise<ShareAgentOutput>;
+    unshare: (input: UnshareAgentInput) => Promise<UnshareAgentOutput>;
+    listShares: (input: ListAgentSharesInput) => Promise<ListAgentSharesOutput>;
   };
 
   readonly models: {
@@ -1134,6 +1161,9 @@ export class Mediforce {
     /** Create or update a Skill from every `<dir>/<name>/SKILL.md` folder of a
      *  public GitHub repository, read at the commit `ref` resolves to. */
     importFromRepo: (input: ImportSkillsInput) => Promise<ImportSkillsOutput>;
+    share: (input: ShareSkillInput) => Promise<ShareSkillOutput>;
+    unshare: (input: UnshareSkillInput) => Promise<UnshareSkillOutput>;
+    listShares: (input: ListSkillSharesInput) => Promise<ListSkillSharesOutput>;
   };
 
   readonly imageCatalog: {
@@ -2087,6 +2117,32 @@ export class Mediforce {
         return this.sendWithProgress('/api/agent-assistant', body, AskAgentAssistantOutputSchema,
           AgentAssistantProgressSchema, options.onProgress, ctx, options.signal);
       },
+      share: async (input) => {
+        const { id, targetNamespace } = ShareAgentInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          `/api/agents/${encodeURIComponent(id)}/shares`,
+          { targetNamespace },
+          ShareAgentOutputSchema,
+          'mediforce.agents.share',
+        );
+      },
+      unshare: async (input) => {
+        const { id, targetNamespace } = UnshareAgentInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/agents/${encodeURIComponent(id)}/shares/${encodeURIComponent(targetNamespace)}`,
+          undefined,
+          UnshareAgentOutputSchema,
+          'mediforce.agents.unshare',
+        );
+      },
+      listShares: async (input) => {
+        const validated = ListAgentSharesInputSchema.parse(input);
+        const res = await this.request(`/api/agents/${encodeURIComponent(validated.id)}/shares`);
+        const body = await parseJsonOrThrow(res, 'mediforce.agents.listShares');
+        return ListAgentSharesOutputSchema.parse(body);
+      },
     };
 
     this.models = {
@@ -2631,6 +2687,33 @@ export class Mediforce {
           ImportSkillsOutputSchema,
           'mediforce.skills.importFromRepo',
         );
+      },
+      share: async (input) => {
+        const { namespace, id, targetNamespace } = ShareSkillInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          `/api/skills/${encodeURIComponent(id)}/shares${toSearchParams({ namespace })}`,
+          { targetNamespace },
+          ShareSkillOutputSchema,
+          'mediforce.skills.share',
+        );
+      },
+      unshare: async (input) => {
+        const { namespace, id, targetNamespace } = UnshareSkillInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/skills/${encodeURIComponent(id)}/shares/${encodeURIComponent(targetNamespace)}${toSearchParams({ namespace })}`,
+          undefined,
+          UnshareSkillOutputSchema,
+          'mediforce.skills.unshare',
+        );
+      },
+      listShares: async (input) => {
+        const validated = ListSkillSharesInputSchema.parse(input);
+        const qs = toSearchParams({ namespace: validated.namespace });
+        const res = await this.request(`/api/skills/${encodeURIComponent(validated.id)}/shares${qs}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.skills.listShares');
+        return ListSkillSharesOutputSchema.parse(body);
       },
     };
 

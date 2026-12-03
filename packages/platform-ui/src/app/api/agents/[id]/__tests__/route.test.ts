@@ -7,6 +7,7 @@ const mockAgentGetByIdVisibleTo = vi.fn();
 const mockAgentUpdate = vi.fn();
 const mockAgentDelete = vi.fn();
 const mockAuditAppend = vi.fn();
+const mockSharesRevokeAll = vi.fn();
 
 vi.mock('@/lib/platform-services', () => ({
   getPlatformServices: () => ({
@@ -20,6 +21,7 @@ vi.mock('@/lib/platform-services', () => ({
     },
     auditRepo: { append: mockAuditAppend },
     namespaceRepo: {},
+    resourceShareRepo: { revokeAll: mockSharesRevokeAll },
   }),
 }));
 
@@ -116,6 +118,7 @@ describe('DELETE /api/agents/:id', () => {
     mockAgentGetById.mockResolvedValue(existing);
     mockAgentGetByIdVisibleTo.mockResolvedValue(existing);
     mockAgentDelete.mockResolvedValue(undefined);
+    mockSharesRevokeAll.mockResolvedValue(undefined);
   });
 
   it('[DATA] deletes an agent and emits audit', async () => {

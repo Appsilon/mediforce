@@ -691,6 +691,8 @@ export type {
   SkillReadScope,
   SkillRepository,
   SkillWrite,
+  ResourceShareRepository,
+  ResourceShareWrite,
   ImageCatalogRepository,
   NamespaceRepository,
   NamespaceUpdates,
@@ -782,6 +784,13 @@ export {
   type Skill,
   type SkillSummary,
 } from './schemas/skill';
+
+export {
+  ResourceShareKindSchema,
+  ResourceShareSchema,
+  type ResourceShareKind,
+  type ResourceShare,
+} from './schemas/resource-share';
 
 // Model registry schema + repository interface
 export {

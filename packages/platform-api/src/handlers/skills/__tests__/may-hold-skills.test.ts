@@ -11,9 +11,15 @@ const skillFiles = (name: string) => [{ path: 'SKILL.md', contents: skillMd(name
 describe('agent skills (ADR-0025 decision 3)', () => {
   let kit: ReturnType<typeof createSkillTestKit>;
   const betaMember = () =>
-    createTestScope({ skillRepo: kit.repo, agentDefinitionRepo: kit.agentRepo, auditRepo: kit.auditRepo, caller: userCaller('u-beta', ['beta']) });
+    createTestScope({
+      skillRepo: kit.repo, agentDefinitionRepo: kit.agentRepo, auditRepo: kit.auditRepo,
+      resourceShareRepo: kit.shareRepo, caller: userCaller('u-beta', ['beta']),
+    });
   const bothMember = () =>
-    createTestScope({ skillRepo: kit.repo, agentDefinitionRepo: kit.agentRepo, auditRepo: kit.auditRepo, caller: userCaller('u-both', ['alpha', 'beta']) });
+    createTestScope({
+      skillRepo: kit.repo, agentDefinitionRepo: kit.agentRepo, auditRepo: kit.auditRepo,
+      resourceShareRepo: kit.shareRepo, caller: userCaller('u-both', ['alpha', 'beta']),
+    });
 
   beforeEach(async () => {
     kit = createSkillTestKit();
@@ -85,6 +91,22 @@ describe('agent skills (ADR-0025 decision 3)', () => {
 
     const { agent: renamed } = await updateAgent({ id: agent.id, body: { name: 'Renamed' } }, kit.member());
     expect(renamed.skills).toEqual([{ namespace: 'alpha', id: 'own-public' }]);
+  });
+
+  it('lets a private agent hold another workspace\'s private skill once it is shared with its Namespace (ADR-0034)', async () => {
+    await expect(createAgent(agentInput({ skills: [{ namespace: 'beta', id: 'beta-private' }] }), kit.member()))
+      .rejects.toBeInstanceOf(ValidationError);
+
+    await kit.shareRepo.grant({
+      resourceKind: 'skill', ownerNamespace: 'beta', resourceId: 'beta-private',
+      targetNamespace: 'alpha', grantedBy: 'u-beta',
+    });
+
+    const { agent } = await createAgent(agentInput({ skills: [{ namespace: 'beta', id: 'beta-private' }] }), kit.member());
+    expect(agent.skills).toEqual([{ namespace: 'beta', id: 'beta-private' }]);
+
+    await kit.shareRepo.revoke('skill', 'beta', 'beta-private', 'alpha');
+    await rejection(createAgent(agentInput({ skills: [{ namespace: 'beta', id: 'beta-private' }] }), kit.member()));
   });
 
   it('refuses a caller without write access before looking at the skills', async () => {

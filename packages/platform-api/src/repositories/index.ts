@@ -20,6 +20,7 @@ export { AuthorizedHandoffRepository } from './authorized-handoff-repository';
 export { AuthorizedTaskAttachmentRepository } from './authorized-task-attachment-repository';
 export { AuthorizedToolCatalogRepository } from './authorized-tool-catalog-repository';
 export { AuthorizedSkillRepository } from './authorized-skill-repository';
+export { AuthorizedResourceShareRepository } from './authorized-resource-share-repository';
 export { AuthorizedImageCatalogRepository } from './authorized-image-catalog-repository';
 export { AuthorizedOAuthProviderRepository } from './authorized-oauth-provider-repository';
 export { AuthorizedAgentOAuthTokenRepository } from './authorized-agent-oauth-token-repository';

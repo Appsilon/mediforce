@@ -224,12 +224,25 @@ _Avoid_: conflating with Skill — Plugin is the runtime; Skill is data.
 **Skill** *(Namespace resource — ADR-0025)*:
 A named folder of text an agent can load — a `SKILL.md` plus any references,
 scripts and templates — owned by one Namespace, identified there by the name in
-its `SKILL.md`, and `private` (its Namespace only) or `public` like an Agent.
+its `SKILL.md`, and `private` (its Namespace only, plus any Namespace it has
+been explicitly **Share**d with — ADR-0034) or `public` like an Agent.
 Given to an Agent, or added by one Workflow Step on top of its Agent's
 (`step.agent.skills`, ADR-0027). Offered, not imposed: the agent
 loads one when its description fits the task.
 _Avoid_: Conflating with Plugin — Plugin is the runtime; Skill is data.
 "Catalog skill" (there is no other kind of Skill).
+
+**Share** *(resource grant — ADR-0034)*:
+An explicit, revocable grant that lets one Namespace reach a `private` Skill or
+Agent owned by another, without making it `public` (which reaches every
+Namespace). Independent of visibility: granted and revoked on their own, they
+do not change when the resource flips `public` ↔ `private`. Owner-Namespace
+write required to grant or revoke; the target Namespace has no say, the same
+as `public`.
+_Avoid_: confusing with `public` visibility — a Share names one Namespace, not
+the whole Deployment. Confusing with Workflow access roles (ADR-0019), which
+gate `run`/`edit` inside one Namespace a caller is already a member of, not
+cross-Namespace reachability.
 
 **Retired file skill**:
 A skill folder a Workflow Step used to name by path (`step.agent.skill` +

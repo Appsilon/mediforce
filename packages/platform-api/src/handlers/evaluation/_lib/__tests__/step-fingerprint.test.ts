@@ -62,7 +62,7 @@ describe('computeStepFingerprint', () => {
     await fixture.toolCatalogRepo.upsert('owner-ws', { id: 'email', type: 'http', url: 'https://owner.example.com/email' });
 
     const runtime = await computeStepFingerprint(
-      { agentDefinitions: fixture.agentDefinitionRepo, toolCatalog: fixture.toolCatalogRepo, skills: scope.skills },
+      { agentDefinitions: fixture.agentDefinitionRepo, toolCatalog: fixture.toolCatalogRepo, skills: scope.skills, shares: scope.shares },
       definition,
       step,
     );

@@ -203,6 +203,77 @@ export const skillDeleteCommand = defineCommand({
   },
 });
 
+export const skillShareCommand = defineCommand({
+  name: 'mediforce skill share',
+  description: 'Share a private Skill with another workspace, without making it public (ADR-0034).',
+  args: {
+    id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
+    namespace: { type: 'string', required: true, description: 'Owning workspace handle' },
+    'target-namespace': { type: 'string', required: true, description: 'Workspace handle to share with' },
+  },
+  async run({ args, output, mediforce, jsonMode }) {
+    const result = await mediforce.skills.share({
+      namespace: args.namespace,
+      id: args.id,
+      targetNamespace: args['target-namespace'],
+    });
+    if (jsonMode) {
+      printJson(output, result);
+      return 0;
+    }
+    output.stdout(`Shared skill '${args.id}' from '${args.namespace}' with '${args['target-namespace']}'.`);
+    return 0;
+  },
+});
+
+export const skillUnshareCommand = defineCommand({
+  name: 'mediforce skill unshare',
+  description: 'Revoke a workspace\'s access to a shared Skill (ADR-0034).',
+  args: {
+    id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
+    namespace: { type: 'string', required: true, description: 'Owning workspace handle' },
+    'target-namespace': { type: 'string', required: true, description: 'Workspace handle to revoke' },
+  },
+  async run({ args, output, mediforce, jsonMode }) {
+    const result = await mediforce.skills.unshare({
+      namespace: args.namespace,
+      id: args.id,
+      targetNamespace: args['target-namespace'],
+    });
+    if (jsonMode) {
+      printJson(output, result);
+      return 0;
+    }
+    output.stdout(`Unshared skill '${args.id}' from '${args.namespace}' with '${args['target-namespace']}'.`);
+    return 0;
+  },
+});
+
+export const skillListSharesCommand = defineCommand({
+  name: 'mediforce skill list-shares',
+  description: 'List the workspaces a Skill has been shared with (ADR-0034).',
+  args: {
+    id: { type: 'positional', required: true, description: 'Skill id (its SKILL.md name)' },
+    namespace: { type: 'string', required: true, description: 'Owning workspace handle' },
+  },
+  async run({ args, output, mediforce, jsonMode }) {
+    const result = await mediforce.skills.listShares({ namespace: args.namespace, id: args.id });
+    if (jsonMode) {
+      printJson(output, result);
+      return 0;
+    }
+    if (result.shares.length === 0) {
+      output.stdout(`Skill '${args.id}' is not shared with any workspace.`);
+      return 0;
+    }
+    output.stdout(`Skill '${args.id}' is shared with:`);
+    for (const share of result.shares) {
+      output.stdout(`  ${share.targetNamespace}  (granted ${share.grantedAt})`);
+    }
+    return 0;
+  },
+});
+
 export const skillImportCommand = defineCommand({
   name: 'mediforce skill import',
   description:
