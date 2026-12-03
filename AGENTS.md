@@ -10,6 +10,8 @@ inflated estimates.
 - Cross-cutting → `docs/README.md`. Binding: `living` docs + accepted ADRs (minus
   sections a successor supersedes). Draft = context, superseded = history.
 - Terms → `CONTEXT.md`; commands/ports/env → `docs/start/dev-quickref.md`.
+- Planned/active work → GitHub, not repo: `gh issue list --search 'Epic in:title'`.
+  Designing a feature → read the epic covering its area first.
 
 ## Per-task workflow
 

@@ -73,7 +73,8 @@ the owning README or routed reference doc.
 | Domain schema in `platform-core` | `packages/platform-core/README.md`; `CONTEXT.md` only if domain language changed |
 | Container spawn / image / git-mode behaviour | `docs/reference/container-steps.md`, `packages/agent-runtime/src/plugins/README.md` |
 | Test level or harness | `docs/testing/` |
-| An architectural decision | a **new ADR** — never retro-edit an existing one |
+| A new or reversed architectural decision | a **new ADR**, superseding the old one in full or in part |
+| Implementation detail an `Accepted` ADR did not anticipate | amend that ADR in place (`docs/adr/README.md` — status values); a `Finalized` one changes only by supersession |
 
 A rename is the highest-yield case and is mechanical, so a script does it:
 
@@ -101,9 +102,29 @@ directory listing. Report the line changed.
 Edit surgically, then print `git diff <file>` and one line naming the trigger.
 Never rewrite sections the change did not touch.
 
-Two things are never targets: `CHANGELOG.md` is a signal source, and an ADR
-records a decision as of a date — if the code diverged, that is a new ADR, not
-an edit.
+Two things are never targets: `CHANGELOG.md` is a signal source, and a
+`Finalized` or superseded ADR records a decision as of a date — if the code
+diverged, that is a new ADR, not an edit.
+
+## Step 2b — what did this session learn the hard way?
+
+The diff shows what changed, not what it cost to find out. Ask: what tripped
+this session that the next one would trip too? A misleading error, a flag that
+silently does nothing, a command that does not exist, a gate that passes when it
+should not. Each answer lands in the repo, in this PR:
+
+| Learned | Goes to |
+|---|---|
+| Symptom → fix | `docs/start/dev-quickref.md` — Troubleshooting row |
+| Invariant that looks like a bug | `docs/start/dev-quickref.md` — Gotchas |
+| Rule a caller of one package must follow | that package's `README.md` |
+| Domain term or ambiguity | `CONTEXT.md` |
+
+Agent memory (`~/.claude/.../memory/`) is private to one machine: a team-useful
+fact parked there never reaches a teammate. Write the repo row from the session,
+never by copying a memory file — memory holds personal context, hosts, access
+paths and credentials that must not enter the repo. Report each row under
+`learned` in step 4; none → say so.
 
 ## Step 3 — what to write in a package README
 
@@ -138,6 +159,8 @@ sync-docs — session diff (7 files changed)
   proposed  packages/agent-runtime/README.md — TriggerHandler renamed to
             WebhookRouter (review `git diff` before staging)
   ok        packages/platform-core/README.md, docs/reference/api-architecture.md
+  learned   docs/start/dev-quickref.md — Troubleshooting: E2E server exits
+            on `APP_BASE_URL is not set` → `MEDIFORCE_DISABLE_EMAIL=true`
 
   no doc owns: packages/platform-api/src/handlers/runs/cancel.ts
                (new handler, pattern unchanged — nothing to update)
@@ -156,3 +179,6 @@ reader cannot tell the difference between a clean pass and a skipped one.
 
 `--audit` walks the routing table plus every `packages/*/README.md` and
 `apps/*/README.md`. It is the slow sweep — do not run it as the session check.
+Start with the oldest: `pnpm check:docs --stale 90` lists `living` docs not
+reviewed in 90 days. Bump `last_reviewed` on each doc you checked against the
+code, and only on those — an unchecked bump makes the field lie.
