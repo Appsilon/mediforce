@@ -1,4 +1,5 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type { ReferenceIssue } from '@mediforce/platform-api/contract';
 import { test, expect } from '../helpers/test-fixtures';
 import { createTestUser, signInAndGetSessionCookie } from '../helpers/emulator';
 import {
@@ -510,5 +511,88 @@ test.describe('Workflow run/edit access — API E2E', () => {
     const readback = await request.get(accessUrl(name), { headers: apiKeyHeaders() });
     expect(readback.status(), await readback.text()).toBe(200);
     expect(((await readback.json()) as { access: unknown }).access).toEqual({ run: [], edit: [] });
+  });
+
+  // L3 companion to `step-skills.test.ts` (ADR-0025/ADR-0027's L2 handler
+  // coverage): real Postgres, real route adapters, real session auth — proves
+  // the response body a UI client actually parses, not just the handler's
+  // thrown error (#1707 review).
+  test('copy and transfer name every private skill and agent a target cannot reach, with namespace and step', async ({
+    request,
+  }) => {
+    await ensureFixture(request);
+    const stamp = Date.now();
+    const skillId = `access-private-skill-${stamp}`;
+    const workflowName = `access-private-refs-${stamp}`;
+
+    const skillRes = await request.post(`/api/skills?namespace=${ORG_HANDLE}`, {
+      headers: apiKeyHeaders(),
+      data: { files: [{ path: 'SKILL.md', contents: `---\nname: ${skillId}\ndescription: x\n---\n` }] },
+    });
+    expect(skillRes.status(), await skillRes.text()).toBe(201);
+
+    const agentRes = await request.post('/api/agents', {
+      headers: apiKeyHeaders(),
+      data: {
+        name: `Access Private Agent ${stamp}`,
+        iconName: 'Bot',
+        description: '',
+        foundationModel: 'anthropic/claude-sonnet-4',
+        systemPrompt: '',
+        inputDescription: '',
+        outputDescription: '',
+        namespace: ORG_HANDLE,
+      },
+    });
+    expect(agentRes.status(), await agentRes.text()).toBe(201);
+    const agentId = ((await agentRes.json()) as { agent: { id: string } }).agent.id;
+
+    await registerWorkflow(request, {
+      name: workflowName,
+      title: workflowName,
+      steps: [
+        {
+          id: 'act',
+          name: 'Act',
+          type: 'creation',
+          executor: 'agent',
+          autonomyLevel: 'L2',
+          agentId,
+          agent: { prompt: 'Go.', skills: [{ namespace: ORG_HANDLE, id: skillId }] },
+        },
+        { id: 'done', name: 'Done', type: 'terminal', executor: 'human' },
+      ],
+      transitions: [{ from: 'act', to: 'done' }],
+    });
+
+    async function assertNamesBothRefs(res: APIResponse): Promise<void> {
+      expect(res.status(), await res.text()).toBe(400);
+      const { error } = (await res.json()) as { error: { details: ReferenceIssue[] } };
+      expect(error.details).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: 'skill', reason: 'private', id: skillId, namespace: ORG_HANDLE, stepId: 'act' }),
+        expect.objectContaining({ kind: 'agent', reason: 'private', id: agentId, namespace: ORG_HANDLE, stepId: 'act' }),
+      ]));
+    }
+
+    await assertNamesBothRefs(await request.post(
+      `/api/workflow-definitions/${encodeURIComponent(workflowName)}/copy` +
+        `?namespace=${ORG_HANDLE}&targetNamespace=${TRANSFER_TARGET_HANDLE}`,
+      { headers: apiKeyHeaders(), data: {} },
+    ));
+    const copyTarget = await request.get(
+      `/api/workflow-definitions/${encodeURIComponent(workflowName)}?namespace=${TRANSFER_TARGET_HANDLE}`,
+      { headers: apiKeyHeaders() },
+    );
+    expect(copyTarget.status()).toBe(404);
+
+    await assertNamesBothRefs(await request.post(
+      `/api/workflow-definitions/${encodeURIComponent(workflowName)}/transfer`,
+      { headers: apiKeyHeaders(), data: { sourceNamespace: ORG_HANDLE, targetNamespace: TRANSFER_TARGET_HANDLE } },
+    ));
+    const stillAtSource = await request.get(
+      `/api/workflow-definitions/${encodeURIComponent(workflowName)}?namespace=${ORG_HANDLE}`,
+      { headers: apiKeyHeaders() },
+    );
+    expect(stillAtSource.status()).toBe(200);
   });
 });
