@@ -66,7 +66,13 @@ Phrase "should this exist?" items as questions to the author.
 ## Own branch: run the gates
 
 `pnpm typecheck` and `pnpm test:affected`; `pnpm test:e2e:api` when handlers or
-middleware changed. If a gate fails for a reason that looks environmental, check
+middleware changed. A diff that changes a type other packages import also runs
+`npx tsc --noEmit -p .` in each consuming package — root `tsc -b` can pass on
+stale build info. If a gate fails for a reason that looks environmental, check
 Troubleshooting in `docs/start/dev-quickref.md` before blaming the diff.
+
+Run each gate yourself, unpiped (a pipe returns the last command's exit code),
+and report it under `## Gates` as `command — exit code — first error line`.
+"Green" means an exit code 0 you saw, never the author's claim.
 
 The review edits nothing and commits nothing — findings go back to whoever asked.

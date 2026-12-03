@@ -23,7 +23,8 @@ recommending that a step be skipped.
    - a workflow package (`.wd.json`) → `/design-workflow`
    - calling the platform, running it locally, a missing CLI command → `/use-mediforce`
 4. **Docs** — `/sync-docs`; the pre-push hook backs it up.
-5. **Review** — in a separate session; suggest `/self-review`, don't run it unasked.
+5. **Review** — in a fresh context: `/self-review` or a separate session;
+   suggest it, don't run it unasked.
 
 ## On-ramps
 

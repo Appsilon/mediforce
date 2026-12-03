@@ -16,7 +16,7 @@ inflated estimates.
 ## Per-task workflow
 
 ```
-understand → simplify → test (RED) → implement (GREEN) → /sync-docs → review (separate session) → ship
+understand → simplify → test (RED) → implement (GREEN) → /sync-docs → review (fresh context) → ship
 ```
 
 1. **Simplify first.** Cut layers, abstractions, scope. Can't explain the plan
@@ -28,7 +28,8 @@ understand → simplify → test (RED) → implement (GREEN) → /sync-docs → 
    workflow configs, one-off migrations and trivial edits get none — say so.
 4. **Dogfood the CLI via `/use-mediforce`** — `pnpm exec mediforce`, never curl;
    a missing command goes through §6. **Never hit production.**
-5. **Review runs in a separate session.** At most, suggest `/self-review` in one line.
+5. **Review runs in a fresh context** — `/self-review` (a subagent with none of
+   this thread) or a separate session. At most, suggest it in one line.
 6. **Ask, don't sneak.** Missing CLI command, endpoint, mock or blocking
    refactor → stop and offer: (a) issue and continue, (b) separate PR first,
    (c) parallel thread, (d) subagent adds it inline. Small → (d); large → (b).
