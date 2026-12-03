@@ -4,7 +4,7 @@ description: Takes a GitHub issue or a task description to an open PR — plan y
 argument-hint: "<issue number | task description>"
 disable-model-invocation: true
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Resolve issue
@@ -41,7 +41,11 @@ Merging, force-pushing and closing issues need a fresh yes.
   none), never into the repo, as `intent-<issue or slug>.md`, under ~40 lines:
   1. **Goal** — issue link or the user's words; acceptance criteria, marked
      "derived" when the issue has none; the red command for a bug.
-  2. **Plan** — the change in two sentences, then files and test level (`/new-test`).
+  2. **Plan** — the change in two sentences, then files and test level
+     (`/new-test`). Fix the case that happened, not every case that could.
+     Then **Proof**: how the change will be observed working beyond tests —
+     the CLI via `/use-mediforce`, a UI change via `/run` and a screenshot,
+     a bug's red command passing. Never production.
   3. **Decisions** — each choice with its reason; what was rejected.
   4. **Out of scope**.
 - Show the note and stop: (a) go, (b) change the plan, (c) stop. Name every
@@ -55,30 +59,57 @@ Merging, force-pushing and closing issues need a fresh yes.
 
 One subagent: "Read the intent note at `<path>` and implement it following
 AGENTS.md: `/new-test` RED first (a bug's red command from the note becomes
-the regression test), then GREEN, then `/sync-docs`. Don't commit.
-A decision in the note turns out wrong → stop and report, don't improvise."
+the regression test), then GREEN, then `/sync-docs`, then get the note's
+**Proof** yourself and report what you observed, with any screenshot path
+in the scratchpad. Don't commit. A decision in the note turns out wrong →
+stop and report, don't improvise."
 Its stop-and-report goes to the user before anything else runs.
 
 ## 3. Review ⇄ fix, at most 2 rounds
 
-- **Review:** spawn the reviewer exactly as `/self-review` Step 1 — same
-  prompt, nothing added. It returns findings, `## Gates`, `## Docs` and a verdict.
+- **Round 1 is full:** spawn the reviewer exactly as `/self-review` Step 1 —
+  same prompt, nothing added. It returns findings, `## Gates`, `## Docs` and
+  a verdict.
+- **Checkpoint** before the fix: `git add -A && git commit -m "wip: review
+  round 1"` and keep the SHA; after the fix, `git add -A && git commit -m
+  "wip: review fix"`. Both are squashed away in step 4.
+- **Round 2 checks only changed code and open findings:** a fresh
+  `general-purpose` subagent, `run_in_background: true`, with only this
+  prompt: "Run /code-review `<sha>` — only the commits since it; read
+  surrounding code only to judge those changes. Then check whether each of these findings is
+  resolved: <verbatim open list>. Rerun the gates and answer what the delta
+  made untrue in the docs (`pnpm check:doc-refs`, /sync-docs Step 1). Do not
+  edit files. Return the findings, `## Gates`, `## Docs` and a one-line SHIP
+  or ITERATE verdict; a non-zero gate, stale docs or an unresolved finding
+  are an ITERATE."
 - **Triage** each finding: blockers, should-fixes and stale docs → address;
   a nit → address when trivial, else skip; a finding that contradicts a
   **Decision** in the note → skip as a conflict. Every skip gets a one-line reason.
 - **Fix:** one fresh subagent: "Read the intent note at `<path>`. Address
   exactly these findings: <verbatim list>. A fix that would contradict a
   Decision → don't make it, report the conflict. Rerun the gates the findings
-  touch, unpiped, and report exit codes."
-- Rerun the review. SHIP → step 4. Still ITERATE after round 2 → stop and show
-  the user the open findings; no PR.
+  touch, unpiped, and report exit codes. A fix that changes behaviour → get
+  the note's Proof again and report it."
+- Round 1 SHIP → step 4. Otherwise fix, then round 2. Round 2 SHIP → step 4;
+  ITERATE → stop and show the user the open findings; no PR.
 
 ## 4. Ship
 
-- Commit (conventional type, `(#<issue>)` in the subject), push, and
-  `gh pr create` with a body built from the note: summary, `Closes #<n>`,
-  Decisions, the last `## Gates` lines verbatim, and **Skipped review
-  findings** with their reasons. The docs gate hook may block the push once —
-  read it, don't just retry.
-- Reply with the PR link, the skipped findings, and one line: type `/steward`
-  to watch CI and review comments.
+- Squash into one commit: `git add -A && git reset --soft $(git merge-base
+  HEAD origin/main)`, then commit (conventional type, `(#<issue>)` in the
+  subject). Not `reset --soft origin/main`: a subagent may have fetched, and
+  the commit would then revert everything main gained since.
+- `git fetch origin main && git rebase origin/main`. Main moved → one
+  `general-purpose` subagent resolves any conflicts, reruns the gates
+  unpiped and, when a conflict touched the change, gets the Proof again;
+  it reports exit codes. A red gate → stop and show the user; no PR.
+- Push and `gh pr create` with a body built from the note: summary,
+  `Closes #<n>`, Decisions, **Proof** (what was observed), the last
+  `## Gates` lines verbatim, and **Skipped review findings** with their
+  reasons. The docs gate hook may block the push once — read it, don't
+  just retry.
+- Check the live PR: `gh pr view --json state,isDraft,baseRefName,mergeable,headRefOid`
+  — open, not a draft, base `main`, not `CONFLICTING`, head is the SHA you
+  pushed (`UNKNOWN` mergeable → ask again once). Anything else → report it.
+- Reply with the PR link, the head SHA, the proof, the skipped findings, and
+  one line: type `/steward` to watch CI and review comments.
