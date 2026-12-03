@@ -28,6 +28,9 @@ recommending that a step be skipped.
 
 ## On-ramps
 
+- A GitHub issue or task to take all the way to a PR in one thread, with
+  each phase in a fresh subagent → suggest the user types `/resolve-issue`.
+
 - Something broken, flaky or slow → `/diagnose`, then back to step 2 with the
   regression test.
 - Someone else's PR or branch → `/code-review`; a Renovate PR → `/renovate-review`.
@@ -43,5 +46,5 @@ recommending that a step be skipped.
 
 ## Human-triggered only
 
-`/add-changelog-entry` (release), `/discord-update`, `/generate-pitch`. Don't
-start them unasked.
+`/add-changelog-entry` (release), `/discord-update`, `/generate-pitch`,
+`/resolve-issue` (pushes and opens a PR). Don't start them unasked.
