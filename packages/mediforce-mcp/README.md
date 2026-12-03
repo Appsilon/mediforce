@@ -26,6 +26,13 @@ API-backed tools need `APP_BASE_URL` and `PLATFORM_API_KEY`. Without them the
 server still starts and the local-only tools still work — an unconfigured
 deployment loses tools, not the server.
 
+`PLATFORM_API_KEY` may hold the system key or a personal access token
+(`mf_pat_…`, [ADR-0032](../../docs/adr/0032-personal-access-tokens.md)). With a
+token the agent acts as that user: `complete_task` is refused (`403`) on a step
+whose role the user lacks, and the decision is audited as theirs. Use a token
+for an agent that reviews or approves steps. The system key passes every role
+check.
+
 ## Why it is thin
 
 Every tool delegates to a handler or client in

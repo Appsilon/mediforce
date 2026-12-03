@@ -77,6 +77,12 @@
       "path": "docs/workflow-examples/12-previous-run.wd.json",
       "description": "Round-trips a message between runs: a script step reads `previousRun.message` from /output/previous_run.json, a human step sets the message the next run will see. Demonstrates the inputForNextRun carry-over contract and the empty-object first-run case.",
       "tags": ["tutorial", "state"]
+    },
+    {
+      "name": "tutorial-external-integration",
+      "path": "docs/workflow-examples/13-external-integration.wd.json",
+      "description": "A run another application drives through the API, with no one opening the UI: it uploads evidence, approves or revises an agent's draft (L3 review) and records the final decision. Every step that waits has allowedRoles, so the application acts as a user holding those roles. Walkthrough: docs/guides/headless-operation.md.",
+      "tags": ["tutorial", "integration"]
     }
   ]
 }
