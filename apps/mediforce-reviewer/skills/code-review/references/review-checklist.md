@@ -27,7 +27,7 @@ Grep before accepting a new helper, and note the search in the finding.
 ## Data and API
 
 - No unbounded list read; a list endpoint paginates.
-- A new env var has a safe default and is forwarded in `docker-compose.prod.yml`.
+- A new env var is labelled in `env-vars.toml` (`/add-env-var`) and has a safe default; `deploy`/`public` vars are forwarded in `docker-compose.prod.yml`.
 - Error responses keep the shared shape and don't leak internals.
 
 ## Tests

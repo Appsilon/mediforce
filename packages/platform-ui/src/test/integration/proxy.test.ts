@@ -103,9 +103,8 @@ describe('middleware admin prefix', () => {
   });
 
   it('passes through /api/admin/tool-catalog with valid PLATFORM_API_KEY', async () => {
-    // Both PLATFORM_API_KEY and PLATFORM_ADMIN_API_KEY mint the same apiKey
-    // identity at this layer; per-endpoint admin role enforcement is in
-    // `assertCallerIsNamespaceAdmin` (closes #218).
+    // PLATFORM_API_KEY mints the apiKey identity at this layer; per-endpoint
+    // admin role enforcement is in `assertCallerIsNamespaceAdmin` (closes #218).
     const res = await proxy(
       makeRequest('/api/admin/tool-catalog', { headers: { 'X-Api-Key': 'test-secret-key' } }),
     );

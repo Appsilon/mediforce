@@ -51,9 +51,9 @@ understand → simplify → test (RED) → implement (GREEN) → /sync-docs → 
     accepts the change. A silent `.limit()` or flipped default is a
     **regression**, never a "risk": reproduce it, then fix it or get explicit
     acceptance with a tracked follow-up.
-13. **New features ship deployable** — `/add-env-var`. Safe default, derived
-    where possible; unconfigured means "not offered", never a crash; forwarded
-    through every runtime.
+13. **New features ship deployable** — safe default, derived where possible;
+    unconfigured means "not offered", never a crash. Env vars: `/add-env-var`;
+    `pnpm check:env` gates labels and forwarding.
 
 ## Skills
 

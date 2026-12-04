@@ -62,6 +62,7 @@ import {
   parseWorkflowTemplate,
 } from '@mediforce/platform-core';
 import type { WorkflowDefinition } from '@mediforce/platform-core';
+import type { CallerIdentity } from '@mediforce/platform-api/auth';
 import { createEchoServer } from '../../../../../../scripts/test-echo-server/server';
 import { seedWebhookTrigger } from './seed-webhook-triggers';
 
@@ -127,6 +128,19 @@ vi.mock('@/app/actions/workflow-secrets', () => ({
 vi.mock('@/app/actions/namespace-secrets', () => ({
   getNamespaceSecretsForRuntime: async () => ({}),
 }));
+
+// The webhook route authenticates the caller before it reads PLATFORM_API_KEY
+// for the auto-runner kick. A test that unsets the key still needs an
+// authenticated caller, so it sets one here; null keeps the real resolution.
+const resolvedCallerOverride = vi.hoisted(() => ({ current: null as CallerIdentity | null }));
+vi.mock('@/lib/route-adapter', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/route-adapter')>();
+  return {
+    ...actual,
+    defaultResolveCaller: async (req: NextRequest) =>
+      resolvedCallerOverride.current ?? actual.defaultResolveCaller(req),
+  };
+});
 
 // Imported AFTER vi.mock so handlers receive the in-memory services.
 const { POST: webhookPost } = await import(
@@ -318,15 +332,14 @@ describe('execution-summaries-api: webhook → http action → polling → echo 
 
   it('returns 500 when PLATFORM_API_KEY is missing instead of silently dropping the run', async () => {
     const savedApiKey = process.env.PLATFORM_API_KEY;
-    const savedAdminKey = process.env.PLATFORM_ADMIN_API_KEY;
     delete process.env.PLATFORM_API_KEY;
-    process.env.PLATFORM_ADMIN_API_KEY = 'test-admin-key';
+    resolvedCallerOverride.current = { kind: 'apiKey', isSystemActor: true };
     try {
       const webhookReq = new NextRequest(
         'http://localhost/api/triggers/webhook/examples/execution-summaries-api/execution-summaries',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-admin-key' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ summary: { hello: 'world' } }),
         },
       );
@@ -342,11 +355,7 @@ describe('execution-summaries-api: webhook → http action → polling → echo 
       expect(webhookJson.runId.length).toBeGreaterThan(0);
     } finally {
       process.env.PLATFORM_API_KEY = savedApiKey;
-      if (savedAdminKey === undefined) {
-        delete process.env.PLATFORM_ADMIN_API_KEY;
-      } else {
-        process.env.PLATFORM_ADMIN_API_KEY = savedAdminKey;
-      }
+      resolvedCallerOverride.current = null;
     }
   });
 });
