@@ -15,6 +15,10 @@ import {
   type RunStatusQueryOptions,
   type WorkflowDisplayStatusCounts,
   type WorkflowRunSummaryResult,
+  type StepMonitoringStats,
+  type StepMonitoringStatsOptions,
+  type StepMonitoringTimelineBucket,
+  type StepMonitoringTimelineOptions,
 } from '../index';
 import {
   RunNameEntrySchema,
@@ -47,6 +51,41 @@ function isListedRun(instance: ProcessInstance): boolean {
 
 function updatedAfter(instance: ProcessInstance, since: Date | undefined): boolean {
   return since === undefined || new Date(instance.updatedAt).getTime() > since.getTime();
+}
+
+// shortcut: "accepted" only counts a first-attempt `approve` verdict, mirroring the Postgres impl.
+function summarizeStepExecutions(executions: ReadonlyArray<{ instanceId: string; verdict: string | null; iterationNumber: number; startedAt: string; completedAt: string | null }>): {
+  runCount: number;
+  acceptanceRate: number | null;
+  meanDurationMs: number | null;
+} {
+  const runs = new Set<string>();
+  let firstTimeAccepts = 0;
+  let decisions = 0;
+  const durations: number[] = [];
+  for (const execution of executions) {
+    runs.add(execution.instanceId);
+    if (execution.verdict !== null) {
+      decisions++;
+      if (execution.iterationNumber === 1 && execution.verdict === 'approve') firstTimeAccepts++;
+    }
+    if (execution.completedAt !== null) {
+      durations.push(new Date(execution.completedAt).getTime() - new Date(execution.startedAt).getTime());
+    }
+  }
+  return {
+    runCount: runs.size,
+    acceptanceRate: decisions > 0 ? firstTimeAccepts / decisions : null,
+    meanDurationMs: durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
+  };
+}
+
+/** UTC bucket start matching Postgres `date_trunc(unit, ts)`: Monday 00:00 for `week`, the 1st for `month`. */
+function bucketStartKey(iso: string, unit: 'week' | 'month'): string {
+  const date = new Date(iso);
+  if (unit === 'month') return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString();
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - daysSinceMonday)).toISOString();
 }
 
 export class InMemoryProcessInstanceRepository
@@ -263,6 +302,81 @@ export class InMemoryProcessInstanceRepository
       results = results.filter((i) => i.archived !== true);
     }
     return results;
+  }
+
+  async getStepMonitoringStats(options: StepMonitoringStatsOptions): Promise<StepMonitoringStats[]> {
+    return this.getStepMonitoringStatsImpl(
+      this.applyPageBaseFilters([...this.instances.values()], { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  async getStepMonitoringStatsInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringStatsOptions,
+  ): Promise<StepMonitoringStats[]> {
+    const inScope = [...this.instances.values()].filter((i) => allowed.includes(i.namespace ?? ''));
+    return this.getStepMonitoringStatsImpl(
+      this.applyPageBaseFilters(inScope, { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  private matchedInstances(rows: ProcessInstance[], options: Pick<StepMonitoringStatsOptions, 'definitionVersion' | 'since' | 'until'>): ProcessInstance[] {
+    return rows.filter((instance) => {
+      if (options.definitionVersion !== undefined && instance.definitionVersion !== options.definitionVersion) return false;
+      if (options.since !== undefined && new Date(instance.createdAt).getTime() < options.since.getTime()) return false;
+      if (options.until !== undefined && new Date(instance.createdAt).getTime() > options.until.getTime()) return false;
+      return true;
+    });
+  }
+
+  private getStepMonitoringStatsImpl(rows: ProcessInstance[], options: StepMonitoringStatsOptions): StepMonitoringStats[] {
+    const byStep = new Map<string, Array<{ instanceId: string; verdict: string | null; iterationNumber: number; startedAt: string; completedAt: string | null }>>();
+    for (const instance of this.matchedInstances(rows, options)) {
+      for (const execution of this.stepExecutions.get(instance.id) ?? []) {
+        const list = byStep.get(execution.stepId) ?? [];
+        list.push({ instanceId: instance.id, verdict: execution.verdict, iterationNumber: execution.iterationNumber, startedAt: execution.startedAt, completedAt: execution.completedAt });
+        byStep.set(execution.stepId, list);
+      }
+    }
+
+    return [...byStep.entries()].map(([stepId, executions]) => ({ stepId, ...summarizeStepExecutions(executions) }));
+  }
+
+  async getStepMonitoringTimeline(options: StepMonitoringTimelineOptions): Promise<StepMonitoringTimelineBucket[]> {
+    return this.getStepMonitoringTimelineImpl(
+      this.applyPageBaseFilters([...this.instances.values()], { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  async getStepMonitoringTimelineInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringTimelineOptions,
+  ): Promise<StepMonitoringTimelineBucket[]> {
+    const inScope = [...this.instances.values()].filter((i) => allowed.includes(i.namespace ?? ''));
+    return this.getStepMonitoringTimelineImpl(
+      this.applyPageBaseFilters(inScope, { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  private getStepMonitoringTimelineImpl(rows: ProcessInstance[], options: StepMonitoringTimelineOptions): StepMonitoringTimelineBucket[] {
+    const byBucket = new Map<string, Array<{ instanceId: string; verdict: string | null; iterationNumber: number; startedAt: string; completedAt: string | null }>>();
+    for (const instance of this.matchedInstances(rows, options)) {
+      for (const execution of this.stepExecutions.get(instance.id) ?? []) {
+        if (execution.stepId !== options.stepId) continue;
+        const key = bucketStartKey(instance.createdAt, options.bucketUnit);
+        const list = byBucket.get(key) ?? [];
+        list.push({ instanceId: instance.id, verdict: execution.verdict, iterationNumber: execution.iterationNumber, startedAt: execution.startedAt, completedAt: execution.completedAt });
+        byBucket.set(key, list);
+      }
+    }
+
+    return [...byBucket.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([bucketStart, executions]) => ({ bucketStart, ...summarizeStepExecutions(executions) }));
   }
 
   async listDefinitionNames(namespace: string): Promise<RunNameEntry[]> {

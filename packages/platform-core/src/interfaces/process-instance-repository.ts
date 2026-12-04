@@ -75,6 +75,44 @@ export interface RunStatusQueryOptions {
  *  count regardless of which one — if any — is the active table filter). */
 export type WorkflowDisplayStatusCounts = Record<WorkflowDisplayStatus, number>;
 
+/** Per-step aggregate for the workflow Monitoring tab. `acceptanceRate` and
+ *  `meanDurationMs` are `null` when the step has no decisions / no completed
+ *  executions yet in the window. */
+export interface StepMonitoringStats {
+  stepId: string;
+  runCount: number;
+  acceptanceRate: number | null;
+  meanDurationMs: number | null;
+}
+
+export interface StepMonitoringStatsOptions {
+  namespace?: string;
+  definitionName: string;
+  /** Specific version as `ProcessInstance.definitionVersion` stores it; omit for every version. */
+  definitionVersion?: string;
+  since?: Date;
+  until?: Date;
+}
+
+/** One time bucket of `StepMonitoringStats` for the Monitoring tab's timeline chart. */
+export interface StepMonitoringTimelineBucket {
+  /** Bucket start, UTC, ISO — Monday 00:00 for `week`, the 1st for `month`. */
+  bucketStart: string;
+  runCount: number;
+  acceptanceRate: number | null;
+  meanDurationMs: number | null;
+}
+
+export interface StepMonitoringTimelineOptions {
+  namespace?: string;
+  definitionName: string;
+  stepId: string;
+  definitionVersion?: string;
+  since?: Date;
+  until?: Date;
+  bucketUnit: 'week' | 'month';
+}
+
 /**
  * Per-workflow run aggregate for the workspace home cards. Computed without
  * shipping the whole run collection: `total` / `active` come from Firestore
@@ -153,6 +191,25 @@ export interface ProcessInstanceRepository {
     allowed: readonly string[],
     options: Pick<ListInstancesPageOptions, 'namespace' | 'definitionName' | 'dryRun' | 'archived'>,
   ): Promise<WorkflowDisplayStatusCounts>;
+
+  /** Per-step run count / first-time acceptance rate / mean duration for the
+   *  Monitoring tab, system-actor (no workspace filter beyond `options.namespace`
+   *  if set). See `StepMonitoringStats`. */
+  getStepMonitoringStats(options: StepMonitoringStatsOptions): Promise<StepMonitoringStats[]>;
+  /** Namespace-scoped variant — stats only over runs whose workspace is in `allowed`. */
+  getStepMonitoringStatsInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringStatsOptions,
+  ): Promise<StepMonitoringStats[]>;
+
+  /** One step's run count / first-time acceptance rate / mean duration per
+   *  time bucket, for the Monitoring tab's timeline chart. */
+  getStepMonitoringTimeline(options: StepMonitoringTimelineOptions): Promise<StepMonitoringTimelineBucket[]>;
+  /** Namespace-scoped variant — stats only over runs whose workspace is in `allowed`. */
+  getStepMonitoringTimelineInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringTimelineOptions,
+  ): Promise<StepMonitoringTimelineBucket[]>;
 
   /**
    * Projected `{ id, definitionName }` view of every non-deleted run in a

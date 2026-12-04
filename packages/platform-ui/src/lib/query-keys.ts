@@ -100,6 +100,21 @@ export const queryKeys = {
   workflowVersions: (namespace: string, name: string) =>
     ['workflow-versions', namespace, name] as const,
 
+  /** Per-step Monitoring tab stats, scoped by workspace + workflow + version + date window. */
+  workflowMonitoringStats: (
+    namespace: string,
+    workflowName: string,
+    filters: { version?: number; since?: string; until?: string },
+  ) => ['workflow-monitoring', 'stats', namespace, workflowName, { ...filters }] as const,
+
+  /** One step's Monitoring tab timeline, scoped by workspace + workflow + step + version + date window + bucket unit. */
+  workflowMonitoringTimeline: (
+    namespace: string,
+    workflowName: string,
+    stepId: string,
+    filters: { version?: number; since?: string; until?: string; bucketUnit: 'week' | 'month' },
+  ) => ['workflow-monitoring', 'timeline', namespace, workflowName, stepId, { ...filters }] as const,
+
   /** Who may run and who may edit a workflow, plus what that means for the
    *  caller (workflows.getAccess, ADR-0019). Keyed per workflow because the
    *  answer is per workflow — a grant narrowed to one does not carry. */
