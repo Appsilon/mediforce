@@ -30,6 +30,8 @@ recommending that a step be skipped.
 
 - A GitHub issue or task to take all the way to a PR in one thread, with
   each phase in a fresh subagent → suggest the user types `/resolve-issue`.
+- Filing a bug, task, feature or epic on GitHub, or splitting an epic into
+  sub-issues → `/create-issue`.
 
 - Something broken, flaky or slow → `/diagnose`, then back to step 2 with the
   regression test.
