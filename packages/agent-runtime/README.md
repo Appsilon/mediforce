@@ -52,11 +52,13 @@ an injected `context.outputGate` (supplied by `executeAgentStep`), run after
 
 ## Rules
 
-**Register plugins in one place.** `PluginRegistry` is populated in
+**Register plugins in one place.** Built-in plugins are registered by
+`registerBuiltInPlugins()` (`src/runner/built-in-plugins.ts`), which
 `packages/platform-api/src/services/platform-services.ts` — the composition
-root. Nothing self-registers on import. Register a factory, not an instance:
-plugins keep run state on `this` between `initialize` and `run`, so a shared
-instance lets concurrent runs overwrite each other's context.
+root — calls on its `PluginRegistry`. Nothing self-registers on import.
+Register a factory, not an instance: plugins keep run state on `this` between
+`initialize` and `run`, so a shared instance lets concurrent runs overwrite
+each other's context.
 
 **Spawn strategy is chosen for you.** `LocalDockerSpawnStrategy` by default;
 `REDIS_URL` switches to `QueuedDockerSpawnStrategy`, which hands work to

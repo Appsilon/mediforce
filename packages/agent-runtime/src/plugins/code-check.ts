@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import { readStepResultObject, writeStepInputFile } from '../workspace/step-io-files';
 import { isLocalExecutionAllowed } from './base-container-agent-plugin';
 import { getDockerSpawnStrategy } from './docker-spawn-strategy';
 import { RUNTIME_CONFIG } from './script-container-plugin';
@@ -77,7 +78,7 @@ export async function runCodeCheck(request: CodeCheckRequest): Promise<CodeCheck
   // Both live under the shared temp directory, so the worker mounts it as is.
   const workspaceDir = await realpath(await mkdtemp(join(tmpdir(), 'mediforce-code-check-workspace-')));
   try {
-    await writeFile(join(outputDir, 'input.json'), JSON.stringify(request.input, null, 2), 'utf-8');
+    await writeStepInputFile(outputDir, request.input);
     if (request.workspace !== null) {
       await exportCommit(request.workspace.bareRepoPath, request.workspace.commit, workspaceDir);
     }
@@ -87,13 +88,11 @@ export async function runCodeCheck(request: CodeCheckRequest): Promise<CodeCheck
       : await runInContainer(request, runtime, outputDir, workspaceDir);
     if (exitCode !== 0) throw new Error(`code check exited with code ${String(exitCode)}`);
 
-    let raw: string;
-    try {
-      raw = await readFile(join(outputDir, 'result.json'), 'utf-8');
-    } catch {
-      throw new Error('code check wrote no /output/result.json');
-    }
-    const parsed = CodeCheckResultSchema.safeParse(JSON.parse(raw));
+    const result = await readStepResultObject(outputDir).catch((error: unknown) => {
+      if (error instanceof Error && error.cause !== undefined) throw new Error('code check wrote no /output/result.json');
+      throw new Error(`code check: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    const parsed = CodeCheckResultSchema.safeParse(result);
     if (!parsed.success) {
       throw new Error('code check result.json must be { "passed": boolean, "comment"?: string }');
     }

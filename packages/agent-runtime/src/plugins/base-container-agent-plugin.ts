@@ -10,7 +10,7 @@ import { getDockerSpawnStrategy, type ImageBuildMeta } from './docker-spawn-stra
 import { ContainerPlugin, isWorkflowAgentContext, resolveImageBuild, formatExitInfo, missingExecutableHint, type ContainerPluginInit } from './container-plugin';
 import { CONTAINER_ARTIFACTS_MOUNT, materializeArtifacts } from './workflow-artifacts';
 import { RetiredFileSkillError } from '../skills/resolve-skills-for-step';
-import { RESULT_FILE_NAME, readStepResult, writeStepResult } from '../workspace/output-files';
+import { RESULT_FILE_NAME, readStepResultFile, writeStepInputFile, writeStepResultFile } from '../workspace/step-io-files';
 import type { OutputFileEntry } from '../workspace/workspace-reader';
 import { renderOAuthHeader } from '../oauth/resolve-oauth-token';
 import { DEFAULT_STEP_TIMEOUT_MINUTES, isRecord, agentLogEntries, createLineStreamReader, offeredSkill, formatAgentLogLine, mcpReplayMissEntry, resolveStepTimeoutMinutes } from '@mediforce/platform-core';
@@ -872,7 +872,7 @@ export abstract class BaseContainerAgentPlugin extends ContainerPlugin {
       // Every run gets a shared git worktree via WorkspaceManager — one model, no branches.
       await this.resolveRunWorkspace();
       const stepOutputDir = await this.resetStepOutputDir();
-      await writeFile(join(stepOutputDir, 'input.json'), JSON.stringify(agentInput, null, 2), 'utf-8');
+      await writeStepInputFile(stepOutputDir, agentInput);
 
       // In Docker mode the agent sees the mounts; in local mode, the real host paths.
       const paths: PromptPaths = isLocalMode
@@ -1006,17 +1006,15 @@ export abstract class BaseContainerAgentPlugin extends ContainerPlugin {
       }
 
       // The step's result is /output/result.json — never the agent's final message (ADR-0030).
-      const parsedResult = await readStepResult(stepOutputDir);
       // The reserved keys move onto the envelope; the rest is the result.
-      const { confidence: reportedConfidence, confidence_rationale: reportedRationale, ...agentResult } = parsedResult;
+      const resultFile = await readStepResultFile(stepOutputDir);
+      const agentResult = resultFile.result;
       // Reshape before the commit, so the run branch holds the result later steps get.
       const cleanResult = isWorkflowAgentContext(this.context) && this.context.conformResult !== undefined
         ? await this.context.conformResult(agentResult)
         : agentResult;
       if (cleanResult !== agentResult) {
-        await writeStepResult(stepOutputDir, {
-          ...cleanResult, confidence: reportedConfidence, confidence_rationale: reportedRationale,
-        });
+        await writeStepResultFile(stepOutputDir, { ...resultFile, result: cleanResult });
       }
 
       const gitMetadata = await this.commitRunWorkspace({
@@ -1026,13 +1024,8 @@ export abstract class BaseContainerAgentPlugin extends ContainerPlugin {
       });
       const duration_ms = Date.now() - startTime;
 
-      const confidence = typeof parsedResult.confidence === 'number'
-        ? parsedResult.confidence
-        : 0.7;
-
-      const confidence_rationale = typeof parsedResult.confidence_rationale === 'string'
-        ? parsedResult.confidence_rationale
-        : undefined;
+      const confidence = resultFile.confidence ?? 0.7;
+      const confidence_rationale = resultFile.confidenceRationale;
 
       // Token usage comes from the CLI's own stream event (e.g. Claude Code's stream-json
       // result event); parseAgentOutput() returns it as a single JSON object.
