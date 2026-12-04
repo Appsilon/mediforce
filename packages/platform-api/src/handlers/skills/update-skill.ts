@@ -31,8 +31,10 @@ export async function updateSkill(
     // workspaces, so every one of them would lose the skill.
     scope.skills.assertCanWrite(namespace);
     const holders = await scope.agentDefinitions.holdersOfSkill(namespace, id);
+    const sharedWith = new Set((await scope.shares.listGrantedBy('skill', namespace, id)).map((share) => share.targetNamespace));
     const outside = {
-      visible: holders.visible.filter((agent) => agent.visibility === 'public' || agent.namespace !== namespace),
+      visible: holders.visible.filter((agent) => agent.visibility === 'public'
+        || (agent.namespace !== namespace && sharedWith.has(agent.namespace ?? '') === false)),
       hiddenCount: holders.hiddenCount,
     };
     if (hasHolders(outside)) {

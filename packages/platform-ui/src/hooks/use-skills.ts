@@ -27,6 +27,15 @@ export function useSkill(namespace: string, id: string) {
   });
 }
 
+export function useSkillShares(namespace: string, id: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.skillShares(namespace, id),
+    queryFn: async () => (await mediforce.skills.listShares({ namespace, id })).shares,
+    retry: stopRetryOn4xx,
+    enabled,
+  });
+}
+
 /**
  * The agents holding each Skill, keyed by {@link skillKey}. Only agents the
  * caller can see are counted; a delete refused over agents in other

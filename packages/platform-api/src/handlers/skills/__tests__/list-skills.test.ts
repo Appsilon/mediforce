@@ -30,4 +30,23 @@ describe('listSkills', () => {
       'beta/beta-public',
     ]);
   });
+
+  it('with includePublic, also appends a private skill shared with this namespace (ADR-0034)', async () => {
+    await kit.shareRepo.grant({ resourceKind: 'skill', ownerNamespace: 'beta', resourceId: 'beta-private', targetNamespace: 'alpha', grantedBy: 'u-out' });
+    expect(refs(await listSkills({ namespace: 'alpha', includePublic: true }, kit.member()))).toEqual([
+      'alpha/own-private',
+      'alpha/own-public',
+      'beta/beta-public',
+      'beta/beta-private',
+    ]);
+  });
+
+  it('does not duplicate a shared skill that is also public', async () => {
+    await kit.shareRepo.grant({ resourceKind: 'skill', ownerNamespace: 'beta', resourceId: 'beta-public', targetNamespace: 'alpha', grantedBy: 'u-out' });
+    expect(refs(await listSkills({ namespace: 'alpha', includePublic: true }, kit.member()))).toEqual([
+      'alpha/own-private',
+      'alpha/own-public',
+      'beta/beta-public',
+    ]);
+  });
 });

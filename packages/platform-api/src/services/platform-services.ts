@@ -12,6 +12,7 @@ import {
   PostgresWorkflowSecretsRepository,
   PostgresToolCatalogRepository,
   PostgresSkillRepository,
+  PostgresResourceShareRepository,
   PostgresImageCatalogRepository,
   PostgresNamespaceRepository,
   PostgresAuditRepository,
@@ -67,6 +68,7 @@ import type {
   ImageCatalogRepository,
   ToolCatalogRepository,
   SkillRepository,
+  ResourceShareRepository,
   UserDirectoryService,
   UserProfileRepository,
   CredentialsRepository,
@@ -160,6 +162,7 @@ export interface PlatformServices {
   triggerRepo: TriggerRepository;
   toolCatalogRepo: ToolCatalogRepository;
   skillRepo: SkillRepository;
+  resourceShareRepo: ResourceShareRepository;
   imageCatalogRepo: ImageCatalogRepository;
   namespaceRepo: NamespaceRepository;
   userProfileRepo: UserProfileRepository;
@@ -324,6 +327,7 @@ export function getPlatformServices(): PlatformServices {
   const triggerRepo: TriggerRepository = new PostgresTriggerRepository(pg);
   const toolCatalogRepo: ToolCatalogRepository = new PostgresToolCatalogRepository(pg);
   const skillRepo: SkillRepository = new PostgresSkillRepository(pg);
+  const resourceShareRepo: ResourceShareRepository = new PostgresResourceShareRepository(pg);
   const imageCatalogRepo: ImageCatalogRepository = new PostgresImageCatalogRepository(pg);
   const namespaceRepo: NamespaceRepository = new PostgresNamespaceRepository(pg);
   const userProfileRepo: UserProfileRepository = new PostgresUserProfileRepository(pg);
@@ -504,6 +508,7 @@ export function getPlatformServices(): PlatformServices {
     triggerRepo,
     toolCatalogRepo,
     skillRepo,
+    resourceShareRepo,
     imageCatalogRepo,
     namespaceRepo,
     userProfileRepo,

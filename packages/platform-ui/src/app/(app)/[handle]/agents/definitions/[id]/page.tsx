@@ -5,8 +5,12 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useState, useEffect } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Share2, Trash2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { mediforce, ApiError } from '@/lib/mediforce';
+import { queryKeys } from '@/lib/query-keys';
+import { useAgentShares } from '@/hooks/use-agent-shares';
+import { ShareResourceDialog } from '@/components/sharing/share-resource-dialog';
 import { ModelPicker } from '@/components/workflows/workflow-editor/model-picker';
 import { cn } from '@/lib/utils';
 import type { AgentOutputSchema, AgentSkillRef } from '@mediforce/platform-core';
@@ -76,6 +80,9 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const shares = useAgentShares(id, shareOpen);
 
   useEffect(() => {
     mediforce.agents
@@ -226,7 +233,7 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
           {/* 4. Visibility */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Visibility</label>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               {(['private', 'public'] as const).map((v) => (
                 <button
                   key={v}
@@ -243,6 +250,16 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
                   {v === 'private' ? 'Private' : 'Public'}
                 </button>
               ))}
+              {agentNamespace !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  className={cn(secondaryButtonClass, 'text-muted-foreground')}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share
+                </button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
               {visibility === 'private'
@@ -355,6 +372,23 @@ export default function EditAgentPage({ params }: { params: Promise<{ id: string
       )}
       {deleteOpen && (
         <DeleteAgentDialog handle={handle} agentId={id} agentName={name} onClose={() => setDeleteOpen(false)} />
+      )}
+      {shareOpen && (
+        <ShareResourceDialog
+          label={`Agent '${name}'`}
+          visibility={visibility}
+          shares={shares.data}
+          loading={shares.isLoading}
+          onShare={async (targetNamespace) => {
+            await mediforce.agents.share({ id, targetNamespace });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.agentShares(id) });
+          }}
+          onUnshare={async (targetNamespace) => {
+            await mediforce.agents.unshare({ id, targetNamespace });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.agentShares(id) });
+          }}
+          onClose={() => setShareOpen(false)}
+        />
       )}
     </div>
   );

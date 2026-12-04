@@ -40,8 +40,9 @@ export function StepSkillsField({
   const taken = new Set([...agentSkills, ...selected].map(refKey));
   const replacedIds = new Set(selected.map((ref) => ref.id));
   const workflow = { namespace, visibility: workflowVisibility };
+  // `skills.data` already includes only Skills shared with `namespace` (ADR-0034), so it is always the one share that matters here.
   const addable = (skills.data ?? []).filter((skill) =>
-    taken.has(refKey(skill)) === false && mayHoldSkill(workflow, skill));
+    taken.has(refKey(skill)) === false && mayHoldSkill(workflow, skill, [namespace]));
 
   function add(key: string) {
     const skill = addable.find((candidate) => refKey(candidate) === key);

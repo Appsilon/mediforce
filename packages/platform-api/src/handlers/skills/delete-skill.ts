@@ -19,6 +19,12 @@ export async function deleteSkill(
   // Fetch first so deleting an absent skill stays a silent no-op rather than
   // writing an audit entry for nothing.
   const existing = await scope.skills.getById(input.namespace, input.id);
+
+  if (existing !== null) {
+    // Revoke before deleting: a reused id would otherwise inherit whatever
+    // grant a failure between the two steps left outstanding.
+    await scope.shares.revokeAll('skill', input.namespace, input.id);
+  }
   await scope.skills.delete(input.namespace, input.id);
 
   if (existing !== null) {

@@ -551,6 +551,8 @@ export {
   ImportSkillsInputSchema,
   ImportSkillsOutputSchema,
   ImportedSkillSchema,
+  ReferenceIssueSchema,
+  type ReferenceIssue,
   type ListSkillsInput,
   type ListSkillsOutput,
   type GetSkillInput,
@@ -565,6 +567,33 @@ export {
   type ImportSkillsOutput,
   type ImportedSkill,
 } from './skills';
+
+export {
+  ShareSkillInputSchema,
+  ShareSkillOutputSchema,
+  UnshareSkillInputSchema,
+  UnshareSkillOutputSchema,
+  ListSkillSharesInputSchema,
+  ListSkillSharesOutputSchema,
+  ShareAgentInputSchema,
+  ShareAgentOutputSchema,
+  UnshareAgentInputSchema,
+  UnshareAgentOutputSchema,
+  ListAgentSharesInputSchema,
+  ListAgentSharesOutputSchema,
+  type ShareSkillInput,
+  type ShareSkillOutput,
+  type UnshareSkillInput,
+  type UnshareSkillOutput,
+  type ListSkillSharesInput,
+  type ListSkillSharesOutput,
+  type ShareAgentInput,
+  type ShareAgentOutput,
+  type UnshareAgentInput,
+  type UnshareAgentOutput,
+  type ListAgentSharesInput,
+  type ListAgentSharesOutput,
+} from './shares';
 
 export {
   DiscoverMcpToolsInputApiSchema,

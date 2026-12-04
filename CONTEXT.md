@@ -99,8 +99,12 @@ A pluggable Step executor — LLM-driven for agent steps, deterministic for scri
 _Avoid_: conflating with Skill — Plugin is runtime, Skill is data.
 
 **Skill**:
-A Workspace-owned folder of text (`SKILL.md` plus references) offered to an agent through an Agent or a Step; never imposed.
+A Workspace-owned folder of text (`SKILL.md` plus references) offered to an agent through an Agent or a Step; never imposed. `private` (its Workspace plus any it is **Share**d with) or `public`.
 _Avoid_: "catalog skill" (there is no other kind).
+
+**Share** *(resource grant — ADR-0034)*:
+An explicit, revocable grant letting one other Workspace reach a `private` Skill or Agent, independent of `public`/`private`; only the owner grants or revokes.
+_Avoid_: confusing with `public` (every Workspace) or Workflow access roles (ADR-0019, inside one Workspace).
 
 **Retired file skill**:
 A skill folder a Step once named by path; such a Step does not run until re-saved with Skills.

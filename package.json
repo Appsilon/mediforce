@@ -77,7 +77,7 @@
       "undici@8.10.0": "8.10.2",
       "uuid@8.3.2": "11.1.1",
       "webpack-dev-middleware": "7.4.6",
-      "websocket-driver": "0.8.0"
+      "websocket-driver": "0.8.1"
     },
     "minimumReleaseAgeExclude": [
       "axios",
@@ -85,7 +85,8 @@
       "hono",
       "source-map-js",
       "source-map-js",
-      "cross-spawn"
+      "cross-spawn",
+      "websocket-driver"
     ]
   },
   "devDependencies": {
