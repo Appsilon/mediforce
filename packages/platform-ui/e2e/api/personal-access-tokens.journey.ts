@@ -138,9 +138,14 @@ function bearer(token: MintedToken): Record<string, string> {
   return { Authorization: `Bearer ${token.plaintext}` };
 }
 
-async function startTask(request: APIRequestContext, namespace: string, workflowName: string): Promise<{ runId: string; taskId: string }> {
+async function startTask(
+  request: APIRequestContext,
+  namespace: string,
+  workflowName: string,
+  headers: Record<string, string> = apiKeyHeaders(),
+): Promise<{ runId: string; taskId: string }> {
   const triggered = await request.post('/api/processes', {
-    headers: apiKeyHeaders(),
+    headers,
     data: { namespace, definitionName: workflowName, triggeredBy: 'pat-journey', triggerName: 'Start' },
   });
   expect(triggered.status(), await triggered.text()).toBe(201);
@@ -173,7 +178,7 @@ test.describe('Personal access tokens — API E2E', () => {
     const callers = await ensureFixture(request);
     const noRoleToken = await mintToken(request, callers.noRole);
     const reviewerToken = await mintToken(request, callers.reviewer);
-    const { runId, taskId } = await startTask(request, ORG_HANDLE, GATED_WD);
+    const { runId, taskId } = await startTask(request, ORG_HANDLE, GATED_WD, bearer(reviewerToken));
 
     const refused = await completeWith(request, taskId, bearer(noRoleToken));
     expect(refused.status(), await refused.text()).toBe(403);
@@ -189,12 +194,12 @@ test.describe('Personal access tokens — API E2E', () => {
     const { events } = (await audit.json()) as {
       events: Array<{ action: string; actorId: string; actorType: string; tokenId?: string }>;
     };
-    const completion = events.find((event) => event.action === 'task.completed');
-    expect(completion).toMatchObject({
-      actorId: callers.reviewer.uid,
-      actorType: 'pat',
-      tokenId: reviewerToken.id,
-    });
+    // The handler's own record and the ones the engine writes for the same
+    // token-driven start and completion all name the token (#1736).
+    const asToken = { actorId: callers.reviewer.uid, actorType: 'pat', tokenId: reviewerToken.id };
+    for (const action of ['instance.created', 'instance.started', 'task.completed', 'step.completed', 'instance.completed']) {
+      expect(events.find((event) => event.action === action), action).toMatchObject(asToken);
+    }
   });
 
   test('the token works in X-Api-Key too, so the CLI needs no change', async ({ request }) => {

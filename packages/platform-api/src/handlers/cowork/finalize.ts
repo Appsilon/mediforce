@@ -1,5 +1,5 @@
 import { PreconditionFailedError } from '../../errors';
-import { actorFromCaller, loadOr404 } from '../_helpers';
+import { actorFromCaller, engineTokenFields, loadOr404 } from '../_helpers';
 import { settleRunWaits } from '../processes/settle-run-waits';
 import { assertCallerMayActOnStep } from '../tasks/_role-gate';
 import type { CallerScope } from '../../repositories/index';
@@ -93,6 +93,7 @@ export async function finalizeCoworkSession(
   await scope.system.engine.advanceStep(session.processInstanceId, input.artifact, {
     id: actor.actorId,
     role: 'human',
+    ...engineTokenFields(actor),
   });
 
   await scope.system.runKicker.kick(session.processInstanceId, {

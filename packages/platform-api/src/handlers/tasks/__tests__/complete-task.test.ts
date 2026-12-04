@@ -12,14 +12,18 @@ import {
   resetFactorySequence,
 } from '@mediforce/platform-core/testing';
 import type { HumanTask, ProcessInstance, CompleteHumanTaskPayload, Score, TaskAttachment } from '@mediforce/platform-core';
+import type { StepActor } from '@mediforce/workflow-engine';
 import { completeTask } from '../complete-task';
 import { ForbiddenError, NotFoundError, PreconditionFailedError } from '../../../errors';
 import {
   createTestScope,
   processRepoForFixtureRuns,
+  tokenCaller,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
 import { noopRunKicker } from '../../../runtime/run-kicker';
+
+type EngineActor = Pick<StepActor, 'id' | 'type' | 'tokenId'>;
 
 /**
  * Handler-level tests for `completeTask`. The engine is stubbed so this
@@ -32,7 +36,7 @@ import { noopRunKicker } from '../../../runtime/run-kicker';
 interface EngineStubCall {
   taskId: string;
   payload: CompleteHumanTaskPayload;
-  actorId: string;
+  actor: EngineActor;
 }
 
 function makeEngineStub(opts: {
@@ -47,9 +51,9 @@ function makeEngineStub(opts: {
     async completeHumanTask(
       taskId: string,
       payload: CompleteHumanTaskPayload,
-      actorId: string,
+      actor: EngineActor,
     ) {
-      calls.push({ taskId, payload, actorId });
+      calls.push({ taskId, payload, actor });
       if (opts.throws) throw opts.throws;
       return {
         task: opts.task,
@@ -124,7 +128,7 @@ describe('completeTask handler', () => {
     expect(kicker.kicks).toEqual([
       { instanceId: 'inst-a', triggeredBy: 'u-1' },
     ]);
-    expect(engineStub.calls[0].actorId).toBe('u-1');
+    expect(engineStub.calls[0].actor).toEqual({ id: 'u-1' });
   });
 
   it('returns 404 when the task is outside the caller workspace', async () => {
@@ -344,7 +348,34 @@ describe('completeTask handler', () => {
     );
     expect(result.task.status).toBe('completed');
     // apiKey actor attribution falls back to the claimant for the audit trail.
-    expect(engineStub.calls[0].actorId).toBe('u-owner');
+    expect(engineStub.calls[0].actor).toEqual({ id: 'u-owner' });
+  });
+
+  it('hands the engine the token, so its own records name it too (ADR-0032)', async () => {
+    const task = buildHumanTask({
+      id: 'task-1',
+      processInstanceId: 'inst-a',
+      stepId: 'review',
+      status: 'claimed',
+      assignedUserId: 'u-1',
+    });
+    await humanTaskRepo.create(task);
+    const engineStub = makeEngineStub({
+      task: { ...task, status: 'completed' as const },
+      instance: (await instanceRepo.getById('inst-a'))!,
+    });
+    const scope = createTestScope({
+      humanTaskRepo,
+      processRepo,
+      instanceRepo,
+      auditRepo,
+      caller: tokenCaller('u-1', ['team-alpha'], 'tok-1'),
+    });
+    Object.assign(scope.system, { engine: engineStub });
+
+    await completeTask({ taskId: 'task-1', payload: { kind: 'verdict', verdict: 'approve' } }, scope);
+
+    expect(engineStub.calls[0].actor).toEqual({ id: 'u-1', type: 'pat', tokenId: 'tok-1' });
   });
 
   it('maps engine InvalidTransitionError to PreconditionFailedError (409)', async () => {

@@ -83,6 +83,7 @@ describe('startRun handler', () => {
         triggeredBy: 'u-1',
       }),
     );
+    expect(fireWorkflow.mock.calls[0]?.[0]).not.toHaveProperty('tokenId');
     expect(kicker.kicks).toEqual([
       { instanceId: 'inst-new', triggeredBy: 'u-1' },
     ]);
@@ -109,7 +110,7 @@ describe('startRun handler', () => {
       scope,
     );
 
-    expect(fireWorkflow).toHaveBeenCalledWith(expect.objectContaining({ triggeredBy: 'u-1' }));
+    expect(fireWorkflow).toHaveBeenCalledWith(expect.objectContaining({ triggeredBy: 'u-1', tokenId: 'tok-1' }));
     expect(kicker.kicks).toEqual([{ instanceId: 'inst-new', triggeredBy: 'u-1' }]);
   });
 

@@ -10,10 +10,12 @@ import {
   resetFactorySequence,
 } from '@mediforce/platform-core/testing';
 import type { ProcessInstance } from '@mediforce/platform-core';
+import type { StepActor } from '@mediforce/workflow-engine';
 import { finalizeCoworkSession } from '../finalize';
 import { ForbiddenError, NotFoundError, PreconditionFailedError } from '../../../errors';
 import {
   createTestScope,
+  tokenCaller,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
 import { noopRunKicker } from '../../../runtime/run-kicker';
@@ -21,7 +23,7 @@ import { noopRunKicker } from '../../../runtime/run-kicker';
 interface AdvanceStepCall {
   readonly instanceId: string;
   readonly stepOutput: Record<string, unknown>;
-  readonly actorId: string;
+  readonly actor: StepActor;
 }
 
 function makeEngineStub(opts: {
@@ -34,9 +36,9 @@ function makeEngineStub(opts: {
     async advanceStep(
       instanceId: string,
       stepOutput: Record<string, unknown>,
-      actor: { id: string; role: string },
+      actor: StepActor,
     ): Promise<ProcessInstance> {
-      calls.push({ instanceId, stepOutput, actorId: actor.id });
+      calls.push({ instanceId, stepOutput, actor });
       const inst = await opts.instanceRepo.getById(instanceId);
       if (!inst) throw new Error('instance disappeared');
       const next: ProcessInstance = { ...inst, currentStepId: opts.resultStepId };
@@ -125,7 +127,7 @@ describe('finalizeCoworkSession handler', () => {
     expect(updatedInstance?.pauseReason).toBeNull();
 
     expect(engine.calls).toEqual([
-      { instanceId: 'inst-a', stepOutput: artifact, actorId: 'u-1' },
+      { instanceId: 'inst-a', stepOutput: artifact, actor: { id: 'u-1', role: 'human' } },
     ]);
 
     expect(kicker.kicks).toEqual([
@@ -141,6 +143,35 @@ describe('finalizeCoworkSession handler', () => {
     expect(event.entityId).toBe('sess-1');
     expect(event.processInstanceId).toBe('inst-a');
     expect(event.outputSnapshot).toEqual({ artifactKeys: ['title', 'items'] });
+  });
+
+  it('hands the engine the token a finalize came through (ADR-0032)', async () => {
+    await instanceRepo.create(
+      buildProcessInstance({
+        id: 'inst-a',
+        namespace: 'team-alpha',
+        status: 'paused',
+        pauseReason: 'awaiting-cowork',
+        definitionVersion: '3',
+      }),
+    );
+    await coworkSessionRepo.create(
+      buildCoworkSession({ id: 'sess-1', processInstanceId: 'inst-a', stepId: 'draft', status: 'active' }),
+    );
+    const scope = createTestScope({
+      instanceRepo,
+      coworkSessionRepo,
+      auditRepo,
+      processRepo,
+      runKicker: noopRunKicker(),
+      caller: tokenCaller('u-1', ['team-alpha'], 'tok-1'),
+    });
+    const engine = makeEngineStub({ instanceRepo, resultStepId: 'review' });
+    Object.assign(scope.system, { engine });
+
+    await finalizeCoworkSession({ sessionId: 'sess-1', artifact: { a: 1 } }, scope);
+
+    expect(engine.calls[0]?.actor).toEqual({ id: 'u-1', role: 'human', type: 'pat', tokenId: 'tok-1' });
   });
 
   it('throws PreconditionFailedError when session already finalized', async () => {
