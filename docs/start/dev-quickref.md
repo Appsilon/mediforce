@@ -119,6 +119,7 @@ pnpm typecheck        # tsc -b --noEmit, whole workspace
 pnpm check:docs       # doc metadata, routing, links, backticked docs//skills/ paths
 pnpm check:readmes    # every packages/*/ and apps/*/ has a README.md
 pnpm check:doc-refs   # no living doc names a symbol, file or script this branch removed
+pnpm check:env        # every env var read under packages/ is labelled in env-vars.toml and wired
 ```
 
 `check:docs` runs in both `ci.yml` and `docs.yml` — a docs-only PR skips CI,
@@ -130,7 +131,9 @@ branch) and in the Claude Code `PreToolUse` hook
 [`.claude/hooks/docs_gate.py`](../../.claude/hooks/docs_gate.py) before `git push`
 / `gh pr create`. The hook also asks once per commit for `/sync-docs` when the
 branch changes source but no Markdown. All three check *references*, never
-whether prose is true. For that, `/sync-docs`.
+whether prose is true. For that, `/sync-docs`. `check:env` runs in `ci.yml`
+with its unit test (`scripts/test_check_env_wiring.py`); `/add-env-var` says
+how to label a var.
 
 ## Add a migration
 

@@ -46,7 +46,6 @@ describe('resolveCallerIdentity', () => {
     // override it.
     mockGetWorkspaceProcessRoles.mockResolvedValue(new Map());
     process.env.PLATFORM_API_KEY = 'test-api-key';
-    delete process.env.PLATFORM_ADMIN_API_KEY;
   });
 
   it('returns apiKey identity for valid PLATFORM_API_KEY', async () => {
@@ -57,13 +56,14 @@ describe('resolveCallerIdentity', () => {
     expect(result).toEqual({ kind: 'apiKey', isSystemActor: true });
   });
 
-  it('accepts PLATFORM_ADMIN_API_KEY and mints the same apiKey shape as PLATFORM_API_KEY', async () => {
-    process.env.PLATFORM_ADMIN_API_KEY = 'admin-key';
+  it('rejects the retired PLATFORM_ADMIN_API_KEY with 401', async () => {
+    vi.stubEnv('PLATFORM_ADMIN_API_KEY', 'admin-key');
     const result = await resolveCallerIdentity(
       makeRequest({ 'X-Api-Key': 'admin-key' }),
       fakeNamespaceRepo,
-    );
-    expect(result).toEqual({ kind: 'apiKey', isSystemActor: true });
+    ).finally(() => vi.unstubAllEnvs());
+    expect(result).toBeInstanceOf(NextResponse);
+    expect((result as NextResponse).status).toBe(401);
   });
 
   it('returns 401 for missing auth', async () => {

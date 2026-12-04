@@ -30,6 +30,7 @@
     "check:docs": "python3 scripts/check_doc_links.py",
     "check:readmes": "python3 scripts/check_readme_coverage.py",
     "check:doc-refs": "python3 scripts/check_doc_refs.py",
+    "check:env": "python3 scripts/check_env_wiring.py",
     "news:build": "tsx scripts/build-news.ts"
   },
   "pnpm": {

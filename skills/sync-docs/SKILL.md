@@ -66,7 +66,7 @@ the owning README or routed reference doc.
 | Renamed / deleted export, class, dir, `.wd.json`, script | **every** doc naming it — see the grep below |
 | Export added to `src/index.ts` | usually **nothing** — see "what not to write" |
 | CLI command added / renamed / flag changed | the command's own `--help` text; `docs/start/dev-quickref.md` and guides that show it |
-| Env var added / renamed | README of the package reading it, `docs/start/dev-quickref.md`, and `docker-compose.prod.yml` (`AGENTS.md` rule 13 — an unforwarded var silently never arrives) |
+| Env var added / renamed | `env-vars.toml` and, for `deploy`/`public`, `docker-compose.prod.yml` (`/add-env-var`; `pnpm check:env` fails CI otherwise); README of the package reading it and `docs/start/dev-quickref.md` if callers must know |
 | Port changed | `docs/start/dev-quickref.md`, `packages/platform-ui/README.md` |
 | Step executor / action kind / step type | `docs/reference/workflow-capabilities.md`, `packages/core-actions/README.md` |
 | Handler / contract / adapter **pattern** | `docs/reference/api-architecture.md` |

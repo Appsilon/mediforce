@@ -1,0 +1,118 @@
+# Every env var code under packages/ reads, with its deploy decision.
+# `pnpm check:env` (scripts/check_env_wiring.py) fails CI on a var read but not
+# listed here, on an entry nobody reads, and on a `deploy`/`public` var that
+# docker-compose.prod.yml does not forward. How to add one: /add-env-var.
+#
+#   deploy    forwarded in docker-compose.prod.yml under the service that runs the code
+#   public    deploy + a platform-ui Dockerfile ARG + a compose build.args entry
+#   fixed     the in-code default is right in every deployed container
+#   dev       local, mock, debug or test only
+#   ambient   set by the OS, Node, Next.js or the host
+#   external  configured by its own launcher (CLI, stdio MCP server)
+#
+# Package container-worker runs in service `container-worker`; every other
+# package in `platform-ui`. `services = [...]` overrides that for one var.
+
+# --- deploy -------------------------------------------------------------------
+ALLOWED_EMAIL_DOMAINS = { label = "deploy" }
+ALLOW_PRIVATE_WEBHOOK_URLS = { label = "deploy" }
+APP_BASE_URL = { label = "deploy" }
+AUTH_SECRET = { label = "deploy" }
+AUTH_URL = { label = "deploy" }
+AUTO_JOIN_WORKSPACES = { label = "deploy" }
+CONTAINER_WORKER_SECRET = { label = "deploy" }
+DATABASE_URL = { label = "deploy" }
+EMAIL_PROVIDER = { label = "deploy" }
+ENABLE_IMAGE_PRUNE = { label = "deploy" }
+ENABLE_MAGIC_LINK = { label = "deploy" }
+ENABLE_MODEL_SYNC = { label = "deploy" }
+ENABLE_PASSWORD_AUTH = { label = "deploy" }
+GITHUB_REPO = { label = "deploy" }
+GITHUB_TOKEN = { label = "deploy" }
+GOOGLE_CLIENT_ID = { label = "deploy" }
+GOOGLE_CLIENT_SECRET = { label = "deploy" }
+LANGFUSE_BASE_URL = { label = "deploy" }
+LANGFUSE_PUBLIC_KEY = { label = "deploy" }
+LANGFUSE_SECRET_KEY = { label = "deploy" }
+MAILGUN_API_KEY = { label = "deploy" }
+MAILGUN_DOMAIN = { label = "deploy" }
+MAILGUN_FROM_EMAIL = { label = "deploy" }
+MAILGUN_SENDER_NAME = { label = "deploy" }
+MEDIFORCE_ATTACHMENT_MAX_BYTES = { label = "deploy" }
+MEDIFORCE_DATA_DIR = { label = "deploy" }
+MEDIFORCE_DISABLE_EMAIL = { label = "deploy" }
+MEDIFORCE_DRIFT_THRESHOLD = { label = "deploy" }
+MEDIFORCE_DRIFT_WINDOW = { label = "deploy" }
+MEDIFORCE_OTEL_CAPTURE_CONTENT = { label = "deploy" }
+MEDIFORCE_ROOT = { label = "deploy" }
+MEDIFORCE_SCORE_EXPORT = { label = "deploy" }
+OIDC_CLIENT_ID = { label = "deploy" }
+OIDC_CLIENT_SECRET = { label = "deploy" }
+OIDC_DISPLAY_NAME = { label = "deploy" }
+OIDC_ISSUER = { label = "deploy" }
+OTEL_EXPORTER_OTLP_ENDPOINT = { label = "deploy" }
+PHOENIX_API_KEY = { label = "deploy" }
+PHOENIX_BASE_URL = { label = "deploy" }
+PLATFORM_API_KEY = { label = "deploy" }
+REDIS_URL = { label = "deploy" }
+SCRIPT_MAX_CPUS = { label = "deploy" }
+SCRIPT_MAX_MEMORY = { label = "deploy" }
+SECRETS_ENCRYPTION_KEY = { label = "deploy" }
+SMTP_FROM_EMAIL = { label = "deploy" }
+SMTP_HOST = { label = "deploy" }
+SMTP_PASS = { label = "deploy" }
+SMTP_PORT = { label = "deploy" }
+SMTP_SECURE = { label = "deploy" }
+SMTP_SENDER_NAME = { label = "deploy" }
+SMTP_USER = { label = "deploy" }
+WORKER_HTTP_PORT = { label = "deploy" }
+
+# --- public -------------------------------------------------------------------
+NEXT_PUBLIC_APP_URL = { label = "public" }
+NEXT_PUBLIC_APP_VERSION = { label = "public" }
+NEXT_PUBLIC_GIT_SHA = { label = "public" }
+
+# --- fixed --------------------------------------------------------------------
+ALLOWED_ORIGINS = { label = "fixed", why = "prod is same-origin; localhost is always allowed" }
+BOOT_REKICK_DELAY_MS = { label = "fixed", why = "5 s default; an override for a slow cold start" }
+CONTAINER_WORKER_URL = { label = "fixed", why = "defaults to http://container-worker:3001, the compose service" }
+CRON_SECRET = { label = "fixed", why = "the cron route also accepts PLATFORM_API_KEY" }
+DEPLOY_KEY_PATH = { label = "fixed", why = "container-worker compose mounts the host key at the default ~/.ssh/deploy_key (/root/.ssh/deploy_key); platform-ui mounts no key and prod never sets the var" }
+MEDIFORCE_OTEL_EXPORT_ALL_SPANS = { label = "fixed", why = "off by default: only Mediforce spans are exported" }
+MEDIFORCE_OUTPUT_FILE_MAX_BYTES = { label = "fixed", why = "100 MiB default" }
+MEDIFORCE_REPO_HOSTS = { label = "fixed", why = "built-in DEFAULT_REPO_HOSTS; the var only adds hosts" }
+NEXTAUTH_URL = { label = "fixed", why = "legacy fallback after AUTH_URL, which prod forwards" }
+OAUTH_STATE_SECRET = { label = "fixed", why = "falls back to PLATFORM_API_KEY" }
+OPENROUTER_API_KEY = { label = "fixed", why = "keys come from workspace and workflow secrets" }
+OPENROUTER_BASE_URL = { label = "fixed", why = "defaults to https://openrouter.ai/api/v1" }
+OTEL_SERVICE_NAME = { label = "fixed", why = "defaults to mediforce-platform" }
+
+# --- dev ----------------------------------------------------------------------
+ALLOW_LOCAL_AGENTS = { label = "dev", why = "runs agents without Docker: pnpm dev:no-docker and e2e" }
+COWORK_DEBUG = { label = "dev", why = "debug logging" }
+EMAIL_FROM = { label = "dev", why = "sender of the dev/e2e email-to-file sink only" }
+EMAIL_SENDER_NAME = { label = "dev", why = "sender of the dev/e2e email-to-file sink only" }
+MCP_DEBUG = { label = "dev", why = "debug logging" }
+MOCK_AGENT = { label = "dev", why = "mock agent for e2e" }
+MOCK_AGENT_DELAY_MS = { label = "dev", why = "mock agent for e2e" }
+MOCK_FIXTURES_DIR = { label = "dev", why = "mock agent for e2e" }
+NEXT_DIST_DIR = { label = "dev", why = "parallel Playwright servers each get their own .next dir" }
+NEXT_PUBLIC_GIT_BRANCH = { label = "dev", why = "set by `pnpm dev` from git" }
+OPENAI_API_KEY = { label = "dev", why = "voice-realtime is not offered on deployed estates" }
+
+# --- ambient ------------------------------------------------------------------
+HOME = { label = "ambient" }
+NEXT_RUNTIME = { label = "ambient", why = "set by Next.js" }
+NODE_ENV = { label = "ambient" }
+PATH = { label = "ambient" }
+PORT = { label = "ambient", why = "the platform-ui Dockerfile sets PORT=3000" }
+TEMP = { label = "ambient" }
+TMP = { label = "ambient" }
+TMPDIR = { label = "ambient" }
+VERCEL = { label = "ambient", why = "set by Vercel on preview builds" }
+
+# --- external -----------------------------------------------------------------
+MCP_TAPE_HEADERS = { label = "external", why = "set in the agent's mcp-config.json by base-container-agent-plugin" }
+MEDIFORCE_API_KEY = { label = "external", why = "the mediforce CLI's own config" }
+MEDIFORCE_BASE_URL = { label = "external", why = "the mediforce CLI's own config" }
+MEDIFORCE_NAMESPACE = { label = "external", why = "set by whoever launches the stdio mediforce-mcp server" }
