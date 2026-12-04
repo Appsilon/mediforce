@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import {
   ProcessInstanceSchema,
   StepExecutionSchema,
@@ -24,6 +24,10 @@ import {
   type RunDefinitionPin,
   type RunStatusQueryOptions,
   type RunLifecycle,
+  type StepMonitoringStats,
+  type StepMonitoringStatsOptions,
+  type StepMonitoringTimelineBucket,
+  type StepMonitoringTimelineOptions,
 } from '@mediforce/platform-core';
 import type { Database } from '../client';
 import {
@@ -414,6 +418,125 @@ export class PostgresProcessInstanceRepository
       .from(processInstances)
       .where(and(...conditions));
     return row ?? { in_progress: 0, waiting_for_human: 0, error: 0, cancelled: 0, completed: 0 };
+  }
+
+  async getStepMonitoringStats(options: StepMonitoringStatsOptions): Promise<StepMonitoringStats[]> {
+    return this.getStepMonitoringStatsImpl(options, undefined);
+  }
+
+  async getStepMonitoringStatsInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringStatsOptions,
+  ): Promise<StepMonitoringStats[]> {
+    if (allowed.length === 0) return [];
+    return this.getStepMonitoringStatsImpl(options, [...allowed]);
+  }
+
+  /** Metric columns shared by `getStepMonitoringStats` and `getStepMonitoringTimeline`
+   *  so the two never drift apart on what "accepted"/"decided" means. */
+  private monitoringMetricColumns() {
+    return {
+      runCount: sql<number>`count(distinct ${stepExecutions.processInstanceId})`.mapWith(Number),
+      firstTimeAccepts: sql<number>`count(*) filter (where ${stepExecutions.iterationNumber} = 1 and ${stepExecutions.verdict} = 'approve')`.mapWith(Number),
+      decisions: sql<number>`count(*) filter (where ${stepExecutions.verdict} is not null)`.mapWith(Number),
+      meanDurationMs: sql<number | null>`avg(extract(epoch from (${stepExecutions.completedAt} - ${stepExecutions.startedAt})) * 1000) filter (where ${stepExecutions.completedAt} is not null and ${stepExecutions.startedAt} is not null)`
+        .mapWith((value: unknown) => (value === null ? null : Number(value))),
+    };
+  }
+
+  private monitoringAcceptanceRate(row: { firstTimeAccepts: number; decisions: number }): number | null {
+    return row.decisions > 0 ? row.firstTimeAccepts / row.decisions : null;
+  }
+
+  // shortcut: "accepted" only counts a first-attempt `approve` verdict —
+  // reject/escalate have no dedicated verdict value yet (only `status =
+  // 'escalated'` and a free-text `verdict`); revisit once that schema gap closes.
+  // dryRun is not filtered here (counts include dry runs); add it once the
+  // Monitoring tab needs a toggle to match the Runs tab's.
+  private async getStepMonitoringStatsImpl(
+    options: StepMonitoringStatsOptions,
+    allowed: readonly string[] | undefined,
+  ): Promise<StepMonitoringStats[]> {
+    const conditions = this.pageBaseConditions(
+      { namespace: options.namespace, definitionName: options.definitionName, archived: false },
+      allowed,
+    );
+    if (options.definitionVersion !== undefined) {
+      conditions.push(eq(processInstances.definitionVersion, options.definitionVersion));
+    }
+    if (options.since !== undefined) conditions.push(gte(processInstances.createdAt, options.since));
+    if (options.until !== undefined) conditions.push(lte(processInstances.createdAt, options.until));
+
+    const rows = await this.db
+      .select({
+        stepId: stepExecutions.stepId,
+        ...this.monitoringMetricColumns(),
+      })
+      .from(stepExecutions)
+      .innerJoin(processInstances, eq(stepExecutions.processInstanceId, processInstances.id))
+      .where(and(...conditions))
+      .groupBy(stepExecutions.stepId);
+
+    return rows.map((row) => ({
+      stepId: row.stepId,
+      runCount: row.runCount,
+      acceptanceRate: this.monitoringAcceptanceRate(row),
+      meanDurationMs: row.meanDurationMs,
+    }));
+  }
+
+  async getStepMonitoringTimeline(options: StepMonitoringTimelineOptions): Promise<StepMonitoringTimelineBucket[]> {
+    return this.getStepMonitoringTimelineImpl(options, undefined);
+  }
+
+  async getStepMonitoringTimelineInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringTimelineOptions,
+  ): Promise<StepMonitoringTimelineBucket[]> {
+    if (allowed.length === 0) return [];
+    return this.getStepMonitoringTimelineImpl(options, [...allowed]);
+  }
+
+  private async getStepMonitoringTimelineImpl(
+    options: StepMonitoringTimelineOptions,
+    allowed: readonly string[] | undefined,
+  ): Promise<StepMonitoringTimelineBucket[]> {
+    const conditions = this.pageBaseConditions(
+      { namespace: options.namespace, definitionName: options.definitionName, archived: false },
+      allowed,
+    );
+    conditions.push(eq(stepExecutions.stepId, options.stepId));
+    if (options.definitionVersion !== undefined) {
+      conditions.push(eq(processInstances.definitionVersion, options.definitionVersion));
+    }
+    if (options.since !== undefined) conditions.push(gte(processInstances.createdAt, options.since));
+    if (options.until !== undefined) conditions.push(lte(processInstances.createdAt, options.until));
+
+    // `sql.raw`, not a bound param: a bound `date_trunc($1, col)` gets a fresh
+    // placeholder ($1, $9, $10...) everywhere this expression is referenced
+    // (select/groupBy/orderBy), and Postgres's GROUP BY column-matching treats
+    // differently-numbered placeholders as different expressions even when
+    // their bound value is identical — "column must appear in GROUP BY".
+    // `bucketUnit` is a validated 'week' | 'month' enum, never free text, so
+    // inlining it is safe.
+    const bucket = sql<string>`date_trunc(${sql.raw(`'${options.bucketUnit}'`)}, ${processInstances.createdAt})`;
+    const rows = await this.db
+      .select({
+        bucketStart: bucket.mapWith((value: unknown) => new Date(value as string).toISOString()),
+        ...this.monitoringMetricColumns(),
+      })
+      .from(stepExecutions)
+      .innerJoin(processInstances, eq(stepExecutions.processInstanceId, processInstances.id))
+      .where(and(...conditions))
+      .groupBy(bucket)
+      .orderBy(asc(bucket));
+
+    return rows.map((row) => ({
+      bucketStart: row.bucketStart,
+      runCount: row.runCount,
+      acceptanceRate: this.monitoringAcceptanceRate(row),
+      meanDurationMs: row.meanDurationMs,
+    }));
   }
 
   /** Shared base filters (workspace scoping, namespace, definitionName,

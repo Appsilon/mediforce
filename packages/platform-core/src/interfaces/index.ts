@@ -10,6 +10,10 @@ export type {
   RunStatusQueryOptions,
   WorkflowDisplayStatusCounts,
   WorkflowRunSummaryResult,
+  StepMonitoringStats,
+  StepMonitoringStatsOptions,
+  StepMonitoringTimelineBucket,
+  StepMonitoringTimelineOptions,
 } from './process-instance-repository';
 export type { HumanTaskRepository } from './human-task-repository';
 export type { TaskAttachmentRepository } from './task-attachment-repository';

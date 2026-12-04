@@ -953,6 +953,62 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       error: null,
       assignedRoles: [],
     },
+    // Dedicated runs for workflow-monitoring-stats.journey.ts (L3 API E2E for
+    // GET /api/workflow-monitoring/{stats,timeline}). Unique `definitionName`
+    // so the stats query's `definitionName` filter isolates exactly these 3
+    // completed runs from whatever parallel journeys are doing to the shared
+    // `test` namespace — same isolation convention as `runs-page.journey.ts`.
+    'proc-monitoring-stats-1': {
+      id: 'proc-monitoring-stats-1',
+      namespace: 'test',
+      definitionName: 'Monitoring Stats Journey Workflow',
+      definitionVersion: '1',
+      status: 'completed',
+      currentStepId: null,
+      variables: {},
+      triggerType: 'manual',
+      triggerPayload: {},
+      createdAt: fiveHoursAgo,
+      updatedAt: fourHoursAgo,
+      createdBy: 'system',
+      pauseReason: null,
+      error: null,
+      assignedRoles: [],
+    },
+    'proc-monitoring-stats-2': {
+      id: 'proc-monitoring-stats-2',
+      namespace: 'test',
+      definitionName: 'Monitoring Stats Journey Workflow',
+      definitionVersion: '1',
+      status: 'completed',
+      currentStepId: null,
+      variables: {},
+      triggerType: 'manual',
+      triggerPayload: {},
+      createdAt: fourHoursAgo,
+      updatedAt: threeHoursAgo,
+      createdBy: 'system',
+      pauseReason: null,
+      error: null,
+      assignedRoles: [],
+    },
+    'proc-monitoring-stats-3': {
+      id: 'proc-monitoring-stats-3',
+      namespace: 'test',
+      definitionName: 'Monitoring Stats Journey Workflow',
+      definitionVersion: '1',
+      status: 'completed',
+      currentStepId: null,
+      variables: {},
+      triggerType: 'manual',
+      triggerPayload: {},
+      createdAt: threeHoursAgo,
+      updatedAt: twoHoursAgo,
+      createdBy: 'system',
+      pauseReason: null,
+      error: null,
+      assignedRoles: [],
+    },
   };
 
   // 21 dry runs for monitoring.journey.ts's Workflows-tab Load More
@@ -1869,6 +1925,55 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       gateResult: { next: 'archived', reason: 'Approved by manager' },
       error: null,
     },
+    // Review step decisions for workflow-monitoring-stats.journey.ts: 2
+    // approve + 1 revise, all iteration 1, on the 3 instances above — gives
+    // GET /api/workflow-monitoring/stats a known runCount of 3 and an exact
+    // acceptanceRate of 2/3 to assert against, not just "some number > 0".
+    'exec-monitoring-stats-1': {
+      id: 'exec-monitoring-stats-1',
+      instanceId: 'proc-monitoring-stats-1',
+      stepId: 'quality-review',
+      status: 'completed',
+      input: {},
+      output: { verdict: 'approve' },
+      verdict: 'approve',
+      executedBy: testUserId,
+      startedAt: fiveHoursAgo,
+      completedAt: fourHoursAgo,
+      iterationNumber: 1,
+      gateResult: { next: 'done', reason: 'approved' },
+      error: null,
+    },
+    'exec-monitoring-stats-2': {
+      id: 'exec-monitoring-stats-2',
+      instanceId: 'proc-monitoring-stats-2',
+      stepId: 'quality-review',
+      status: 'completed',
+      input: {},
+      output: { verdict: 'revise' },
+      verdict: 'revise',
+      executedBy: testUserId,
+      startedAt: fourHoursAgo,
+      completedAt: threeHoursAgo,
+      iterationNumber: 1,
+      gateResult: { next: 'quality-review', reason: 'sent back' },
+      error: null,
+    },
+    'exec-monitoring-stats-3': {
+      id: 'exec-monitoring-stats-3',
+      instanceId: 'proc-monitoring-stats-3',
+      stepId: 'quality-review',
+      status: 'completed',
+      input: {},
+      output: { verdict: 'approve' },
+      verdict: 'approve',
+      executedBy: testUserId,
+      startedAt: threeHoursAgo,
+      completedAt: twoHoursAgo,
+      iterationNumber: 1,
+      gateResult: { next: 'done', reason: 'approved' },
+      error: null,
+    },
   };
 
   const processConfigs: Record<string, Record<string, unknown>> = {
@@ -2015,6 +2120,26 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
         { from: 'query-status', to: 'human-review' },
         { from: 'human-review', to: 'manager-approval' },
         { from: 'manager-approval', to: 'archived' },
+      ],
+      createdAt: SEEDED_DEFINITION_CREATED_AT,
+    },
+    // Dedicated, single-use definition for workflow-monitoring-stats.journey.ts
+    // (L3 API E2E for GET /api/workflow-monitoring/{stats,timeline}). Its
+    // review step's autonomyLevel matches what the Monitoring tab's own step
+    // filter looks for (`needsHumanAttention` in workflow-monitoring-tab.tsx).
+    'test:Monitoring Stats Journey Workflow:1': {
+      name: 'Monitoring Stats Journey Workflow',
+      namespace: 'test',
+      version: 1,
+      description: 'Dedicated workflow for the Monitoring stats/timeline API E2E journey.',
+      steps: [
+        { id: 'intake', name: 'Intake', type: 'creation', executor: 'human' },
+        { id: 'quality-review', name: 'Quality Review', type: 'review', executor: 'agent', autonomyLevel: 'L3', verdicts: { approve: { target: 'done' }, revise: { target: 'quality-review' } } },
+        { id: 'done', name: 'Done', type: 'terminal', executor: 'human' },
+      ],
+      transitions: [
+        { from: 'intake', to: 'quality-review' },
+        { from: 'quality-review', to: 'done' },
       ],
       createdAt: SEEDED_DEFINITION_CREATED_AT,
     },
