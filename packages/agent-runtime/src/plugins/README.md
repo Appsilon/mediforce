@@ -1,8 +1,10 @@
 # Step execution plugins
 
-Every plugin here is a subclass of `BaseContainerAgentPlugin`: same Docker
-envelope, same `AgentOutputEnvelopeSchema` result, same audit events. What
-differs is the command run inside the container.
+The container plugins subclass `ContainerPlugin` — the agent ones through
+`BaseContainerAgentPlugin`, `script-container` directly: same Docker envelope,
+same `/output` handoff files, same `AgentOutputEnvelopeSchema` result, same
+audit events. What differs is the command run inside the container. The
+Databricks plugins call a REST API instead and emit the same result shape.
 
 That uniformity is the point. A workflow author composes LLM steps and
 deterministic steps the same way, and a reviewer reads one shape of audit trail
@@ -19,8 +21,13 @@ regardless of what produced it.
 | `databricks-sql` | `databricks/databricks-sql-plugin.ts` | Runs one statement against a Databricks SQL Warehouse over the Statement Execution API. No LLM. |
 | — | `mock-agent-plugin.ts` | Swapped in for `claude-code-agent` when `MOCK_AGENT=true`. Not separately registered. |
 
-All five are registered in
-`packages/platform-api/src/services/platform-services.ts`.
+All five are registered by `registerBuiltInPlugins()` in
+`../runner/built-in-plugins.ts`, which
+`packages/platform-api/src/services/platform-services.ts` calls. A container
+plugin added there must get a fixture in `__tests__/step-io-contract.test.ts`,
+which fails by plugin name until it has one; it checks the `/output` handoff
+(`input.json` in, `result.json` out) against the schemas in
+`../workspace/step-io-files.ts`.
 
 ## Writing one
 
