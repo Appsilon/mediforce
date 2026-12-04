@@ -16,6 +16,21 @@ import { RoutingError, InvalidTransitionError } from './errors';
 export interface StepActor {
   id: string;
   role: string;
+  /** `pat`: the user acting through a personal access token (ADR-0032).
+   *  Absent means `user`. */
+  type?: 'user' | 'pat';
+  /** The token a `pat` actor used. */
+  tokenId?: string;
+}
+
+/** The `actorType`/`tokenId` pair of an engine audit record for this actor. */
+export function auditActorType(
+  actor: Pick<StepActor, 'type' | 'tokenId'>,
+): { actorType: 'user' | 'pat'; tokenId?: string } {
+  if (actor.type === 'pat' && actor.tokenId !== undefined) {
+    return { actorType: 'pat', tokenId: actor.tokenId };
+  }
+  return { actorType: 'user' };
 }
 
 // `decision` and `review` steps with verdicts route via step.verdicts[v].target; other steps use when-expressions.
@@ -155,7 +170,7 @@ export class StepExecutor {
       });
       await this.auditRepository.append({
         actorId: actor.id,
-        actorType: 'user',
+        ...auditActorType(actor),
         actorRole: actor.role,
         action: 'instance.completed',
         description: `Instance '${instance.id}' completed (terminal step '${nextStepId}' reached)`,
@@ -319,7 +334,7 @@ export class StepExecutor {
   ): Promise<void> {
     await this.auditRepository.append({
       actorId: actor.id,
-      actorType: 'user',
+      ...auditActorType(actor),
       actorRole: actor.role,
       action,
       description: `${action} on step '${stepId}' of instance '${instance.id}'`,

@@ -12,10 +12,12 @@ import {
   resetFactorySequence,
 } from '@mediforce/platform-core/testing';
 import type { ProcessInstance } from '@mediforce/platform-core';
+import type { StepActor } from '@mediforce/workflow-engine';
 import { retryStep } from '../retry-step';
 import { NotFoundError, PreconditionFailedError } from '../../../errors';
 import {
   createTestScope,
+  tokenCaller,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
 import { noopRunKicker } from '../../../runtime/run-kicker';
@@ -31,7 +33,7 @@ import { noopRunKicker } from '../../../runtime/run-kicker';
 interface EngineStubCall {
   readonly instanceId: string;
   readonly stepId: string;
-  readonly actor: { readonly id: string; readonly role: string };
+  readonly actor: StepActor;
 }
 
 function makeEngineStub(opts: {
@@ -45,7 +47,7 @@ function makeEngineStub(opts: {
     async retryStep(
       instanceId: string,
       stepId: string,
-      actor: { readonly id: string; readonly role: string },
+      actor: StepActor,
     ): Promise<ProcessInstance> {
       calls.push({ instanceId, stepId, actor });
       if (opts.onCall) await opts.onCall();
@@ -129,6 +131,24 @@ describe('retryStep handler', () => {
     expect(kicker.kicks).toEqual([
       { instanceId: 'inst-a', triggeredBy: 'u-1' },
     ]);
+  });
+
+  it('hands the engine the token a retry came through (ADR-0032)', async () => {
+    const instanceAfter: ProcessInstance = { ...(await instanceRepo.getById('inst-a'))!, status: 'running' };
+    const engineStub = makeEngineStub({ result: instanceAfter });
+    const scope = createTestScope({
+      instanceRepo,
+      auditRepo,
+      runKicker: noopRunKicker(),
+      caller: tokenCaller('u-1', ['team-alpha'], 'tok-1'),
+    });
+    Object.assign(scope.system, { engine: engineStub });
+
+    await retryStep({ runId: 'inst-a', stepId: 'deploy' }, scope);
+
+    expect(engineStub.calls[0]?.actor).toEqual({ id: 'u-1', role: 'operator', type: 'pat', tokenId: 'tok-1' });
+    const [event] = await auditRepo.getByProcess('inst-a');
+    expect(event).toMatchObject({ action: 'instance.retried', actorType: 'pat', tokenId: 'tok-1' });
   });
 
   it('snapshots the seeded failed execution as previous, never as new', async () => {

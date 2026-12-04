@@ -52,7 +52,9 @@ calls the predicate rather than writing its own.
 join-link token is their authorization.
 
 **Build audit actors with `actorFromCaller`**, or a personal access token's
-actions are recorded as a click in the UI.
+actions are recorded as a click in the UI. A handler that drives the engine
+passes the token on too — `engineTokenFields(actor)` / `tokenId` (see
+[api-architecture](../../docs/reference/api-architecture.md)).
 
 **Webhook events and Scores have one write path each.** Events come from the
 repositories wrapped by `withWebhookEvents`, never from a handler or the engine;

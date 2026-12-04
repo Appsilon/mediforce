@@ -93,11 +93,15 @@ copies rows instead of re-issuing every token.
   token.
 - `PLATFORM_API_KEY` remains the way to act as the system; docs steer
   integrations to tokens.
-- `pat` attribution covers the records handlers write. Records the workflow
-  engine writes itself (`instance.created`, `instance.completed`, pause, resume,
-  retry) still say `actorType: 'user'` — with the right uid, but no `tokenId` —
-  until the engine takes the actor type as input. That is a wider engine API
-  change, deferred to its own issue.
+- `pat` attribution covers the records handlers write and the ones the workflow
+  engine writes for the same request (#1736): the engine's actor descriptor
+  (`StepActor`) carries an optional `type: 'pat'` and `tokenId`, and a firing
+  carries `tokenId`, so `instance.created`/`instance.started` of a run started
+  through a token, and the step and `instance.completed` records of a task
+  completed or a step retried through one, say `pat` with the token id. Absent
+  a token the engine still writes `user`. The token is not stored on the
+  instance, so records the engine writes later from stored state — an eval
+  trial's `instance.created` — stay `user`.
 
 ## Considered alternatives
 

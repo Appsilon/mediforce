@@ -1,4 +1,5 @@
 import type { WorkflowDefinition } from '@mediforce/platform-core';
+import type { StepActor } from '@mediforce/workflow-engine';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { CallerScope } from '../repositories/index';
 import { personActorFrom } from '../audit-helpers';
@@ -29,6 +30,15 @@ export function actorFromCaller(
   systemActorId = 'api-user',
 ): Actor {
   return personActorFrom(scope.caller, role) ?? { actorId: systemActorId, actorType: 'system', actorRole: role };
+}
+
+// The token half of the engine's actor descriptor: a `pat` actor hands the
+// engine its token so the records the engine writes name it too (ADR-0032).
+// Every other actor leaves it out, and the engine records them as before.
+export function engineTokenFields(actor: Actor): Pick<StepActor, 'type' | 'tokenId'> {
+  return actor.actorType === 'pat' && actor.tokenId !== undefined
+    ? { type: 'pat', tokenId: actor.tokenId }
+    : {};
 }
 
 /**

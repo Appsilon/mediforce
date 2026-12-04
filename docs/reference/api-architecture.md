@@ -212,7 +212,9 @@ its user. Only `handlers/tokens/` reads `tokenId` to refuse it:
 `createPersonalAccessToken` is session-only, and `revokePersonalAccessToken`
 refuses a token caller. Audit attribution comes from `actorFromCaller`, which
 writes `actorType: 'pat'` and the token id — build actor fields through it, not
-by hand, or a token's actions are recorded as a click in the UI.
+by hand, or a token's actions are recorded as a click in the UI. A handler that
+drives the engine hands it the token too — `engineTokenFields(actor)` on the
+`StepActor`, `tokenId` on the firing — so the engine's own records name it.
 
 **A task's evidence is one read.** `getTaskContext`
 (`handlers/tasks/get-task-context.ts`, `GET /api/tasks/:taskId/context`)

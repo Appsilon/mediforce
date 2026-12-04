@@ -29,6 +29,8 @@ export interface WebhookRouteInput {
   /** Identifier used in audit log + ProcessInstance.createdBy. Defaults to
    *  'webhook' when the caller can't supply something more specific. */
   triggeredBy?: string;
+  /** The personal access token the request came through (ADR-0032). */
+  tokenId?: string;
 }
 
 export type WebhookRouteResult =
@@ -150,9 +152,10 @@ export class WebhookRouter {
           method: upperMethod,
           path: normalizedSuffix,
         },
+        tokenId: input.tokenId,
       },
     );
-    await this.engine.startInstance(instance.id);
+    await this.engine.startInstance(instance.id, { tokenId: input.tokenId });
 
     return {
       status: 202,
