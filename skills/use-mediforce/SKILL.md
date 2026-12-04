@@ -1,6 +1,6 @@
 ---
 name: use-mediforce
-description: Work with the mediforce CLI, the dev environment, and the platform API. Use when running the app locally, invoking the platform from a script, calling the API from client code, or adding a CLI command that's missing. Triggers include "use the CLI", "run mediforce", "start dev", "start the app", "call the API", "list/get/create via API", "the CLI doesn't have X", "add a CLI command". Enforces the dogfood rule: CLI > REST. Never targets production.
+description: Drives Mediforce through the `mediforce` CLI or the platform API, runs the Mediforce dev server, and adds a CLI command when one is missing. Use when calling the platform from a shell, script or client code.
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 metadata:
   author: Mediforce

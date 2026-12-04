@@ -1,7 +1,7 @@
 ---
 status: living
 audience: engineers
-last_reviewed: 2026-08-28
+last_reviewed: 2026-12-02
 ---
 
 # Development Guide
@@ -239,7 +239,10 @@ writing the workflow before granting its roles is the normal order of work.
 The same rule decides what **Human actions** shows: it opens on the tasks the
 signed-in user can act on, so a run parked on a role nobody has been granted
 looks like an empty inbox. Switch that page to **All in workspace** to see it —
-the task is there, waiting for the grant.
+the task is there, waiting for the grant. The page opens on the workspace in
+the URL; its workspace filter widens it to any set of the workspaces you belong
+to, or all of them. Each row opens the run's step view (a cowork row, its
+session) in the workspace that run belongs to, not the one in the URL.
 
 A workflow's own **Access** tab is the same idea one level up: it names the
 Roles that may `run` it (start a run) and the Roles that may `edit` it —

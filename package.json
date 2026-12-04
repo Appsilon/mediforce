@@ -29,6 +29,7 @@
     "link:cli": "python3 scripts/link-cli.py",
     "check:docs": "python3 scripts/check_doc_links.py",
     "check:readmes": "python3 scripts/check_readme_coverage.py",
+    "check:doc-refs": "python3 scripts/check_doc_refs.py",
     "news:build": "tsx scripts/build-news.ts"
   },
   "pnpm": {
