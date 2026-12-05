@@ -11,6 +11,10 @@ import type {
   ListInstancesPage,
   RunStatusQueryOptions,
   WorkflowDisplayStatusCounts,
+  StepMonitoringStats,
+  StepMonitoringStatsOptions,
+  StepMonitoringTimelineBucket,
+  StepMonitoringTimelineOptions,
 } from '@mediforce/platform-core';
 import type { ListInstancesOptions, UpdateRunOptions } from '@mediforce/platform-core';
 import type { CallerIdentity } from '../auth';
@@ -62,6 +66,20 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
     this.caller.isSystemActor
       ? this.raw.countByDisplayStatus(options)
       : this.raw.countByDisplayStatusInNamespaces([...this.caller.namespaces], options);
+
+  /** Per-step run count / first-time acceptance rate / mean duration for the
+   *  Monitoring tab — same system-actor/namespace-scoped routing as `countByDisplayStatus`. */
+  getStepMonitoringStats = async (options: StepMonitoringStatsOptions): Promise<StepMonitoringStats[]> =>
+    this.caller.isSystemActor
+      ? this.raw.getStepMonitoringStats(options)
+      : this.raw.getStepMonitoringStatsInNamespaces([...this.caller.namespaces], options);
+
+  /** One step's run count / first-time acceptance rate / mean duration per
+   *  time bucket — same system-actor/namespace-scoped routing as `getStepMonitoringStats`. */
+  getStepMonitoringTimeline = async (options: StepMonitoringTimelineOptions): Promise<StepMonitoringTimelineBucket[]> =>
+    this.caller.isSystemActor
+      ? this.raw.getStepMonitoringTimeline(options)
+      : this.raw.getStepMonitoringTimelineInNamespaces([...this.caller.namespaces], options);
 
   /**
    * Projected `id → definitionName` slice for the named workspace. Gated on

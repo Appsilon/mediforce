@@ -31,7 +31,9 @@ export function createPostgresClient(opts: CreateDatabaseOptions = {}): {
   const client = postgres(url, {
     max: POOL_MAX,
     onnotice: () => {},
-    ...(opts.schema ? { connection: { search_path: opts.schema } } : {}),
+    // Pins date_trunc('week'/'month', ...) bucket boundaries (monitoring stats)
+    // to UTC regardless of the server's default session timezone.
+    connection: { TimeZone: 'UTC', ...(opts.schema ? { search_path: opts.schema } : {}) },
   });
   const db = drizzle(client, { schema });
   return { client, db };

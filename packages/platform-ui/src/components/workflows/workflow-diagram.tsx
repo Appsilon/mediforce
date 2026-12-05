@@ -193,6 +193,8 @@ type StepNodeData = {
   /** A nested step that starts a workflow of its own links to it instead of expanding. */
   childHref?: string;
   status?: StepExecutionStatus;
+  /** Historical acceptance for the Monitoring tab's diagram badge (ADR-pending): null rate means no decisions yet in the window. */
+  acceptance?: { rate: number | null; runs: number };
 };
 
 const NODE_INNER_HEIGHT = 85;
@@ -437,6 +439,7 @@ function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
               v{data.agentVersion ?? data.agentVersionCurrent}
             </span>
           )}
+          {data.acceptance !== undefined && <StepAcceptanceBadge acceptance={data.acceptance} />}
           {data.evaluation !== undefined && <StepEvaluationLink evaluation={data.evaluation} />}
           {data.status !== undefined && <StepStatusMark status={data.status} />}
         </div>
@@ -507,6 +510,26 @@ function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
       {data.child !== undefined && <ChildWorkflowFrame child={data.child} />}
       </div>
     </>
+  );
+}
+
+/** The Monitoring tab's per-step acceptance badge: a null rate (no decisions
+ *  yet in the window) shows as a neutral dash, never a fabricated 0%. */
+function StepAcceptanceBadge({ acceptance }: { acceptance: { rate: number | null; runs: number } }) {
+  const { rate, runs } = acceptance;
+  const pct = rate === null ? null : Math.round(rate * 100);
+  const tone = pct === null ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+    : pct >= 70 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+    : pct >= 40 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300';
+  return (
+    <span
+      data-testid="step-acceptance-mark"
+      title={`${pct === null ? 'No decisions yet' : `${String(pct)}% accepted first time`} in the Monitoring window — ${String(runs)} runs`}
+      className={cn('ml-auto shrink-0 rounded-full px-1.5 py-px text-[9px] font-medium tabular-nums', tone)}
+    >
+      {pct === null ? '—' : `${pct}%`}
+    </span>
   );
 }
 
@@ -1016,6 +1039,8 @@ interface WorkflowDiagramProps {
   warningStepIds?: Map<string, string>;
   /** Per agent step id, its evaluation mark; steps without one show none. */
   stepEvaluation?: Map<string, StepEvaluationMark>;
+  /** Per step id, its Monitoring-tab acceptance badge; steps without one show none. */
+  stepAcceptance?: Map<string, { rate: number | null; runs: number }>;
   /** Per agent id, its current version (ADR-0029) — only to flag a step's pinned
    *  version as stale; a step always shows and runs its own `agentVersion`. */
   agentVersions?: Map<string, number | null>;
@@ -1033,7 +1058,7 @@ interface WorkflowDiagramProps {
   childWorkflows?: ChildWorkflowExpansion;
 }
 
-export function WorkflowDiagram({ definition, className, style, onNodeClick, onNodeDelete, onNodeMoveUp, onNodeMoveDown, onRequestAddStep, onPaneClick, selectedStepId, errorStepIds, warningStepIds, stepEvaluation, agentVersions, canMoveUp, canMoveDown, onUndo, onRedo, canUndo, canRedo, onAddBlock, addBlockActive, replay, childWorkflows }: WorkflowDiagramProps) {
+export function WorkflowDiagram({ definition, className, style, onNodeClick, onNodeDelete, onNodeMoveUp, onNodeMoveDown, onRequestAddStep, onPaneClick, selectedStepId, errorStepIds, warningStepIds, stepEvaluation, stepAcceptance, agentVersions, canMoveUp, canMoveDown, onUndo, onRedo, canUndo, canRedo, onAddBlock, addBlockActive, replay, childWorkflows }: WorkflowDiagramProps) {
   const expandedChildren = childWorkflows?.expanded;
   const expandable = childWorkflows?.expandable;
   const { nodes: layoutNodes, edges: layoutEdges, nestedNodes, nestedEdges, height } = useMemo(
@@ -1053,6 +1078,7 @@ export function WorkflowDiagram({ definition, className, style, onNodeClick, onN
           hasWarning: warningStepIds?.has(n.id) ?? false,
           warningTooltip: warningStepIds?.get(n.id),
           evaluation: stepEvaluation?.get(n.id),
+          acceptance: stepAcceptance?.get(n.id),
           agentVersionCurrent: d.agentId === undefined ? undefined : agentVersions?.get(d.agentId),
           onDelete: onNodeDelete && d.stepType !== 'terminal' ? () => onNodeDelete(n.id) : undefined,
           onMoveUp: onNodeMoveUp && canMoveUp?.has(n.id) ? () => onNodeMoveUp(n.id) : undefined,
@@ -1090,7 +1116,7 @@ export function WorkflowDiagram({ definition, className, style, onNodeClick, onN
     });
     // Sub-nodes after their parents: XYFlow positions a child against a parent it has already placed.
     return { nodes: [...(styledNodes as Node[]), ...nestedNodes], edges: [...styledEdges, ...nestedEdges] };
-  }, [layoutNodes, layoutEdges, nestedNodes, nestedEdges, selectedStepId, errorStepIds, warningStepIds, stepEvaluation, onNodeDelete, onNodeMoveUp, onNodeMoveDown, onRequestAddStep, canMoveUp, canMoveDown, replay, childWorkflows]);
+  }, [layoutNodes, layoutEdges, nestedNodes, nestedEdges, selectedStepId, errorStepIds, warningStepIds, stepEvaluation, stepAcceptance, onNodeDelete, onNodeMoveUp, onNodeMoveDown, onRequestAddStep, canMoveUp, canMoveDown, replay, childWorkflows]);
 
   // Controlled node state, lazily seeded from computedNodes so XYFlow never sees an
   // empty array on first render (an empty seed would throw XYFlow error #015 on drag).
