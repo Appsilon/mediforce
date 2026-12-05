@@ -1,6 +1,6 @@
 import { writeFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { type AgentLogFormat, type PluginCapabilityMetadata, DEFAULT_MODEL, normaliseModelId } from '@mediforce/platform-core';
+import { type AgentLogFormat, type OutputSchemaShape, type PluginCapabilityMetadata, DEFAULT_MODEL, normaliseModelId } from '@mediforce/platform-core';
 export { normaliseModelId };
 import {
   BaseContainerAgentPlugin,
@@ -231,8 +231,8 @@ export class OpenCodeAgentPlugin extends BaseContainerAgentPlugin {
     return normalised;
   }
 
-  getMockDockerArgs(stepId: string): string[] {
-    return mockAgentDockerArgs(stepId, 'mock-opencode', JSON.stringify({ type: 'text', part: { type: 'text', text: `Mock OpenCode output for step ${stepId}` } }));
+  getMockDockerArgs(stepId: string, outputSchema?: OutputSchemaShape): string[] {
+    return mockAgentDockerArgs(stepId, 'mock-opencode', JSON.stringify({ type: 'text', part: { type: 'text', text: `Mock OpenCode output for step ${stepId}` } }), outputSchema);
   }
 
   protected override readonly logFormat: AgentLogFormat = 'opencode-jsonl';

@@ -191,6 +191,12 @@ export type AgentOutputGate = (input: {
 export type EmitPayload = Omit<AgentEvent, 'id' | 'sequence' | 'processInstanceId' | 'stepId'>;
 export type EmitFn = (event: EmitPayload) => Promise<void>;
 
+/** `metadata.name` of the mock agent plugin. The runner keys off it to tell a
+ *  mocked attempt (Dry Run / `MOCK_AGENT`) from a real one: a mocked result
+ *  that breaks `agent.outputSchema` escalates as-is, never reshaped by an LLM
+ *  call a mock run must not pay for. */
+export const MOCK_AGENT_PLUGIN_NAME = 'mock-agent';
+
 export interface StepExecutorPlugin {
   metadata?: PluginCapabilityMetadata;
   initialize(context: AgentContext | WorkflowAgentContext): Promise<void>;
