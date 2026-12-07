@@ -39,3 +39,14 @@ export class MemberNotInNamespaceError extends Error {
     this.name = 'MemberNotInNamespaceError';
   }
 }
+
+/**
+ * The workspace does not exist, or was deleted (a deleted workspace keeps its
+ * row, ADR-0035). Thrown where the check and the write must be one step.
+ */
+export class WorkspaceNotFoundError extends Error {
+  constructor(handle: string) {
+    super(`Workspace '${handle}' does not exist or was deleted`);
+    this.name = 'WorkspaceNotFoundError';
+  }
+}

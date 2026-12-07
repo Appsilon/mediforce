@@ -243,7 +243,7 @@ describe.skipIf(skipPg)('PostgresTriggerRepository (parity)', () => {
     return new PostgresTriggerRepository(db);
   });
 
-  it('deleting the workspace cascades away its triggers', async () => {
+  it('deleting the workspace stops its triggers', async () => {
     const db = drizzle(testClient, { schema });
     await testClient.unsafe(
       `TRUNCATE TABLE "${schemaName}"."triggers", "${schemaName}"."workspaces" CASCADE`,

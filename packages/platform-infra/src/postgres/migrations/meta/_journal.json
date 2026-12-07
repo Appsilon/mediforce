@@ -673,6 +673,13 @@
       "when": 1789641864200,
       "tag": "0095_resource_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1789641864300,
+      "tag": "0096_workspace_soft_delete",
+      "breakpoints": true
     }
   ]
 }

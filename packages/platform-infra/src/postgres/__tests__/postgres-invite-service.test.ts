@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgresInviteService } from '../../auth/postgres-invite-service';
+import { WorkspaceNotFoundError } from '@mediforce/platform-core';
 import { authUsers } from '../schema/auth-user';
 import { authAccounts } from '../schema/auth-account';
 import { authSessions } from '../schema/auth-session';
@@ -82,6 +83,23 @@ describe.skipIf(skipPg)('PostgresInviteService', () => {
       .map((r) => r.role)
       .sort();
     expect(roles).toEqual(['approver', 'reviewer']);
+  });
+
+  // Issue #1313: a deleted workspace keeps its row, so the membership FK no
+  // longer stops a seat being written into it.
+  it('refuses to seat anyone in a deleted workspace, and writes nothing', async () => {
+    await db.update(workspaces).set({ deletedAt: new Date() }).where(eq(workspaces.handle, 'acme'));
+
+    await expect(service.seedInvite({
+      email: 'late@acme.com',
+      workspaceHandle: 'acme',
+      membership: 'member',
+      roles: [],
+      vouchedByAdmin: true,
+    })).rejects.toBeInstanceOf(WorkspaceNotFoundError);
+
+    expect(await db.select().from(workspaceMembers).where(eq(workspaceMembers.workspace, 'acme'))).toEqual([]);
+    expect(await db.select().from(authUsers).where(eq(authUsers.email, 'late@acme.com'))).toEqual([]);
   });
 
   /**

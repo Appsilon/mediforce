@@ -112,7 +112,9 @@ export type SetMyModelSettingsInput = z.infer<typeof SetMyModelSettingsInputSche
 export type SetMyModelSettingsOutput = z.infer<typeof SetMyModelSettingsOutputSchema>;
 
 /**
- * DELETE /api/namespaces/:handle — cascade delete (owner only). Personal
+ * DELETE /api/namespaces/:handle — tombstone (owner only, ADR-0035): the
+ * workspace disappears for its members and its in-flight runs stop, its audit
+ * trail and runs stay readable to a system actor, and its handle stays taken. Personal
  * workspaces are rejected with 409 `precondition_failed`: every user needs
  * one, so `getMe` re-bootstraps a personal namespace the moment it is gone —
  * deleting one wipes its contents instead of removing it. Reset it instead.

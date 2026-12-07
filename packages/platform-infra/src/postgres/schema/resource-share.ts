@@ -20,7 +20,8 @@ export const resourceShares = pgTable(
     pk: primaryKey({
       columns: [table.resourceKind, table.ownerWorkspace, table.resourceId, table.targetWorkspace],
     }),
-    // The workspace-delete cascade (both FKs above) scans by target_workspace too.
+    // Workspace delete removes shares by owner_workspace OR target_workspace
+    // (`deleteNamespaceCascade`); this index serves the target side.
     targetWorkspaceIdx: index('resource_shares_target_workspace_idx').on(table.targetWorkspace),
     resourceKindCheck: check('resource_shares_resource_kind_check', sql`${table.resourceKind} IN ('skill', 'agent')`),
   }),

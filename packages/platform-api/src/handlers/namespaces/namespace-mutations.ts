@@ -99,7 +99,10 @@ export async function updateNamespace(
 }
 
 /**
- * Owner-only cascade delete via `NamespaceRepository.deleteNamespaceCascade`.
+ * Owner-only soft delete via `NamespaceRepository.deleteNamespaceCascade`: the
+ * workspace disappears for its members and its in-flight work stops, while its
+ * audit trail and run history stay readable to a system actor, and its handle
+ * is never re-issued (ADR-0035).
  *
  * Personal namespaces are rejected: `getMe` lazily re-bootstraps one for every
  * user without a personal namespace, so the cascade would destroy the contents
@@ -135,32 +138,31 @@ export async function deleteNamespace(
     throw heldSkillConflict(`Namespace '${input.handle}' cannot be deleted while agents hold its skills`, surviving);
   }
 
-  // `audit_events.workspace` is NOT NULL with an FK to `workspaces.handle`
-  // *and* `ON DELETE CASCADE` (ADR-0001). So the deletion event needs a
-  // workspace that (a) exists at insert time and (b) ideally survives this
-  // cascade. For a user owner, their personal namespace satisfies both — the
-  // deletion stays auditable after the workspace is gone. apiKey callers (CLI)
-  // have no personal namespace; fall back to `input.handle` so the delete
-  // still succeeds (FK-valid before the cascade) — the row then cascades away
-  // with the workspace, which is the inherent CASCADE behaviour, not a 500.
-  let auditNamespace = input.handle;
+  // The deletion is filed in the deleted workspace's own trail, which the soft
+  // delete keeps and a system actor can still read. A user owner can no longer
+  // read that trail, so a copy also goes to their personal namespace. apiKey
+  // callers (CLI) have no personal namespace: the workspace's trail only.
+  const auditNamespaces = [input.handle];
   if (scope.caller.kind === 'user') {
     const personal = await resolvePersonalNamespace(scope, scope.caller.uid);
-    if (personal !== null) auditNamespace = personal;
+    if (personal !== null && personal !== input.handle) auditNamespaces.push(personal);
   }
 
-  // Emit before the cascade so the audit row's workspace FK resolves while
-  // `auditNamespace` still exists; the cascade below removes `input.handle`.
-  await emitAudit(scope.system.audit, scope.caller, {
-    action: 'namespace.deleted',
-    description: `Namespace '${input.handle}' deleted (cascade)`,
-    inputSnapshot: { handle: input.handle },
-    outputSnapshot: { handle: input.handle },
-    basis: 'Owner deleted workspace via API',
-    entityType: 'namespace',
-    entityId: input.handle,
-    namespace: auditNamespace,
-  });
+  for (const auditNamespace of auditNamespaces) {
+    const isOwnerCopy = auditNamespace !== input.handle;
+    await emitAudit(scope.system.audit, scope.caller, {
+      action: 'namespace.deleted',
+      description: `Namespace '${input.handle}' deleted`,
+      inputSnapshot: { handle: input.handle },
+      outputSnapshot: { handle: input.handle },
+      basis: isOwnerCopy
+        ? 'Owner deleted workspace via API (copy for the owner)'
+        : 'Owner deleted workspace via API',
+      entityType: 'namespace',
+      entityId: input.handle,
+      namespace: auditNamespace,
+    });
+  }
 
   await scope.workspaces.deleteNamespaceCascade(input.handle);
 

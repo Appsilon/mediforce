@@ -47,7 +47,9 @@ export async function seedPostgresNamespace(
     // "FOREIGN KEY (workspace) REFERENCES workspaces(handle) ON DELETE CASCADE",
     // so one DELETE cascades the full fixture tree without touching workspaces
     // that belong to the developer (e.g. their personal namespace + registered
-    // workflows). model_registry_entries has no workspace FK; step 11 clears it
+    // workflows). It is also the only way to free a handle: the API's delete is
+    // a soft delete that keeps it taken (#1313), so a journey re-creating a
+    // fixed handle relies on this wipe. model_registry_entries has no workspace FK; step 11 clears it
     // and re-inserts the fixtures (see there).
     //
     // Handles covered:
@@ -56,7 +58,7 @@ export async function seedPostgresNamespace(
     //                bio-clear-owner, journey-user, bootstrap-journey,
     //                branding-personal, img-seed, role-gate-org, role-gate-org-2,
     //                files-gate-org,
-    //                member-roles-labs, personal-manager (the workspace
+    //                member-roles-labs, img-seed-org, personal-manager (the workspace
     //                default-workflow-access.journey has GET /api/users/me
     //                bootstrap for it, so each run asserts the write rather
     //                than the row a previous run left)
@@ -65,6 +67,8 @@ export async function seedPostgresNamespace(
     //                import-org-* (workflow-import.journey, per-test org),
     //                journey-examples-* (import-example-workflows.journey, timestamp suffix),
     //                tool-catalog-empty-* (mcp-crud.journey, timestamp suffix),
+    //                ns-lifecycle-* (namespace-lifecycle.journey; its deleted
+    //                  workspaces keep their handle, so each run stamps new ones),
     //                invitee-password-off* (invite-password-gate.journey — the
     //                  personal workspace `ensurePersonalNamespace` bootstraps
     //                  for the invitee outlives the `deleteAuthUser` teardown,
@@ -100,6 +104,7 @@ export async function seedPostgresNamespace(
       'member-roles-labs',
       'personal-manager',
       'model-settings-org',
+      'img-seed-org',
     ];
     await sql`
       DELETE FROM workspaces
@@ -110,6 +115,7 @@ export async function seedPostgresNamespace(
          OR handle LIKE 'journey-examples-%'
          OR handle LIKE 'tool-catalog-empty-%'
          OR handle LIKE 'invitee-password-off%'
+         OR handle LIKE 'ns-lifecycle-%'
     `;
 
     // ── 1. workspaces ───────────────────────────────────────────────────────

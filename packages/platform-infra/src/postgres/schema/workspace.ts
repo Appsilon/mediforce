@@ -11,6 +11,10 @@ import { sql } from 'drizzle-orm';
  * Members live in a separate table with a composite PK (workspace, uid).
  * The standalone `uid` index replaces the Firestore collectionGroup query
  * used today by `getUserNamespaces`.
+ *
+ * `deleted_at` is the soft-delete tombstone (issue #1313): deleting a
+ * workspace stamps it instead of dropping the row, so the audit trail and run
+ * history that cascade from `handle` survive and the handle is never re-issued.
  */
 export const workspaces = pgTable('workspaces', {
   handle: text('handle').primaryKey(),
@@ -27,6 +31,7 @@ export const workspaces = pgTable('workspaces', {
   defaultModel: text('default_model'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
 export const workspaceMembers = pgTable(

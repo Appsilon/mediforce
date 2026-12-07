@@ -3,7 +3,7 @@ import { printJson } from '../output';
 
 export const namespaceDeleteCommand = defineCommand({
   name: 'mediforce namespace delete',
-  description: 'Delete a workspace and cascade-remove all members. Owner only.',
+  description: 'Delete a workspace and remove all members; its audit trail is kept and its handle stays taken. Owner only.',
   args: {
     handle: { type: 'string', required: true, description: 'Workspace handle' },
   },

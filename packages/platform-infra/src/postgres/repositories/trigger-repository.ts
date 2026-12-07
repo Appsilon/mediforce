@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   TriggerResourceSchema,
   type TriggerRepository,
@@ -8,6 +8,7 @@ import {
 } from '@mediforce/platform-core';
 import type { Database } from '../client';
 import { triggers } from '../schema/trigger';
+import { workspaces } from '../schema/workspace';
 
 /**
  * Postgres-backed {@link TriggerRepository} (ADR-0011).
@@ -30,11 +31,14 @@ export class PostgresTriggerRepository implements TriggerRepository {
   }
 
   async listEnabledByType(type: TriggerType): Promise<TriggerResource[]> {
+    // A deleted workspace's triggers are disabled with it; the join keeps one
+    // re-enabled afterwards from firing into a workspace nobody can open.
     const rows = await this.db
-      .select()
+      .select({ trigger: triggers })
       .from(triggers)
-      .where(and(eq(triggers.type, type), eq(triggers.enabled, true)));
-    return rows.map(toResource);
+      .innerJoin(workspaces, eq(workspaces.handle, triggers.namespace))
+      .where(and(eq(triggers.type, type), eq(triggers.enabled, true), isNull(workspaces.deletedAt)));
+    return rows.map((row) => toResource(row.trigger));
   }
 
   async create(trigger: TriggerResource): Promise<TriggerResource> {

@@ -20,7 +20,14 @@ export interface NamespaceUpdates {
 }
 
 export interface NamespaceRepository {
+  /** The live workspace, or `null` when it never existed or was deleted. */
   getNamespace(handle: string): Promise<Namespace | null>;
+  /**
+   * Whether `handle` was ever issued, deleted workspaces included. A deleted
+   * workspace keeps its audit trail, so its handle is never re-issued — every
+   * create path checks this, not `getNamespace`.
+   */
+  isHandleTaken(handle: string): Promise<boolean>;
   createNamespace(namespace: Namespace): Promise<void>;
   /**
    * Atomic create: writes the namespace doc, its `ownerMember` member doc,
@@ -75,10 +82,10 @@ export interface NamespaceRepository {
    */
   isAutoJoinBlocked(handle: string, uid: string): Promise<boolean>;
   /**
-   * Cascade delete: deletes every member doc, arrayRemoves the handle from
-   * each member's `users/{uid}.organizations`, then deletes the namespace
-   * doc. Firestore impl uses a single `WriteBatch`; capacity ~500 ops, so
-   * scales to ~249 members (2 ops/member + 1 namespace delete). Used by
+   * Tombstone (ADR-0035): removes every membership, ends the workspace's
+   * in-flight runs and Eval Runs and tombstones the workspace, so it drops out
+   * of every read above while its audit trail and run history stay, and
+   * `isHandleTaken` keeps answering `true`. Used by
    * DELETE /api/namespaces/:handle (owner-only).
    */
   deleteNamespaceCascade(handle: string): Promise<void>;

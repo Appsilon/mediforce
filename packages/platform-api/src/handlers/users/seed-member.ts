@@ -1,4 +1,5 @@
-import { PreconditionFailedError } from '../../errors';
+import { WorkspaceNotFoundError } from '@mediforce/platform-core';
+import { NotFoundError, PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import { readConfiguredBaseUrl } from '../../contract/config';
 
@@ -57,6 +58,9 @@ export async function seedMemberAndNotify(
     membership: params.membership,
     roles: [],
     vouchedByAdmin: params.vouchedByAdmin,
+  }).catch((error: unknown) => {
+    if (error instanceof WorkspaceNotFoundError) throw new NotFoundError(error.message);
+    throw error;
   });
 
   // Two independent decisions, and conflating them is what strands an invitee.
