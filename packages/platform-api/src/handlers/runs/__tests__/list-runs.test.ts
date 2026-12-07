@@ -130,4 +130,16 @@ describe('listRuns handler', () => {
 
     expect(result.runs).toHaveLength(3);
   });
+
+  it('gives each spawned child its own subtree cost, so a grandchild is not dropped', async () => {
+    await instanceRepo.create(buildProcessInstance({ id: 'parent', namespace: 'alpha' }));
+    await instanceRepo.create(buildProcessInstance({ id: 'child', namespace: 'alpha', totalCostUsd: 0.2, parentInstanceId: 'parent' }));
+    await instanceRepo.create(buildProcessInstance({ id: 'grandchild', namespace: 'alpha', totalCostUsd: 0.3, parentInstanceId: 'child' }));
+
+    const scope = createTestScope({ instanceRepo });
+    const result = await listRuns({ parent: 'parent', limit: 20 }, scope);
+
+    expect(result.runs.map((run) => run.id)).toEqual(['child']);
+    expect(result.runs[0]?.treeCostUsd).toBeCloseTo(0.5, 6);
+  });
 });

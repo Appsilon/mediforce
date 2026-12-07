@@ -379,6 +379,28 @@ function contract(
       expect(await repo.getChildrenInNamespaces(parent.id, [])).toEqual([]);
     });
 
+    it('getTreeCosts sums each run with every non-deleted descendant, however deep', async () => {
+      const { repo, registerWorkspace } = await factory();
+      await registerWorkspace('ws-1');
+      await registerWorkspace('ws-2');
+      const root = await repo.create(instanceFor('ws-1', { totalCostUsd: 0.1 }));
+      const mid = await repo.create(instanceFor('ws-1', { totalCostUsd: 0.2, parentInstanceId: root.id }));
+      await repo.create(instanceFor('ws-2', { totalCostUsd: 0.3, parentInstanceId: mid.id }));
+      await repo.create(instanceFor('ws-1', { parentInstanceId: mid.id }));
+      await repo.create(instanceFor('ws-1', { totalCostUsd: 5, parentInstanceId: root.id, deleted: true }));
+      const costless = await repo.create(instanceFor('ws-1'));
+      const unrelated = await repo.create(instanceFor('ws-1', { totalCostUsd: 7 }));
+
+      const costs = await repo.getTreeCosts([root.id, mid.id, costless.id, 'missing']);
+
+      expect(costs.get(root.id)).toBeCloseTo(0.6, 6);
+      expect(costs.get(mid.id)).toBeCloseTo(0.5, 6);
+      expect(costs.has(costless.id)).toBe(false);
+      expect(costs.has('missing')).toBe(false);
+      expect(costs.has(unrelated.id)).toBe(false);
+      expect(await repo.getTreeCosts([])).toEqual(new Map());
+    });
+
     it('updateIfPaused applies the update once and refuses it once the run is no longer paused for that reason', async () => {
       const { repo, registerWorkspace } = await factory();
       await registerWorkspace('ws-1');

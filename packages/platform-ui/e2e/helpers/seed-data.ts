@@ -1020,9 +1020,9 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
     };
   }
 
-  // 3-level spawn/run-workflow chain (PR #1711 review): treeCostUsd is own +
-  // every descendant's. A straight chain is the minimal case that catches a
-  // rollup which only reaches the immediate parent and stops short of the root.
+  // 3-level spawn/run-workflow chain: each run stores only its own
+  // totalCostUsd; treeCostUsd is derived on read. A straight chain is the
+  // minimal case that catches a rollup stopping short of the root.
   const COST_ROLLUP_ROOT_ID = 'proc-cost-rollup-root';
   const COST_ROLLUP_MID_ID = 'proc-cost-rollup-mid';
   const COST_ROLLUP_LEAF_ID = 'proc-cost-rollup-leaf';
@@ -1037,7 +1037,6 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
     triggerType: 'manual',
     triggerPayload: {},
     totalCostUsd: 0.3,
-    treeCostUsd: 0.3,
     parentInstanceId: COST_ROLLUP_MID_ID,
     createdAt: minutesAgo(70_002),
     updatedAt: minutesAgo(70_002),
@@ -1057,7 +1056,6 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
     triggerType: 'manual',
     triggerPayload: {},
     totalCostUsd: 0.2,
-    treeCostUsd: 0.5,
     parentInstanceId: COST_ROLLUP_ROOT_ID,
     createdAt: minutesAgo(70_001),
     updatedAt: minutesAgo(70_001),
@@ -1077,7 +1075,6 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
     triggerType: 'manual',
     triggerPayload: {},
     totalCostUsd: 0.1,
-    treeCostUsd: 0.6,
     createdAt: minutesAgo(70_000),
     updatedAt: minutesAgo(70_000),
     createdBy: 'system',

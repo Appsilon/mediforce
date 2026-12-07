@@ -94,20 +94,29 @@ export class InMemoryProcessInstanceRepository
     this.instances.set(instanceId, { ...existing, ...updates });
   }
 
-  async incrementCost(
-    instanceId: string,
-    deltaUsd: number,
-    options: { ownCost: boolean },
-  ): Promise<void> {
-    const existing = this.instances.get(instanceId);
-    if (!existing) {
-      throw new Error(`ProcessInstance not found: ${instanceId}`);
+  async getTreeCosts(instanceIds: readonly string[]): Promise<Map<string, number>> {
+    const costs = new Map<string, number>();
+    for (const rootId of instanceIds) {
+      const root = this.instances.get(rootId);
+      if (root === undefined) continue;
+      let total = 0;
+      let hasCost = false;
+      const visited = new Set<string>();
+      const pending: ProcessInstance[] = [root];
+      for (let run = pending.pop(); run !== undefined; run = pending.pop()) {
+        if (visited.has(run.id)) continue;
+        visited.add(run.id);
+        if (run.totalCostUsd !== undefined) {
+          total += run.totalCostUsd;
+          hasCost = true;
+        }
+        for (const candidate of this.instances.values()) {
+          if (candidate.parentInstanceId === run.id && candidate.deleted !== true) pending.push(candidate);
+        }
+      }
+      if (hasCost === true) costs.set(rootId, total);
     }
-    this.instances.set(instanceId, {
-      ...existing,
-      treeCostUsd: (existing.treeCostUsd ?? 0) + deltaUsd,
-      ...(options.ownCost ? { totalCostUsd: (existing.totalCostUsd ?? 0) + deltaUsd } : {}),
-    });
+    return costs;
   }
 
   async updateIfPaused(

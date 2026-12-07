@@ -270,7 +270,7 @@ export function ProcessDetail({
 
   // Children this run spawned — for the orchestrator's aggregate cost and for
   // attributing cost to the spawn/run_workflow step that started each one.
-  // `treeCostUsd` (own + every descendant, server-maintained) rather than
+  // `treeCostUsd` (own + every descendant, derived on read by the API) rather than
   // `totalCostUsd` (own only), so a grandchild's cost isn't dropped.
   const childrenQuery = useChildRuns(instance, true);
   const childRunCostByInstanceId = React.useMemo(() => {

@@ -103,6 +103,12 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
       ? this.raw.getByStatusAll(status, options)
       : this.raw.getByStatusInNamespaces(status, [...this.caller.namespaces], options);
 
+  /** Whole-tree cost per run, keyed by id. Pass only ids this wrapper
+   *  already returned — the subtree under a visible run is that run's spend,
+   *  so descendants are summed regardless of their workspace. */
+  getTreeCosts = async (instanceIds: readonly string[]): Promise<Map<string, number>> =>
+    this.raw.getTreeCosts(instanceIds);
+
   /** The runs a `spawn` step fired from `parentInstanceId`, oldest first. */
   getChildren = async (parentInstanceId: string): Promise<ProcessInstance[]> =>
     this.caller.isSystemActor

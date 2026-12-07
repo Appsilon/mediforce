@@ -229,11 +229,14 @@ export interface ProcessInstanceRepository {
   update(instanceId: string, updates: Partial<ProcessInstance>, options?: UpdateRunOptions): Promise<void>;
 
   /**
-   * Atomically adds `deltaUsd` to this instance's `treeCostUsd`, and — when
-   * `ownCost` is true — to its `totalCostUsd` too. Avoids a read-modify-write
-   * race when several steps (e.g. sibling children) finish at once.
+   * Whole-tree cost per run: each run's own `totalCostUsd` plus that of every
+   * non-deleted descendant down the `parentInstanceId` chain, however deep.
+   * Derived on read in one batched query, so it holds for runs that finished
+   * before this existed. Runs with no cost anywhere in their tree are absent.
+   * Callers pass ids they already resolved through a scoped read: a run's tree
+   * cost is its own spend, so descendants are not namespace-filtered.
    */
-  incrementCost(instanceId: string, deltaUsd: number, options: { ownCost: boolean }): Promise<void>;
+  getTreeCosts(instanceIds: readonly string[]): Promise<Map<string, number>>;
 
   /**
    * Compare-and-set: applies `updates` only while the run is still paused for

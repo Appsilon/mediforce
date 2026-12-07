@@ -101,9 +101,6 @@ function toUpdateSet(updates: Partial<ProcessInstance>): Record<string, unknown>
   if (updates.totalCostUsd !== undefined) {
     set.totalCostUsd = String(updates.totalCostUsd);
   }
-  if (updates.treeCostUsd !== undefined) {
-    set.treeCostUsd = String(updates.treeCostUsd);
-  }
   if (updates.archived !== undefined) {
     set.archivedAt = updates.archived ? new Date() : null;
   }
@@ -597,18 +594,26 @@ export class PostgresProcessInstanceRepository
       .where(eq(processInstances.id, instanceId));
   }
 
-  async incrementCost(
-    instanceId: string,
-    deltaUsd: number,
-    options: { ownCost: boolean },
-  ): Promise<void> {
-    const set: Record<string, unknown> = {
-      treeCostUsd: sql`coalesce(${processInstances.treeCostUsd}, 0) + ${deltaUsd}`,
-    };
-    if (options.ownCost) {
-      set.totalCostUsd = sql`coalesce(${processInstances.totalCostUsd}, 0) + ${deltaUsd}`;
+  async getTreeCosts(instanceIds: readonly string[]): Promise<Map<string, number>> {
+    if (instanceIds.length === 0) return new Map();
+    const roots = sql.join(instanceIds.map((id) => sql`${id}`), sql`, `);
+    // UNION (not UNION ALL) so a malformed parent cycle terminates.
+    const rows = await this.db.execute<{ root_id: string; tree_cost_usd: string | null }>(sql`
+      WITH RECURSIVE tree (root_id, id, total_cost_usd) AS (
+        SELECT id, id, total_cost_usd FROM ${processInstances} WHERE id IN (${roots})
+        UNION
+        SELECT tree.root_id, child.id, child.total_cost_usd
+        FROM ${processInstances} AS child
+        JOIN tree ON child.parent_instance_id = tree.id
+        WHERE child.deleted_at IS NULL
+      )
+      SELECT root_id, sum(total_cost_usd) AS tree_cost_usd FROM tree GROUP BY root_id
+    `);
+    const costs = new Map<string, number>();
+    for (const row of rows) {
+      if (row.tree_cost_usd !== null) costs.set(row.root_id, Number(row.tree_cost_usd));
     }
-    await this.db.update(processInstances).set(set).where(eq(processInstances.id, instanceId));
+    return costs;
   }
 
   async updateIfPaused(
@@ -912,7 +917,6 @@ function toInstance(row: typeof processInstances.$inferSelect): ProcessInstance 
         : undefined,
     previousRunSourceId: row.previousRunSourceId ?? undefined,
     totalCostUsd: row.totalCostUsd !== null ? Number(row.totalCostUsd) : undefined,
-    treeCostUsd: row.treeCostUsd !== null ? Number(row.treeCostUsd) : undefined,
     dryRun: row.dryRun === true,
     ...(row.evalRunId === null ? {} : { evalRunId: row.evalRunId }),
     ...(row.evalDefinition === null ? {} : { evalDefinition: row.evalDefinition }),

@@ -280,8 +280,9 @@ describe('listWorkflows handler', () => {
         'pauseReason',
         'status',
         'totalCostUsd',
+        'treeCostUsd',
       ]);
-      expect(preview).toMatchObject({ status: 'paused', pauseReason: 'step_failure', error: 'boom', currentStepId: 'review', totalCostUsd: 1.5 });
+      expect(preview).toMatchObject({ status: 'paused', pauseReason: 'step_failure', error: 'boom', currentStepId: 'review', totalCostUsd: 1.5, treeCostUsd: 1.5 });
     });
 
     it('returns a zeroed summary for a workflow with no runs', async () => {

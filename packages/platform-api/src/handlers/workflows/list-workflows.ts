@@ -8,6 +8,7 @@ import {
   type WorkflowDefinitionGroupSummary,
 } from '../../contract/workflows';
 import { resolveCallerWorkflowVerbs } from './_access-gate';
+import { withTreeCosts } from '../runs/_tree-cost';
 
 /**
  * List workflow definitions visible to the caller, grouped by name with the
@@ -99,7 +100,7 @@ export async function listWorkflows(
         definition: latest,
         runSummary: {
           ...rawSummary,
-          latest: rawSummary.latest.map((instance) => WorkflowRunPreviewSchema.parse(instance)),
+          latest: (await withTreeCosts(rawSummary.latest, scope)).map((instance) => WorkflowRunPreviewSchema.parse(instance)),
           stepsByVersion,
         },
         manualStartEnabled: manualStartByWorkflow.has(`${group.namespace}:${group.name}`),

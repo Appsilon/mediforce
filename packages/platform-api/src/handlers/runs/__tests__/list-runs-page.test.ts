@@ -76,4 +76,18 @@ describe('listRunsPage handler', () => {
 
     expect(result.runs.map((r) => r.id)).toEqual(['r-alpha']);
   });
+
+  it('adds each run’s whole-tree cost alongside its own totalCostUsd', async () => {
+    await instanceRepo.create(buildProcessInstance({ id: 'root', namespace: 'alpha', totalCostUsd: 0.1, createdAt: '2026-01-02T00:00:00.000Z' }));
+    await instanceRepo.create(buildProcessInstance({ id: 'child', namespace: 'alpha', totalCostUsd: 0.4, parentInstanceId: 'root', createdAt: '2026-01-01T00:00:00.000Z' }));
+
+    const scope = createTestScope({ instanceRepo });
+    const result = await listRunsPage({ namespace: 'alpha', limit: 10 }, scope);
+
+    const root = result.runs.find((run) => run.id === 'root');
+    const child = result.runs.find((run) => run.id === 'child');
+    expect(root?.totalCostUsd).toBe(0.1);
+    expect(root?.treeCostUsd).toBeCloseTo(0.5, 6);
+    expect(child?.treeCostUsd).toBeCloseTo(0.4, 6);
+  });
 });
