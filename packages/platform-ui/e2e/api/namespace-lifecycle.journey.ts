@@ -243,6 +243,33 @@ test.describe('Workspace delete vs reset — API E2E', () => {
     expect(recreate.status(), await recreate.text()).toBe(409);
   });
 
+  test('a deleted workspace\'s public workflow is readable only by a system actor', async ({ request }) => {
+    const handle = deletableOrgHandle('ns-lifecycle-public');
+    const { outsider } = await setupMultiNamespaceCallers();
+    await seedPostgresOrganizationNamespace(handle, FIXTURE_UID, 'Public Workflow');
+    const name = `public-flow-${Date.now()}`;
+
+    const register = await request.post(
+      `/api/workflow-definitions?namespace=${handle}`,
+      { headers: authHeaders, data: { ...workflowDefinition(name), visibility: 'public' } },
+    );
+    expect(register.status(), await register.text()).toBe(201);
+    const definitionPath = `/api/workflow-definitions/${name}?namespace=${handle}&version=1`;
+    const versionsPath = `/api/workflow-definitions/${name}/versions?namespace=${handle}`;
+    const outsiderBefore = await request.get(definitionPath, { headers: sessionCookieHeaders(outsider) });
+    expect(outsiderBefore.status(), await outsiderBefore.text()).toBe(200);
+
+    const deleteRes = await request.delete(`/api/namespaces/${handle}`, { headers: authHeaders });
+    expect(deleteRes.status(), await deleteRes.text()).toBe(200);
+
+    const outsiderGet = await request.get(definitionPath, { headers: sessionCookieHeaders(outsider) });
+    expect(outsiderGet.status(), await outsiderGet.text()).toBe(404);
+    const outsiderVersions = await request.get(versionsPath, { headers: sessionCookieHeaders(outsider) });
+    expect(outsiderVersions.status(), await outsiderVersions.text()).toBe(404);
+    const systemGet = await request.get(definitionPath, { headers: authHeaders });
+    expect(systemGet.status(), await systemGet.text()).toBe(200);
+  });
+
   test('a deleted workflow keeps its runs\' audit trail', async ({ request }) => {
     const handle = deletableOrgHandle('ns-lifecycle-wf');
     await seedPostgresOrganizationNamespace(handle, FIXTURE_UID, 'Workflow Delete');

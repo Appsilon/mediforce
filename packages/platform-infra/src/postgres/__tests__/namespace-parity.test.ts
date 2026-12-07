@@ -416,8 +416,8 @@ describe.skipIf(skipPg)('PostgresNamespaceRepository (parity)', () => {
               'run-1', 'run-1', now(), '{"description":"d","basis":"b","inputSnapshot":{},"outputSnapshot":{}}')
     `;
     await testClient`
-      INSERT INTO workflow_definitions (workspace, name, version, steps, transitions)
-      VALUES ('audited', 'flow', 1, '[]', '[]')
+      INSERT INTO workflow_definitions (workspace, name, version, steps, transitions, visibility)
+      VALUES ('audited', 'flow', 1, '[]', '[]', 'public')
     `;
     await testClient`
       INSERT INTO triggers (namespace, workflow_name, trigger_name, type, enabled, config, created_at, updated_at)
@@ -432,10 +432,13 @@ describe.skipIf(skipPg)('PostgresNamespaceRepository (parity)', () => {
     `;
     expect(runs).toHaveLength(1);
     expect(runs[0]?.deleted_at).not.toBeNull();
-    const definitions = await testClient<{ deleted_at: Date | null }[]>`
-      SELECT deleted_at FROM workflow_definitions WHERE workspace = 'audited'
+    const definitions = await testClient<{ deleted_at: Date | null; visibility: string }[]>`
+      SELECT deleted_at, visibility FROM workflow_definitions WHERE workspace = 'audited'
     `;
-    expect(definitions.map((row) => row.deleted_at !== null)).toEqual([true]);
+    // A public workflow goes private: with every member gone, only a system
+    // actor can still read the tombstone.
+    expect(definitions.map((row) => ({ deleted: row.deleted_at !== null, visibility: row.visibility })))
+      .toEqual([{ deleted: true, visibility: 'private' }]);
     const triggers = await testClient<{ enabled: boolean }[]>`
       SELECT enabled FROM triggers WHERE namespace = 'audited'
     `;

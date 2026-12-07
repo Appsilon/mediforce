@@ -320,6 +320,8 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
    * - Cross-workspace visibility: Skills and resource shares (both directions).
    *   `tool_catalog_entries` has no FK; private agents go, public ones lose the
    *   namespace and stay globally visible, which is what their SET NULL is for.
+   *   Workflows go private, already-deleted ones too, so a public one is no
+   *   longer readable by any user; only a system actor reads the tombstone.
    * - Stored credentials: workspace and workflow secrets, OAuth providers and
    *   agent OAuth tokens. Personal access tokens restricted to the workspace
    *   are revoked, not deleted, so audit rows naming their id stay resolvable.
@@ -359,6 +361,10 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
         .set({ revokedAt: now })
         .where(and(eq(personalAccessTokens.namespace, handle), isNull(personalAccessTokens.revokedAt)));
       await tx.update(triggers).set({ enabled: false, updatedAt: now }).where(eq(triggers.namespace, handle));
+      await tx
+        .update(workflowDefinitions)
+        .set({ visibility: 'private' })
+        .where(eq(workflowDefinitions.workspace, handle));
       await tx
         .update(workflowDefinitions)
         .set({ deletedAt: now })

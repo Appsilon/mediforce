@@ -29,7 +29,8 @@ Workspace delete stamps `workspaces.deleted_at` instead of deleting the row
 
 1. **Children are kept.** Audit events, runs, step executions, agent runs and
    their logs stay. Workflows, runs and human tasks are tombstoned
-   (`deleted_at`) so no list shows them.
+   (`deleted_at`) so no list shows them, and workflows are made private, so a
+   public one stops being readable outside the deleted workspace.
 2. **The handle is never re-issued.** Creating a workspace with a deleted
    handle is a `409 Conflict`.
 3. **Access and credentials go.** Members, process roles, join links, Skills,
