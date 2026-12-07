@@ -54,7 +54,9 @@ is returned once, by `POST /api/tokens`; the table `personal_access_tokens`
 stores the SHA-256 of it (base64url, unpadded), a display prefix (`mf_pat_` +
 four characters), name, optional `namespace`, optional `expires_at`,
 `last_used_at` (written at most once an hour), `revoked_at`. A restricted
-token's row cascades with its workspace — nulling `namespace` would widen it.
+token is revoked when its workspace is deleted (the workspace row itself is
+kept, [ADR-0035](./0035-deleted-workspace-is-a-tombstone.md)) — nulling
+`namespace` would widen it.
 
 **5. Carriers.** `Authorization: Bearer mf_pat_…` or `X-Api-Key: mf_pat_…`. The
 second is what lets the CLI and MCP use a token unchanged

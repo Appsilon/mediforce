@@ -90,6 +90,7 @@ export interface EvaluationRepository {
   /**
    * Every Eval Run the heartbeat must move on, across workspaces: the running
    * ones, and any other — a cancelled one — with a trial still running or scoring.
+   * Never one of a deleted workspace: its delete ends them.
    */
   listEvalRunIdsToDrive(): Promise<string[]>;
   /** Applies `patch` only while the run is in `from`; true when it did. */

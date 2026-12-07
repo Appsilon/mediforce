@@ -6,7 +6,8 @@ import {
 } from '@mediforce/platform-core/testing';
 import { InMemoryNamespaceRepo, createTestScope } from '../../../testing/index';
 import { seedMemberAndNotify } from '../seed-member';
-import { PreconditionFailedError } from '../../../errors';
+import { NotFoundError, PreconditionFailedError } from '../../../errors';
+import { WorkspaceNotFoundError } from '@mediforce/platform-core';
 import { PLATFORM_BASE_URL_SETTING_KEY } from '../../../contract/config';
 import type {
   InviteNotificationService,
@@ -247,5 +248,22 @@ describe('seedMemberAndNotify', () => {
     await expect(seedMemberAndNotify(baseParams, scope)).rejects.toBeInstanceOf(
       PreconditionFailedError,
     );
+  });
+
+  // A deleted workspace keeps its row (#1313); the seed refuses it, and the
+  // caller sees a 404 rather than a 500.
+  it('turns a seed into a missing or deleted workspace into NotFoundError', async () => {
+    const inviteService = inviteServiceReturning({ uid: 'uid-new', isExisting: false });
+    inviteService.seedInvite = vi.fn(async () => {
+      throw new WorkspaceNotFoundError('alpha');
+    });
+    const scope = createTestScope({
+      namespaceRepo,
+      auditRepo,
+      inviteService,
+      inviteNotificationService: recordingNotifier(),
+    });
+
+    await expect(seedMemberAndNotify(baseParams, scope)).rejects.toBeInstanceOf(NotFoundError);
   });
 });

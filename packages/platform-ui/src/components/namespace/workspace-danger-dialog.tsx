@@ -36,14 +36,15 @@ const COPY: Record<WorkspaceDangerMode, {
     workingLabel: 'Deleting workspace...',
     describe: (handle) => (
       <>
-        This permanently deletes <span className="font-semibold text-foreground">@{handle}</span>,
-        removes every member, and destroys every workflow, run, task and secret it holds. It cannot
-        be undone.
+        This deletes <span className="font-semibold text-foreground">@{handle}</span> for everyone:
+        it removes every member and secret, stops every run in progress, and hides every workflow,
+        run and task it holds. It cannot be undone.
       </>
     ),
-    // The workspace row itself goes, and `agent_runs.workspace` is
-    // ON DELETE CASCADE — agent runs really do disappear with it.
-    cascadeNote: 'All runs, tasks, and agent runs in this workspace will be removed.',
+    // A tombstone (ADR-0035): the workspace row stays, so its runs, agent runs
+    // and audit events outlive it, readable only with the platform API key.
+    cascadeNote:
+      'Its audit trail and run history are kept for compliance, and its handle cannot be used again.',
   },
   reset: {
     title: 'Reset Workspace',

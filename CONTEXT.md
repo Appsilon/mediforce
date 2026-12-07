@@ -17,7 +17,7 @@ One running Mediforce installation with its own database, Users and Workspaces. 
 _Avoid_: "environment" for a slice of one Deployment; "the instance" when several are in play.
 
 **Workspace**:
-An isolated scope of work in a Deployment, owning its workflows, runs, agents, skills, secrets and catalogs; `personal` (one per User) or `organization` (shared).
+An isolated scope of work in a Deployment, owning its workflows, runs, agents, skills, secrets and catalogs; `personal` (one per User) or `organization` (shared). Deleting one keeps its audit trail and run history, and its handle is never re-issued.
 _Avoid_: Namespace (code/CLI name), Tenant (= the whole Deployment).
 
 **Workflow**:

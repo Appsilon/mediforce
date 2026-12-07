@@ -21,6 +21,8 @@ export class InMemoryNamespaceRepo implements NamespaceRepository {
   readonly userOrganizations = new Map<string, string[]>();
   /** `${handle}\u0000${uid}` of members removed — see `isAutoJoinBlocked`. */
   readonly autoJoinBlocks = new Set<string>();
+  /** Handles of soft-deleted namespaces — taken for good, see `isHandleTaken`. */
+  readonly deletedHandles = new Set<string>();
 
   /** Seed a namespace doc without touching the member subcollection. */
   seedNamespace(namespace: Namespace): void {
@@ -37,6 +39,9 @@ export class InMemoryNamespaceRepo implements NamespaceRepository {
 
   async getNamespace(handle: string): Promise<Namespace | null> {
     return this.namespaces.get(handle) ?? null;
+  }
+  async isHandleTaken(handle: string): Promise<boolean> {
+    return this.namespaces.has(handle) || this.deletedHandles.has(handle);
   }
   async createNamespace(namespace: Namespace): Promise<void> {
     this.namespaces.set(namespace.handle, namespace);
@@ -108,6 +113,7 @@ export class InMemoryNamespaceRepo implements NamespaceRepository {
     }
     this.members.delete(handle);
     this.namespaces.delete(handle);
+    this.deletedHandles.add(handle);
   }
   async getMember(handle: string, uid: string): Promise<NamespaceMember | null> {
     return this.members.get(handle)?.find((m) => m.uid === uid) ?? null;

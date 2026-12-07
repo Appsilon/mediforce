@@ -34,8 +34,8 @@ place `uses` is incremented, and it takes the row `FOR UPDATE` before checking
 the cap — without that, two attendees redeeming the last seat both succeed.
 `PostgresPersonalAccessTokenRepository`
 ([ADR-0032](../../docs/adr/0032-personal-access-tokens.md)) follows the same
-rule, and a workspace-restricted token's row cascades with its workspace rather
-than nulling — a NULL `namespace` means "every workspace".
+rule, and a workspace-restricted token is revoked when its workspace is deleted
+rather than nulled — a NULL `namespace` means "every workspace".
 
 The exception proves the rule: `PostgresWebhookRepository`
 ([ADR-0033](../../docs/adr/0033-outbound-event-webhooks.md)) encrypts a signing

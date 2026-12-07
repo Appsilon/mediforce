@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import {
   AcceptanceCriteriaVersionSchema,
   StepQualificationSchema,
@@ -54,6 +54,7 @@ import {
   mcpEvalPolicies,
   stepQualifications,
 } from '../schema/evaluation';
+import { workspaces } from '../schema/workspace';
 
 type OwnerColumns = {
   workspace: PgColumn;
@@ -578,9 +579,14 @@ export class PostgresEvaluationRepository implements EvaluationRepository {
   }
 
   async listEvalRunIdsToDrive(): Promise<string[]> {
-    const running = await this.db.select({ id: evalRuns.id }).from(evalRuns).where(eq(evalRuns.status, 'running'));
+    // A deleted workspace's Eval Runs are cancelled by the delete; never drive one again.
+    const running = await this.db.select({ id: evalRuns.id }).from(evalRuns)
+      .innerJoin(workspaces, eq(workspaces.handle, evalRuns.workspace))
+      .where(and(eq(evalRuns.status, 'running'), isNull(workspaces.deletedAt)));
     const inFlight = await this.db.selectDistinct({ id: evalTrials.evalRunId }).from(evalTrials)
-      .where(inArray(evalTrials.status, ['running', 'scoring']));
+      .innerJoin(evalRuns, eq(evalRuns.id, evalTrials.evalRunId))
+      .innerJoin(workspaces, eq(workspaces.handle, evalRuns.workspace))
+      .where(and(inArray(evalTrials.status, ['running', 'scoring']), isNull(workspaces.deletedAt)));
     return [...new Set([...running, ...inFlight].map((row) => row.id))];
   }
 

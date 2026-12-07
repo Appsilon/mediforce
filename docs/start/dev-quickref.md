@@ -92,6 +92,12 @@ cascade does the rest. Your personal namespace is never touched. A journey that
 creates a new handle must add it to `fixtureHandles` in
 [e2e/helpers/postgres-seed.ts](../../packages/platform-ui/e2e/helpers/postgres-seed.ts).
 
+**A workspace deleted through the API keeps its handle.** Delete is a tombstone
+([ADR-0035](../adr/0035-deleted-workspace-is-a-tombstone.md)), so re-creating
+the handle is a 409 — locally too. Only the SQL wipe in `postgres-seed.ts` frees
+it; a journey that deletes a workspace must stamp a unique handle per run (see
+`ns-lifecycle-*`) and cover its prefix there.
+
 **Builds are never stale.** `build:e2e` stamps a hash of the source tree into
 `.next/BUILD_SOURCE_HASH` and `start:e2e` rebuilds when it no longer matches
 ([e2e_build_gate.py](../../packages/platform-ui/scripts/e2e_build_gate.py)).

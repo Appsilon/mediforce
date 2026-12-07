@@ -12,6 +12,8 @@ import type {
 } from '@mediforce/platform-core';
 import { InMemoryNamespaceRepository } from '@mediforce/platform-core/testing';
 import { PostgresNamespaceRepository } from '../repositories/namespace-repository';
+import { PostgresProcessInstanceRepository } from '../repositories/process-instance-repository';
+import { PostgresEvaluationRepository } from '../repositories/evaluation-repository';
 import * as schema from '../schema/index';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -218,6 +220,21 @@ function contract(name: string, factory: () => Promise<NamespaceRepository>) {
       expect((await repo.getMembers('survivor')).map((m) => m.uid)).toEqual(['user-3']);
     });
 
+    it('a deleted namespace drops out of every member read but keeps its handle taken', async () => {
+      await repo.createNamespace(nsBase());
+      await repo.addMember('appsilon', memberBase({ uid: 'user-1', role: 'owner' }));
+
+      await repo.deleteNamespaceCascade('appsilon');
+
+      expect(await repo.getNamespace('appsilon')).toBeNull();
+      expect(await repo.getUserNamespaces('user-1')).toEqual([]);
+      expect(await repo.getNamespacesByUser('user-1')).toEqual([]);
+      expect(await repo.getMembershipsForUser('user-1')).toEqual([]);
+      // Never re-claimable: a new owner would inherit the old audit trail.
+      expect(await repo.isHandleTaken('appsilon')).toBe(true);
+      expect(await repo.isHandleTaken('never-created')).toBe(false);
+    });
+
     it('getMembers returns all members in a namespace and nothing from siblings', async () => {
       await repo.createNamespace(nsBase());
       await repo.createNamespace(nsBase({ handle: 'other-ws', displayName: 'Other' }));
@@ -375,6 +392,172 @@ describe.skipIf(skipPg)('PostgresNamespaceRepository (parity)', () => {
     // The public agent survives (other workspaces may reference it) but loses
     // the dead handle; the private one goes with its workspace.
     expect(surviving).toEqual([{ id: 'public-agent', namespace: null }]);
+  });
+
+  // Postgres-specific (issue #1313): deleting a workspace is a soft delete, so
+  // nothing that hangs off it by `ON DELETE CASCADE` goes with it — the audit
+  // trail and the run history survive; the workflows and runs are tombstoned so
+  // no list shows them, and its schedules stop firing.
+  it('deleteNamespaceCascade keeps audit events and runs, and stops the workspace', async () => {
+    await testClient.unsafe(
+      `TRUNCATE TABLE "${schemaName}"."workspace_members", "${schemaName}"."workspaces" CASCADE`,
+    );
+    const db = drizzle(testClient, { schema });
+    const repo = new PostgresNamespaceRepository(db);
+    await repo.createNamespace(nsBase({ handle: 'audited' }));
+    await testClient`
+      INSERT INTO process_instances (id, workspace, definition_name, definition_version, status, trigger_type)
+      VALUES ('run-1', 'audited', 'flow', '1', 'running', 'manual')
+    `;
+    await testClient`
+      INSERT INTO audit_events (workspace, actor_id, actor_type, actor_role, action, entity_type,
+                                entity_id, process_instance_id, timestamp, payload)
+      VALUES ('audited', 'user-1', 'user', 'operator', 'process.started', 'process_instance',
+              'run-1', 'run-1', now(), '{"description":"d","basis":"b","inputSnapshot":{},"outputSnapshot":{}}')
+    `;
+    await testClient`
+      INSERT INTO workflow_definitions (workspace, name, version, steps, transitions)
+      VALUES ('audited', 'flow', 1, '[]', '[]')
+    `;
+    await testClient`
+      INSERT INTO triggers (namespace, workflow_name, trigger_name, type, enabled, config, created_at, updated_at)
+      VALUES ('audited', 'flow', 'nightly', 'cron', true, '{"schedule":"0 0 * * *"}', now(), now())
+    `;
+
+    await repo.deleteNamespaceCascade('audited');
+
+    expect(await testClient`SELECT id FROM audit_events WHERE workspace = 'audited'`).toHaveLength(1);
+    const runs = await testClient<{ deleted_at: Date | null }[]>`
+      SELECT deleted_at FROM process_instances WHERE id = 'run-1'
+    `;
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.deleted_at).not.toBeNull();
+    const definitions = await testClient<{ deleted_at: Date | null }[]>`
+      SELECT deleted_at FROM workflow_definitions WHERE workspace = 'audited'
+    `;
+    expect(definitions.map((row) => row.deleted_at !== null)).toEqual([true]);
+    const triggers = await testClient<{ enabled: boolean }[]>`
+      SELECT enabled FROM triggers WHERE namespace = 'audited'
+    `;
+    expect(triggers).toEqual([{ enabled: false }]);
+  });
+
+  // Postgres-specific (issue #1313): the hard delete's FK cascade used to take
+  // in-flight work with it. A tombstone keeps the rows, so the delete must end
+  // that work itself, and the heartbeat sweeps must not pick it up again.
+  it('deleteNamespaceCascade ends in-flight runs, Eval Runs and webhooks, and the sweeps skip them', async () => {
+    await testClient.unsafe(
+      `TRUNCATE TABLE "${schemaName}"."workspace_members", "${schemaName}"."workspaces" CASCADE`,
+    );
+    const db = drizzle(testClient, { schema });
+    const repo = new PostgresNamespaceRepository(db);
+    const runs = new PostgresProcessInstanceRepository(db);
+    const evaluation = new PostgresEvaluationRepository(db);
+    await repo.createNamespace(nsBase({ handle: 'busy' }));
+    await repo.createNamespace(nsBase({ handle: 'bystander' }));
+    await testClient`
+      INSERT INTO process_instances (id, workspace, definition_name, definition_version, status, trigger_type,
+                                     pause_reason, created_by)
+      VALUES ('run-running', 'busy', 'flow', '1', 'running', 'manual', NULL, 'user-1'),
+             ('run-timer', 'busy', 'flow', '1', 'paused', 'cron', 'waiting_for_timer', 'user-1'),
+             ('run-done', 'busy', 'flow', '1', 'completed', 'manual', NULL, 'user-1'),
+             ('run-other', 'bystander', 'flow', '1', 'running', 'manual', NULL, 'user-1')
+    `;
+    await testClient`
+      INSERT INTO step_executions (id, process_instance_id, step_id, status)
+      VALUES ('exec-1', 'run-running', 'draft', 'running')
+    `;
+    await testClient`
+      INSERT INTO agent_runs (workspace, process_instance_id, step_id, plugin_id, autonomy_level, status)
+      VALUES ('busy', 'run-running', 'draft', 'claude-code-agent', 'L2', 'running')
+    `;
+    await testClient`
+      INSERT INTO human_tasks (id, workspace, process_instance_id, step_id, assigned_role, status, creation_reason)
+      VALUES ('task-1', 'busy', 'run-running', 'review', 'reviewer', 'pending', 'human_executor')
+    `;
+    const datasetId = '00000000-0000-4000-8000-000000000001';
+    const evalRunId = '00000000-0000-4000-8000-000000000002';
+    await testClient`
+      INSERT INTO eval_dataset_versions (id, workspace, workflow_name, step_id, version, case_ids,
+                                         contains_production_data, created_by)
+      VALUES (${datasetId}, 'busy', 'flow', 'draft', 1, '[]', false, 'user-1')
+    `;
+    await testClient`
+      INSERT INTO eval_runs (id, workspace, workflow_name, step_id, dataset_version_id, case_ids,
+                             trials_per_case, concurrency, evaluators, mcp_policy, estimate,
+                             budget_usd, status, created_by)
+      VALUES (${evalRunId}, 'busy', 'flow', 'draft', ${datasetId}, '[]', 1, 1, '[]', '{}', '{}',
+              10, 'running', 'user-1')
+    `;
+    await testClient`
+      INSERT INTO eval_trials (id, eval_run_id, case_id, trial_index, status)
+      VALUES ('00000000-0000-4000-8000-000000000003', ${evalRunId}, ${datasetId}, 0, 'pending'),
+             ('00000000-0000-4000-8000-000000000004', ${evalRunId}, ${datasetId}, 1, 'running')
+    `;
+    // A cancelled Eval Run can still have a trial running: the heartbeat used
+    // to drive it to the end, but no sweep reaches a deleted workspace.
+    const cancelledEvalRunId = '00000000-0000-4000-8000-000000000005';
+    await testClient`
+      INSERT INTO eval_runs (id, workspace, workflow_name, step_id, dataset_version_id, case_ids,
+                             trials_per_case, concurrency, evaluators, mcp_policy, estimate,
+                             budget_usd, status, created_by)
+      VALUES (${cancelledEvalRunId}, 'busy', 'flow', 'draft', ${datasetId}, '[]', 1, 1, '[]', '{}', '{}',
+              10, 'cancelled', 'user-1')
+    `;
+    await testClient`
+      INSERT INTO eval_trials (id, eval_run_id, case_id, trial_index, status)
+      VALUES ('00000000-0000-4000-8000-000000000006', ${cancelledEvalRunId}, ${datasetId}, 2, 'running')
+    `;
+    const comparisonId = '00000000-0000-4000-8000-000000000007';
+    await testClient`
+      INSERT INTO eval_comparisons (id, workspace, workflow_name, step_id, dataset_version_id, trials_per_case,
+                                    baseline_eval_run_id, baseline_reused, status, budget_usd, created_by)
+      VALUES (${comparisonId}, 'busy', 'flow', 'draft', ${datasetId}, 1, ${evalRunId}, false, 'running', 10, 'user-1')
+    `;
+    await testClient`
+      INSERT INTO webhook_subscriptions (id, namespace, url, events, encrypted_signing_secret, created_by)
+      VALUES ('sub-1', 'busy', 'https://example.com/hook', '{run.completed}', 'ciphertext', 'user-1')
+    `;
+    await testClient`
+      INSERT INTO webhook_deliveries (id, subscription_id, namespace, run_id, event, next_attempt_at)
+      VALUES ('delivery-1', 'sub-1', 'busy', 'run-done', '{}', now())
+    `;
+
+    await repo.deleteNamespaceCascade('busy');
+
+    const runRows = await testClient<{ id: string; status: string; error: string | null }[]>`
+      SELECT id, status, error FROM process_instances WHERE workspace = 'busy' ORDER BY id
+    `;
+    expect(runRows).toEqual([
+      { id: 'run-done', status: 'completed', error: null },
+      { id: 'run-running', status: 'failed', error: 'Workspace deleted' },
+      { id: 'run-timer', status: 'failed', error: 'Workspace deleted' },
+    ]);
+    expect(await testClient`SELECT status, error FROM step_executions WHERE id = 'exec-1'`)
+      .toEqual([{ status: 'failed', error: 'Workspace deleted' }]);
+    expect(await testClient`SELECT status, fallback_reason FROM agent_runs WHERE process_instance_id = 'run-running'`)
+      .toEqual([{ status: 'error', fallback_reason: 'Workspace deleted' }]);
+    expect(await testClient`SELECT status FROM human_tasks WHERE id = 'task-1'`)
+      .toEqual([{ status: 'cancelled' }]);
+    expect(await testClient`SELECT status FROM eval_runs WHERE id = ${evalRunId}`)
+      .toEqual([{ status: 'cancelled' }]);
+    expect(await testClient`SELECT status, error FROM eval_trials ORDER BY trial_index`).toEqual([
+      { status: 'skipped', error: 'Workspace deleted' },
+      { status: 'failed', error: 'Workspace deleted' },
+      { status: 'failed', error: 'Workspace deleted' },
+    ]);
+    expect(await testClient`SELECT status FROM eval_comparisons WHERE id = ${comparisonId}`)
+      .toEqual([{ status: 'cancelled' }]);
+    expect(await testClient`SELECT id FROM webhook_subscriptions WHERE namespace = 'busy'`).toHaveLength(0);
+    expect(await testClient`SELECT id FROM webhook_deliveries WHERE namespace = 'busy' AND status = 'pending'`)
+      .toHaveLength(0);
+
+    // A driver that was mid-step when the delete landed can still write
+    // `running` back; the sweeps must not re-kick it or drive its Eval Run.
+    await testClient`UPDATE process_instances SET status = 'running' WHERE id = 'run-running'`;
+    await testClient`UPDATE eval_runs SET status = 'running' WHERE id = ${evalRunId}`;
+    expect((await runs.getByStatusAll('running')).map((run) => run.id)).toEqual(['run-other']);
+    expect(await evaluation.listEvalRunIdsToDrive()).toEqual([]);
   });
 
   // Postgres-specific: the ADR-0019 role cascade. The in-memory contract cannot

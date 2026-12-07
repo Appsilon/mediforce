@@ -95,9 +95,10 @@ is refused.
 
 Same shape as `workflow_access` (ADR-0019): one row per
 `(resourceKind, ownerNamespace, resourceId, targetNamespace)`, deleted on
-unshare rather than flagged inactive. Deleting either Namespace cascades the
-delete at the database level (`resource_shares` FKs to `workspaces.handle`,
-`ON DELETE CASCADE`). A Skill or Agent has no such FK — its id is not a key
+unshare rather than flagged inactive. Deleting either Namespace deletes its
+share rows in the same transaction (`deleteNamespaceCascade`; a deleted
+workspace's row is kept, [ADR-0035](./0035-deleted-workspace-is-a-tombstone.md),
+so the `ON DELETE CASCADE` FK alone no longer fires). A Skill or Agent has no such FK — its id is not a key
 into a single table the share row could reference — so deleting it revokes
 its shares explicitly, before the delete, in `delete-skill.ts` /
 `delete-agent.ts`: there is nothing left to grant either way.

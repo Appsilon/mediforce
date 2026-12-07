@@ -13,9 +13,11 @@ import { workspaces } from './workspace';
  * `namespace` → `metadata`, `last_used_at` → `lastRequest`, `revoked_at` →
  * `enabled = false`, `scopes` → `permissions`.
  *
- * `namespace` cascades on workspace delete rather than nulling: a NULL
- * namespace means "every workspace the user is a member of", so SET NULL would
- * widen a restricted token the moment its workspace went away.
+ * `namespace` is never nulled: a NULL namespace means "every workspace the
+ * user is a member of", so nulling would widen a restricted token. A deleted
+ * workspace keeps its row (ADR-0035), so the FK cascade no longer fires;
+ * `deleteNamespaceCascade` stamps `revoked_at` on the workspace's tokens
+ * instead, keeping their ids resolvable from the audit trail.
  */
 export const personalAccessTokens = pgTable(
   'personal_access_tokens',

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import {
   NamespaceSchema,
   NamespaceMemberSchema,
@@ -11,10 +11,37 @@ import {
   type MemberModelSettingsUpdate,
 } from '@mediforce/platform-core';
 import type { Database } from '../client';
-import { workspaces, workspaceMembers, workspaceAutojoinBlocks } from '../schema/workspace';
+import {
+  workspaces,
+  workspaceMembers,
+  workspaceAutojoinBlocks,
+  workspaceJoinLinks,
+} from '../schema/workspace';
 import { agents } from '../schema/agent-definition';
 import { toolCatalogEntries } from '../schema/tool-catalog';
 import { userRoles } from '../schema/user-role';
+import { skills } from '../schema/skill';
+import { resourceShares } from '../schema/resource-share';
+import { namespaceSecrets } from '../schema/namespace-secret';
+import { workflowSecrets } from '../schema/workflow-secret';
+import { oauthProviders } from '../schema/oauth-provider';
+import { agentOAuthTokens } from '../schema/agent-oauth-token';
+import { personalAccessTokens } from '../schema/personal-access-token';
+import { triggers } from '../schema/trigger';
+import { workflowDefinitions } from '../schema/workflow-definition';
+import { processInstances, stepExecutions } from '../schema/process-instance';
+import { humanTasks } from '../schema/human-task';
+import { agentRuns } from '../schema/agent-run';
+import { evalComparisons, evalRuns, evalTrials } from '../schema/evaluation';
+import { webhookSubscriptions } from '../schema/webhook';
+
+/** A workspace is live until `deleted_at` is stamped (issue #1313). */
+const isLive = isNull(workspaces.deletedAt);
+
+/** Why work still in flight when its workspace was deleted ended. */
+const WORKSPACE_DELETED = 'Workspace deleted';
+
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 /**
  * Postgres-backed NamespaceRepository (ADR-0001).
@@ -35,10 +62,19 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     const rows = await this.db
       .select()
       .from(workspaces)
-      .where(eq(workspaces.handle, handle))
+      .where(and(eq(workspaces.handle, handle), isLive))
       .limit(1);
     const row = rows[0];
     return row ? toNamespace(row) : null;
+  }
+
+  async isHandleTaken(handle: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ handle: workspaces.handle })
+      .from(workspaces)
+      .where(eq(workspaces.handle, handle))
+      .limit(1);
+    return rows.length > 0;
   }
 
   async createNamespace(namespace: Namespace): Promise<void> {
@@ -119,7 +155,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     const personalRows = await this.db
       .select()
       .from(workspaces)
-      .where(eq(workspaces.linkedUserId, uid));
+      .where(and(eq(workspaces.linkedUserId, uid), isLive));
     const personal = personalRows.map((r) => toNamespace(r));
 
     const organizations = await this.getUserNamespaces(uid);
@@ -269,23 +305,39 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
   }
 
   /**
-   * Delete the workspace and everything it owns. Workflows, runs, tasks,
-   * triggers, secrets and audit rows carry an `ON DELETE CASCADE` FK to
-   * `workspaces.handle`, so dropping the row is enough for them. Two tables
-   * do not, and are cleared explicitly here — a handle is re-claimable
-   * (personal handles are derived from the email local part), so anything
-   * keyed on the dead handle would resurface inside whoever claims it next:
+   * Soft-delete the workspace (issue #1313): stamp `deleted_at` instead of
+   * dropping the row. Every `ON DELETE CASCADE` child therefore survives — the
+   * audit trail, runs, step executions and agent logs stay readable to a system
+   * actor — and the handle stays taken, so nobody who claims it next inherits
+   * that history.
    *
-   * - `tool_catalog_entries` has no FK at all (composite PK workspace + id).
-   * - `agents` uses `ON DELETE SET NULL` on `workspace` so public agents
-   *   other workspaces reference stay resolvable, but its `namespace` mirror
-   *   (the column the visibility filter actually reads) has no FK and keeps
-   *   pointing at the dead handle. Private agents die with their workspace;
-   *   public ones lose the namespace and stay globally visible, which is what
-   *   the SET NULL was for.
+   * What would keep *acting* or *being seen* after the delete goes now, in the
+   * same transaction:
+   *
+   * - Access: members, their process roles and join links.
+   * - Schedules: triggers are disabled; workflows, runs and human tasks are
+   *   tombstoned so no list shows them (the per-workflow delete's semantics).
+   * - Cross-workspace visibility: Skills and resource shares (both directions).
+   *   `tool_catalog_entries` has no FK; private agents go, public ones lose the
+   *   namespace and stay globally visible, which is what their SET NULL is for.
+   * - Stored credentials: workspace and workflow secrets, OAuth providers and
+   *   agent OAuth tokens. Personal access tokens restricted to the workspace
+   *   are revoked, not deleted, so audit rows naming their id stay resolvable.
+   * - In-flight work (the hard delete's cascade used to take it): unfinished
+   *   runs fail with `Workspace deleted` (their running step executions and
+   *   agent runs too, open human tasks are cancelled), open Eval Runs and
+   *   Comparisons are cancelled and their unfinished trials end. Webhook
+   *   subscriptions are deleted, and their queued deliveries with them (FK
+   *   cascade). The heartbeat sweeps also skip deleted workspaces, for a driver
+   *   that writes `running` back after this commits.
+   *
+   * Left on purpose: `image_catalog`, `cowork_sessions`, `handoffs`,
+   * `workflow_access` and `workflow_assistant_instructions` rows. Nothing reads
+   * them without a live workspace or a live workflow, and they are history.
    */
   async deleteNamespaceCascade(handle: string): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const now = new Date();
       await tx.delete(toolCatalogEntries).where(eq(toolCatalogEntries.workspace, handle));
       await tx
         .delete(agents)
@@ -294,11 +346,88 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
         .update(agents)
         .set({ namespace: null })
         .where(eq(agents.namespace, handle));
+      await tx.delete(skills).where(eq(skills.workspace, handle));
+      await tx
+        .delete(resourceShares)
+        .where(or(eq(resourceShares.ownerWorkspace, handle), eq(resourceShares.targetWorkspace, handle)));
+      await tx.delete(namespaceSecrets).where(eq(namespaceSecrets.workspace, handle));
+      await tx.delete(workflowSecrets).where(eq(workflowSecrets.workspace, handle));
+      await tx.delete(agentOAuthTokens).where(eq(agentOAuthTokens.workspace, handle));
+      await tx.delete(oauthProviders).where(eq(oauthProviders.workspace, handle));
+      await tx
+        .update(personalAccessTokens)
+        .set({ revokedAt: now })
+        .where(and(eq(personalAccessTokens.namespace, handle), isNull(personalAccessTokens.revokedAt)));
+      await tx.update(triggers).set({ enabled: false, updatedAt: now }).where(eq(triggers.namespace, handle));
+      await tx
+        .update(workflowDefinitions)
+        .set({ deletedAt: now })
+        .where(and(eq(workflowDefinitions.workspace, handle), isNull(workflowDefinitions.deletedAt)));
+      await this.endInFlightWork(tx, handle, now);
+      await tx
+        .update(processInstances)
+        .set({ deletedAt: now })
+        .where(and(eq(processInstances.workspace, handle), isNull(processInstances.deletedAt)));
+      await tx
+        .update(humanTasks)
+        .set({ deletedAt: now })
+        .where(and(eq(humanTasks.workspace, handle), isNull(humanTasks.deletedAt)));
+      await tx.delete(workspaceJoinLinks).where(eq(workspaceJoinLinks.workspace, handle));
+      await tx.delete(userRoles).where(eq(userRoles.namespace, handle));
       await tx
         .delete(workspaceMembers)
         .where(eq(workspaceMembers.workspace, handle));
-      await tx.delete(workspaces).where(eq(workspaces.handle, handle));
+      await tx.update(workspaces).set({ deletedAt: now }).where(eq(workspaces.handle, handle));
     });
+  }
+
+  private async endInFlightWork(tx: Transaction, handle: string, now: Date): Promise<void> {
+    const unfinishedRuns = await tx
+      .update(processInstances)
+      .set({ status: 'failed', error: WORKSPACE_DELETED, updatedAt: now })
+      .where(and(eq(processInstances.workspace, handle), inArray(processInstances.status, ['created', 'running', 'paused'])))
+      .returning({ id: processInstances.id });
+    const runIds = unfinishedRuns.map((run) => run.id);
+    if (runIds.length > 0) {
+      await tx
+        .update(stepExecutions)
+        .set({ status: 'failed', error: WORKSPACE_DELETED, completedAt: now })
+        .where(and(inArray(stepExecutions.processInstanceId, runIds), eq(stepExecutions.status, 'running')));
+      await tx
+        .update(agentRuns)
+        .set({ status: 'error', fallbackReason: WORKSPACE_DELETED, completedAt: now })
+        .where(and(inArray(agentRuns.processInstanceId, runIds), eq(agentRuns.status, 'running')));
+    }
+    await tx
+      .update(humanTasks)
+      .set({ status: 'cancelled' })
+      .where(and(eq(humanTasks.workspace, handle), inArray(humanTasks.status, ['pending', 'claimed'])));
+
+    await tx
+      .update(evalRuns)
+      .set({ status: 'cancelled', completedAt: now })
+      .where(and(eq(evalRuns.workspace, handle), inArray(evalRuns.status, ['prepared', 'running'])));
+    // Every Eval Run of the workspace, not only the ones just cancelled: an
+    // already cancelled or budget_exceeded run can still have a trial running,
+    // and the heartbeat no longer drives a deleted workspace's runs.
+    const workspaceEvalRunIds = tx
+      .select({ id: evalRuns.id })
+      .from(evalRuns)
+      .where(eq(evalRuns.workspace, handle));
+    await tx
+      .update(evalTrials)
+      .set({ status: 'skipped', error: WORKSPACE_DELETED, completedAt: now })
+      .where(and(inArray(evalTrials.evalRunId, workspaceEvalRunIds), eq(evalTrials.status, 'pending')));
+    await tx
+      .update(evalTrials)
+      .set({ status: 'failed', error: WORKSPACE_DELETED, completedAt: now })
+      .where(and(inArray(evalTrials.evalRunId, workspaceEvalRunIds), inArray(evalTrials.status, ['running', 'scoring'])));
+    await tx
+      .update(evalComparisons)
+      .set({ status: 'cancelled', completedAt: now })
+      .where(and(eq(evalComparisons.workspace, handle), inArray(evalComparisons.status, ['prepared', 'running'])));
+
+    await tx.delete(webhookSubscriptions).where(eq(webhookSubscriptions.namespace, handle));
   }
 
   async getMember(handle: string, uid: string): Promise<NamespaceMember | null> {
@@ -334,7 +463,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     const rows = await this.db
       .select()
       .from(workspaces)
-      .where(inArray(workspaces.handle, handles));
+      .where(and(inArray(workspaces.handle, handles), isLive));
     return rows.map((r) => toNamespace(r));
   }
 
@@ -343,12 +472,13 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     const orgRows = await this.db
       .select({ handle: workspaceMembers.workspace, role: workspaceMembers.role })
       .from(workspaceMembers)
-      .where(eq(workspaceMembers.uid, uid));
+      .innerJoin(workspaces, eq(workspaces.handle, workspaceMembers.workspace))
+      .where(and(eq(workspaceMembers.uid, uid), isLive));
     // Implicit personal-workspace owner via workspaces.linkedUserId.
     const personalRows = await this.db
       .select({ handle: workspaces.handle })
       .from(workspaces)
-      .where(eq(workspaces.linkedUserId, uid));
+      .where(and(eq(workspaces.linkedUserId, uid), isLive));
 
     const out: NamespaceMembership[] = personalRows.map((r) => ({
       handle: r.handle,

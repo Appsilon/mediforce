@@ -31,6 +31,7 @@ import {
   stepExecutions,
   agentEvents,
 } from '../schema/process-instance';
+import { workspaces } from '../schema/workspace';
 
 const ACTIVE_STATUSES: readonly InstanceStatus[] = ['running', 'created', 'paused'];
 const NON_TERMINAL_STATUSES: readonly InstanceStatus[] = ['running', 'created', 'paused'];
@@ -518,17 +519,21 @@ export class PostgresProcessInstanceRepository
     status: InstanceStatus,
     options: RunStatusQueryOptions = {},
   ): Promise<ProcessInstance[]> {
+    // A deleted workspace's runs are ended by the delete; skipping them here
+    // keeps the heartbeat sweeps from re-kicking one a driver wrote back.
     const rows = await this.db
-      .select()
+      .select({ run: processInstances })
       .from(processInstances)
+      .innerJoin(workspaces, eq(workspaces.handle, processInstances.workspace))
       .where(
         and(
           eq(processInstances.status, status),
+          isNull(workspaces.deletedAt),
           options.updatedSince === undefined ? undefined : gt(processInstances.updatedAt, options.updatedSince),
         ),
       )
       .orderBy(desc(processInstances.createdAt));
-    return rows.map((r) => toInstance(r));
+    return rows.map((row) => toInstance(row.run));
   }
 
   async getByStatusInNamespaces(

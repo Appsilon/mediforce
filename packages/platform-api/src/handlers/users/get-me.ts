@@ -171,8 +171,7 @@ async function ensurePersonalNamespace(
   // Bounded retry — handle collisions are rare and resolved by suffixing;
   // an unbounded loop here would hide a deeper outage.
   for (let i = 0; i < 16; i += 1) {
-    const existing = await scope.workspaces.getNamespace(handle);
-    if (existing === null) break;
+    if ((await scope.workspaces.isHandleTaken(handle)) === false) break;
     attempt += 1;
     handle = `${baseHandle}-${attempt}`;
   }
