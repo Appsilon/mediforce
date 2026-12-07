@@ -1,0 +1,83 @@
+{
+  "name": "tutorial-external-integration",
+  "title": "External Integration",
+  "description": "A run another application drives through the API, with no one opening the UI: it uploads evidence, approves or revises an agent's draft (L3 review) and records the final decision. Every step that waits has allowedRoles, so the application acts as a user holding those roles. Walkthrough: docs/guides/headless-operation.md.",
+  "roles": ["uploader", "approver"],
+  "triggerInput": [
+    {
+      "name": "studyId",
+      "type": "string",
+      "required": true,
+      "description": "Study the evidence belongs to, e.g. CDISCPILOT01."
+    }
+  ],
+  "steps": [
+    {
+      "id": "upload-evidence",
+      "name": "Upload Evidence",
+      "type": "creation",
+      "executor": "human",
+      "allowedRoles": ["uploader"],
+      "description": "Upload the study's evidence files: PDF, image or CSV, one to three of them.",
+      "ui": {
+        "component": "file-upload",
+        "config": {
+          "minFiles": 1,
+          "maxFiles": 3,
+          "acceptedTypes": ["application/pdf", "image/*", "text/csv"]
+        }
+      }
+    },
+    {
+      "id": "index-evidence",
+      "name": "Index Evidence",
+      "type": "creation",
+      "executor": "script",
+      "plugin": "script-container",
+      "description": "Lists the uploaded files. Its output is the previous step output the next review sees.",
+      "script": {
+        "inlineScript": "import { readFileSync, writeFileSync, statSync } from 'fs';\nconst input = JSON.parse(readFileSync('/output/input.json', 'utf8'));\nconst files = (input.files || []).map((file) => ({ name: file.name, size: file.localPath ? statSync(file.localPath).size : null }));\nconst result = { studyId: input.studyId ?? input.triggerPayload?.studyId ?? null, fileCount: files.length, files, summary: `Indexed ${files.length} uploaded file(s)` };\nwriteFileSync('/output/result.json', JSON.stringify(result));\nconsole.log(result.summary);\n",
+        "runtime": "javascript"
+      }
+    },
+    {
+      "id": "draft-assessment",
+      "name": "Draft Assessment",
+      "type": "creation",
+      "executor": "agent",
+      "plugin": "opencode-agent",
+      "autonomyLevel": "L3",
+      "allowedRoles": ["approver"],
+      "description": "The agent drafts a one-sentence assessment; someone holding approver approves it or sends it back with revise.",
+      "agent": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "image": "mediforce-golden-image",
+        "timeoutMinutes": 5,
+        "prompt": "Read /output/input.json. Write /output/result.json with {\"assessment\": string, \"fileCount\": number} — one sentence saying how many files were indexed and their names. Write the same sentence to /output/summary.md. If the input carries reviewer feedback, address it. Do nothing else."
+      }
+    },
+    {
+      "id": "final-decision",
+      "name": "Final Decision",
+      "type": "review",
+      "executor": "human",
+      "allowedRoles": ["approver"],
+      "description": "Approve the assessment, or reject it to ask for new evidence. A rejection needs a comment.",
+      "verdicts": {
+        "approve": { "target": "done", "label": "Approve", "intent": "success" },
+        "reject": { "target": "upload-evidence", "label": "Reject", "intent": "danger", "requiresComment": true }
+      }
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "terminal",
+      "executor": "human"
+    }
+  ],
+  "transitions": [
+    { "from": "upload-evidence", "to": "index-evidence" },
+    { "from": "index-evidence", "to": "draft-assessment" },
+    { "from": "draft-assessment", "to": "final-decision" }
+  ]
+}

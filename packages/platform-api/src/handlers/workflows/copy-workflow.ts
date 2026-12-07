@@ -1,12 +1,13 @@
+import { parseWorkflowDefinitionForCreation } from '@mediforce/platform-core';
 import type {
   CopyWorkflowInput,
   CopyWorkflowOutput,
 } from '../../contract/workflows';
 import type { CallerScope } from '../../repositories/index';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { actorFromCaller } from '../_helpers';
 import { seedManualTrigger } from './_seed-triggers';
-import { assertStepsMayAddSkills } from '../skills/may-hold-skills';
+import { assertStepsMayUseReferences } from '../skills/may-hold-skills';
 
 interface ScopedInput extends CopyWorkflowInput {
   targetNamespace: string;
@@ -64,7 +65,16 @@ export async function copyWorkflow(
   // fresh at version 1 of the target.
   const nextVersion = 1;
 
-  await assertStepsMayAddSkills({ ...source, namespace: input.targetNamespace, visibility: 'private' }, scope);
+  const asTarget = { ...source, namespace: input.targetNamespace, visibility: 'private' as const };
+  await assertStepsMayUseReferences(asTarget, scope);
+
+  // Same guard register-workflow applies to a new save (e.g. ADR-0028 retired
+  // file skills) — a copy is a new save too, and skipping this let a legacy
+  // definition copy clean then fail on its first edit (#1703).
+  const parsed = parseWorkflowDefinitionForCreation(asTarget);
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues.map((i) => i.message).join(', '), parsed.error.issues);
+  }
 
   await scope.workflowDefinitions.save({
     ...source,

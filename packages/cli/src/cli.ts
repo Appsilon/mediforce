@@ -28,6 +28,7 @@ import { runFilesCommand } from './commands/run-files';
 import { runDownloadCommand } from './commands/run-download';
 import { runStartCommand } from './commands/run-start';
 import { runCancelCommand } from './commands/run-cancel';
+import { runRetryCommand } from './commands/run-retry';
 import { runArchiveCommand } from './commands/run-archive';
 import { runBulkCancelCommand, runBulkArchiveCommand } from './commands/run-bulk';
 import { runLogsCommand } from './commands/run-logs';
@@ -53,6 +54,7 @@ import {
   systemImagesCommand,
   systemDiskCommand,
   systemRmiCommand,
+  systemPruneImagesCommand,
 } from './commands/system-status';
 import {
   imagesListCommand,
@@ -79,6 +81,9 @@ import {
   skillUpdateCommand,
   skillDeleteCommand,
   skillImportCommand,
+  skillShareCommand,
+  skillUnshareCommand,
+  skillListSharesCommand,
 } from './commands/skill';
 import { agentGetCommand } from './commands/agent-get';
 import { agentVersionsCommand } from './commands/agent-versions';
@@ -86,6 +91,7 @@ import { agentDeleteCommand } from './commands/agent-delete';
 import { agentSetVisibilityCommand } from './commands/agent-set-visibility';
 import { agentSetImageCommand } from './commands/agent-set-image';
 import { agentSetSkillsCommand } from './commands/agent-set-skills';
+import { agentShareCommand, agentUnshareCommand, agentListSharesCommand } from './commands/agent-share';
 import { agentCreateCommand } from './commands/agent-create';
 import { agentAssistantAskCommand } from './commands/agent-assistant-ask';
 import { modelListCommand } from './commands/model-list';
@@ -97,6 +103,7 @@ import { secretListCommand } from './commands/secret-list';
 import { secretDeleteCommand } from './commands/secret-delete';
 import { taskListCommand } from './commands/task-list';
 import { taskGetCommand } from './commands/task-get';
+import { taskContextCommand } from './commands/task-context';
 import { taskClaimCommand } from './commands/task-claim';
 import { taskCompleteCommand } from './commands/task-complete';
 import { coworkGetCommand } from './commands/cowork-get';
@@ -170,6 +177,17 @@ import { namespaceSetMyModelSettingsCommand } from './commands/namespace-set-my-
 import { namespaceCreateJoinLinkCommand } from './commands/namespace-create-join-link';
 import { namespaceListJoinLinksCommand } from './commands/namespace-list-join-links';
 import { namespaceRevokeJoinLinkCommand } from './commands/namespace-revoke-join-link';
+import { tokenListCommand } from './commands/token-list';
+import { tokenRevokeCommand } from './commands/token-revoke';
+import {
+  webhookSubscriptionCreateCommand,
+  webhookSubscriptionDeleteCommand,
+  webhookSubscriptionDeliveriesCommand,
+  webhookSubscriptionDisableCommand,
+  webhookSubscriptionEnableCommand,
+  webhookSubscriptionListCommand,
+  webhookSubscriptionTestCommand,
+} from './commands/webhook-subscription';
 import { processesAgentEventsCommand } from './commands/processes-agent-events';
 import { configSetCommand } from './commands/config-set';
 import { configGetCommand } from './commands/config-get';
@@ -232,7 +250,7 @@ export const TREE: Record<string, BranchEntry> = {
       archive: { description: 'Archive/unarchive workflow versions', fn: workflowArchiveCommand },
       delete: { description: 'Soft-delete a workflow + cascade', fn: workflowDeleteCommand },
       'trigger-list': { description: 'List triggers attached to a workflow', fn: workflowTriggerListCommand },
-      'trigger-add': { description: 'Add a trigger to a workflow (--type cron)', fn: workflowTriggerAddCommand },
+      'trigger-add': { description: 'Add a cron or webhook trigger to a workflow', fn: workflowTriggerAddCommand },
       'trigger-update': { description: 'Change a cron trigger schedule', fn: workflowTriggerUpdateCommand },
       'trigger-start': { description: 'Start (enable) a trigger', fn: workflowTriggerStartCommand },
       'trigger-stop': { description: 'Stop (disable) a trigger', fn: workflowTriggerStopCommand },
@@ -242,7 +260,7 @@ export const TREE: Record<string, BranchEntry> = {
     },
   },
   run: {
-    description: 'Workflow runs (list, start, get, watch, logs, files, download, cancel, archive, bulk)',
+    description: 'Workflow runs (list, start, get, watch, logs, files, download, cancel, retry, archive, bulk)',
     leaves: {
       list: { description: 'List recent runs', fn: runListCommand },
       start: { description: 'Start a new run (manual trigger)', fn: runStartCommand },
@@ -252,16 +270,18 @@ export const TREE: Record<string, BranchEntry> = {
       files: { description: "List a run's Output Files", fn: runFilesCommand },
       download: { description: "Download a run's Output Files (one or all)", fn: runDownloadCommand },
       cancel: { description: 'Cancel a running or paused run', fn: runCancelCommand },
+      retry: { description: 'Retry a failed or escalated step of a paused run', fn: runRetryCommand },
       archive: { description: 'Soft-archive (or restore) a run', fn: runArchiveCommand },
       'bulk-cancel': { description: 'Cancel multiple runs in one call', fn: runBulkCancelCommand },
       'bulk-archive': { description: 'Archive multiple runs in one call', fn: runBulkArchiveCommand },
     },
   },
   task: {
-    description: 'Human tasks (list, get, claim, complete)',
+    description: 'Human tasks (list, get, context, claim, complete)',
     leaves: {
       list: { description: 'List tasks by role or instance', fn: taskListCommand },
       get: { description: 'Fetch a single task', fn: taskGetCommand },
+      context: { description: 'Fetch a task\'s decision context and completion schema', fn: taskContextCommand },
       claim: { description: 'Claim a pending task', fn: taskClaimCommand },
       complete: { description: 'Complete a human task with a payload', fn: taskCompleteCommand },
     },
@@ -290,6 +310,9 @@ export const TREE: Record<string, BranchEntry> = {
       'set-skills': { description: 'Replace the Skills an agent holds', fn: agentSetSkillsCommand },
       'set-image': { description: 'Set the image an agent runs in', fn: agentSetImageCommand },
       'assistant-ask': { description: 'Ask the Agent catalog\'s AI Assistant a single question', fn: agentAssistantAskCommand },
+      share: { description: 'Share a private Agent with another workspace', fn: agentShareCommand },
+      unshare: { description: 'Revoke a workspace\'s access to a shared Agent', fn: agentUnshareCommand },
+      'list-shares': { description: 'List the workspaces an Agent is shared with', fn: agentListSharesCommand },
     },
   },
   'tool-catalog': {
@@ -309,6 +332,9 @@ export const TREE: Record<string, BranchEntry> = {
       update: { description: 'Replace a Skill\'s files or change its visibility', fn: skillUpdateCommand },
       delete: { description: 'Delete a Skill', fn: skillDeleteCommand },
       import: { description: 'Create or update Skills from a GitHub repo\'s skill folders', fn: skillImportCommand },
+      share: { description: 'Share a private Skill with another workspace', fn: skillShareCommand },
+      unshare: { description: 'Revoke a workspace\'s access to a shared Skill', fn: skillUnshareCommand },
+      'list-shares': { description: 'List the workspaces a Skill is shared with', fn: skillListSharesCommand },
     },
   },
   'agent-run': {
@@ -419,6 +445,25 @@ export const TREE: Record<string, BranchEntry> = {
       'revoke-join-link': { description: 'Revoke a join link (removes nobody who already joined)', fn: namespaceRevokeJoinLinkCommand },
     },
   },
+  token: {
+    description: 'Personal access tokens — credentials that act as a user (ADR-0032)',
+    leaves: {
+      list: { description: 'List personal access tokens, live and spent (system API key: --uid)', fn: tokenListCommand },
+      revoke: { description: 'Revoke a personal access token by id (system API key only)', fn: tokenRevokeCommand },
+    },
+  },
+  'webhook-subscription': {
+    description: 'Outbound event webhooks — signed POSTs when a task or run needs attention (ADR-0033)',
+    leaves: {
+      list: { description: "List a workspace's webhook subscriptions", fn: webhookSubscriptionListCommand },
+      create: { description: 'Subscribe a URL to events (prints the signing secret once)', fn: webhookSubscriptionCreateCommand },
+      enable: { description: 'Enable a subscription', fn: webhookSubscriptionEnableCommand },
+      disable: { description: 'Disable a subscription (no new deliveries)', fn: webhookSubscriptionDisableCommand },
+      delete: { description: 'Delete a subscription and its queued deliveries', fn: webhookSubscriptionDeleteCommand },
+      test: { description: 'Send one signed ping now and print the answer', fn: webhookSubscriptionTestCommand },
+      deliveries: { description: 'List deliveries: pending, delivered, dead', fn: webhookSubscriptionDeliveriesCommand },
+    },
+  },
   processes: {
     description: 'Process instances (read-only diagnostics)',
     leaves: {
@@ -434,6 +479,7 @@ export const TREE: Record<string, BranchEntry> = {
       status: { description: 'Full infrastructure status', fn: systemStatusCommand },
       images: { description: 'List raw Docker images on the host (ops view; see `mediforce images` for the catalog)', fn: systemImagesCommand },
       rmi: { description: 'Remove a Docker image by ID or name:tag', fn: systemRmiCommand },
+      'prune-images': { description: 'Delete workflow images nothing needs any more (--dry-run to preview)', fn: systemPruneImagesCommand },
       disk: { description: 'Docker disk usage breakdown', fn: systemDiskCommand },
       credits: { description: 'OpenRouter credit balance for a workspace', fn: systemCreditsCommand },
     },

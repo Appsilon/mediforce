@@ -56,7 +56,9 @@ function clip(value: unknown, maxChars: number): unknown {
  */
 async function offeredSkills(scope: CallerScope, definition: WorkflowDefinition, step: WorkflowStep): Promise<unknown> {
   try {
-    const skills = await resolveSkillsForStep(step, { agentDefinitionRepo: scope.agentDefinitions, skillRepo: scope.skills }, definition);
+    const skillRepo = { getById: scope.skills.getByIdUnchecked };
+    const shareRepo = { listGrantedBy: scope.shares.listGrantedByUnchecked };
+    const skills = await resolveSkillsForStep(step, { agentDefinitionRepo: scope.agentDefinitions, skillRepo, shareRepo }, definition);
     return (skills ?? []).map((skill) => ({
       namespace: skill.namespace,
       id: skill.id,

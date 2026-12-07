@@ -20,10 +20,13 @@ import {
   InMemoryProcessRepository,
   InMemoryToolCatalogRepository,
   InMemorySkillRepository,
+  InMemoryResourceShareRepository,
   InMemoryImageCatalogRepository,
   InMemoryTriggerRepository,
   InMemoryAgentOAuthTokenRepository,
   InMemoryCredentialsRepository,
+  InMemoryPersonalAccessTokenRepository,
+  InMemoryWebhookRepository,
   InMemoryUserProfileRepository,
   InMemoryWorkflowAssistantInstructionsRepository,
   InMemoryTaskAttachmentRepository,
@@ -51,11 +54,13 @@ import type {
   UserProfileRepository,
   WorkflowAssistantInstructionsRepository,
   CredentialsRepository,
+  PersonalAccessTokenRepository,
+  WebhookRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
 import { DEFAULT_DRIFT_SETTINGS } from '@mediforce/platform-core';
 import type { CallerIdentity } from '../../auth';
-import type { CallerScope } from '../caller-scope';
+import type { CallerScope, RunWorktreeStore } from '../caller-scope';
 import { createCallerScope, type CallerScopeServices } from '../create-caller-scope';
 import { createStubRepoFileReader, type RepoFileReader } from '../../runtime/repo-file-reader';
 import { noopRunKicker, type RunKicker } from '../../runtime/run-kicker';
@@ -206,6 +211,7 @@ export interface TestScopeOverrides {
   readonly triggerRepo?: InMemoryTriggerRepository;
   readonly toolCatalogRepo?: InMemoryToolCatalogRepository;
   readonly skillRepo?: InMemorySkillRepository;
+  readonly resourceShareRepo?: InMemoryResourceShareRepository;
   readonly imageCatalogRepo?: InMemoryImageCatalogRepository;
   readonly oauthProviderRepo?: InMemoryOAuthProviderRepository;
   readonly agentOAuthTokenRepo?: InMemoryAgentOAuthTokenRepository;
@@ -215,6 +221,7 @@ export interface TestScopeOverrides {
   readonly namespaceSecretsRepo?: NamespaceSecretsRepository;
   readonly runKicker?: RunKicker;
   readonly repoFileReader?: RepoFileReader;
+  readonly runWorktrees?: RunWorktreeStore;
   readonly inviteService?: InviteService | null;
   readonly joinLinkService?: JoinLinkService | null;
   readonly inviteNotificationService?: InviteNotificationService | null;
@@ -225,6 +232,8 @@ export interface TestScopeOverrides {
   readonly userProfileRepo?: UserProfileRepository;
   readonly assistantInstructionsRepo?: WorkflowAssistantInstructionsRepository;
   readonly credentialsRepo?: CredentialsRepository;
+  readonly personalAccessTokenRepo?: PersonalAccessTokenRepository;
+  readonly webhookRepo?: WebhookRepository;
   readonly userDirectory?: UserDirectoryService | null;
   readonly platformSettingsRepo?: PlatformSettingsRepository;
   readonly emailProviderInfo?: EmailProviderInfo | null;
@@ -270,12 +279,16 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     triggerRepo: overrides.triggerRepo ?? new InMemoryTriggerRepository(),
     toolCatalogRepo: overrides.toolCatalogRepo ?? new InMemoryToolCatalogRepository(),
     skillRepo: overrides.skillRepo ?? new InMemorySkillRepository(),
+    resourceShareRepo: overrides.resourceShareRepo ?? new InMemoryResourceShareRepository(),
     imageCatalogRepo: overrides.imageCatalogRepo ?? new InMemoryImageCatalogRepository(),
     namespaceRepo: overrides.namespaceRepo ?? stubNamespaceRepo,
     userProfileRepo: overrides.userProfileRepo ?? new InMemoryUserProfileRepository(),
     assistantInstructionsRepo:
       overrides.assistantInstructionsRepo ?? new InMemoryWorkflowAssistantInstructionsRepository(),
     credentialsRepo: overrides.credentialsRepo ?? new InMemoryCredentialsRepository(),
+    personalAccessTokenRepo:
+      overrides.personalAccessTokenRepo ?? new InMemoryPersonalAccessTokenRepository(),
+    webhookRepo: overrides.webhookRepo ?? new InMemoryWebhookRepository(),
     oauthProviderRepo: overrides.oauthProviderRepo ?? new InMemoryOAuthProviderRepository(),
     agentOAuthTokenRepo: overrides.agentOAuthTokenRepo ?? new InMemoryAgentOAuthTokenRepository(),
     modelRegistryRepo: overrides.modelRegistryRepo ?? stubModelRegistry,
@@ -290,6 +303,7 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     agentRunner: null as unknown as CallerScopeServices['agentRunner'],
     runKicker: overrides.runKicker ?? noopRunKicker(),
     repoFileReader: overrides.repoFileReader ?? createStubRepoFileReader(),
+    runWorktrees: overrides.runWorktrees ?? { listRunWorktrees: async () => [], disposeRunWorkspace: async () => {} },
     inviteService: overrides.inviteService ?? null,
     joinLinkService: overrides.joinLinkService ?? null,
     inviteNotificationService: overrides.inviteNotificationService ?? null,
@@ -331,6 +345,48 @@ export function userCaller(
     namespaces: new Set(namespaces),
     namespaceRoles,
     namespaceProcessRoles: processRoles ?? new Map(),
+    isSystemActor: false,
+  };
+}
+
+/**
+ * A user caller authenticated with a personal access token (ADR-0032): the
+ * same identity as `userCaller`, plus the token id that audit attribution and
+ * the token-management handlers read.
+ */
+export function tokenCaller(
+  uid: string,
+  namespaces: readonly string[],
+  tokenId: string,
+): CallerIdentity {
+  const namespaceRoles = new Map<string, 'owner' | 'admin' | 'member'>(
+    namespaces.map((handle) => [handle, 'member'] as const),
+  );
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set(namespaces),
+    namespaceRoles,
+    namespaceProcessRoles: new Map(),
+    tokenId,
+    isSystemActor: false,
+  };
+}
+
+/**
+ * A personal access token restricted to one workspace (ADR-0032 §2): its
+ * caller sees that membership alone, and carries the restriction for handlers
+ * that act on the user's own account.
+ */
+export function restrictedTokenCaller(uid: string, workspace: string, tokenId: string): CallerIdentity {
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set([workspace]),
+    namespaceRoles: new Map([[workspace, 'member']]),
+    namespaceProcessRoles: new Map(),
+    tokenId,
+    restrictedTo: workspace,
     isSystemActor: false,
   };
 }

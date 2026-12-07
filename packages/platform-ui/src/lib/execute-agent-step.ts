@@ -96,6 +96,7 @@ export async function executeAgentStep(
     modelRegistryRepo,
     evaluationRepo,
     skillRepo,
+    resourceShareRepo,
     userDirectory,
   } = getPlatformServices();
   // The runtime reads every Skill; which ones an agent may reach is
@@ -145,7 +146,7 @@ export async function executeAgentStep(
   // has one — and its MCP servers under the run's policy (ADR-0023 D5, D6, ADR-0024 D3).
   const evalTrial = reapTimedOut || instance.evalRunId === undefined
     ? null
-    : await evalTrialConfig(workflowDefinition, workflowStep, instanceId, instance.evalRunId, evaluationRepo, agentDefinitionRepo, toolCatalogRepo, runtimeSkillRepo);
+    : await evalTrialConfig(workflowDefinition, workflowStep, instanceId, instance.evalRunId, evaluationRepo, agentDefinitionRepo, toolCatalogRepo, runtimeSkillRepo, resourceShareRepo);
 
   // Resolve plugin: use workflowStep.plugin when set, fall back to stepId
   const pluginId = workflowStep.plugin ?? stepId;
@@ -259,7 +260,7 @@ export async function executeAgentStep(
   // gone fails the step.
   const agentSkills = reapTimedOut
     ? undefined
-    : (await resolveSkillsForStep(workflowStep, { agentDefinitionRepo, skillRepo: runtimeSkillRepo }, workflowDefinition, pinnedVersion)) ?? undefined;
+    : (await resolveSkillsForStep(workflowStep, { agentDefinitionRepo, skillRepo: runtimeSkillRepo, shareRepo: resourceShareRepo }, workflowDefinition, pinnedVersion)) ?? undefined;
 
   // Picking an agent picks its model and output schema unless the step deliberately overrides them.
   const resolvedStep = applyAgentOutputSchema(applyAgentModel(workflowStep, agentDefaults.model), agentDefaults.outputSchema);
@@ -393,6 +394,7 @@ async function evalTrialConfig(
   agentDefinitionRepo: Pick<AgentDefinitionRepository, 'getById'>,
   toolCatalogRepo: Pick<ToolCatalogRepository, 'getById'>,
   skillRepo: ResolveSkillsForStepDeps['skillRepo'],
+  shareRepo: ResolveSkillsForStepDeps['shareRepo'],
 ): Promise<{ agents: Pick<AgentDefinitionRepository, 'getById'>; mcpStep: WorkflowStep; mcpTapes?: McpTapeContext }> {
   const inlineServers = inlineMcpServerNames(step);
   if (inlineServers.length > 0) {
@@ -414,7 +416,7 @@ async function evalTrialConfig(
     : agentDefinitionRepo;
   if (evalRun.fingerprint !== null) {
     const current = await computeStepFingerprint(
-      { agentDefinitions: agents, toolCatalog: toolCatalogRepo, skills: skillRepo },
+      { agentDefinitions: agents, toolCatalog: toolCatalogRepo, skills: skillRepo, shares: shareRepo },
       definition,
       step,
     );

@@ -5,7 +5,7 @@ import {
   findPasswordCredentialByEmail,
   authUserWasInvited,
 } from '@mediforce/platform-infra';
-import { PLATFORM_BASE_URL_SETTING_KEY, normalizeBaseUrl } from '@mediforce/platform-api/contract';
+import { readConfiguredBaseUrl } from '@mediforce/platform-api/contract';
 import { getPlatformServices } from '@/lib/platform-services';
 import {
   parseAllowedDomains,
@@ -110,9 +110,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       // the admin invite/resend handlers) so a deployment that set only the DB
       // setting — not the env var — still links to the real host rather than the
       // adapter's construction-time env fallback.
-      const baseUrl = normalizeBaseUrl(
-        await services.platformSettingsRepo.get(PLATFORM_BASE_URL_SETTING_KEY),
-      );
+      const baseUrl = await readConfiguredBaseUrl(services.platformSettingsRepo);
       // No workspace context — the generic account-setup copy is used.
       await services.inviteNotificationService.sendActivationEmail({
         toEmail: email,

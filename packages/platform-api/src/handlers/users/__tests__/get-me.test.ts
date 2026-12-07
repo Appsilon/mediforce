@@ -6,7 +6,7 @@ import {
   InMemoryUserDirectoryService,
 } from '@mediforce/platform-core/testing';
 import { DEFAULT_IMAGE_CATALOG_ENTRIES } from '@mediforce/platform-core';
-import { InMemoryNamespaceRepo, createTestScope, stubUserDirectory, userCaller } from '../../../testing/index';
+import { InMemoryNamespaceRepo, createTestScope, restrictedTokenCaller, stubUserDirectory, userCaller } from '../../../testing/index';
 import { getMe } from '../get-me';
 import { ForbiddenError, ValidationError } from '../../../errors';
 
@@ -55,6 +55,26 @@ describe('getMe handler', () => {
     });
 
     await expect(getMe({ uid: 'uid-other' }, scope)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('shows a restricted token only its workspace, and bootstraps nothing outside it', async () => {
+    namespaceRepo.seedNamespace({ handle: 'org-a', type: 'organization', displayName: 'A', createdAt: '2026-01-01T00:00:00.000Z' });
+    namespaceRepo.seedNamespace({ handle: 'org-b', type: 'organization', displayName: 'B', createdAt: '2026-01-01T00:00:00.000Z' });
+    namespaceRepo.seedMember('org-a', { uid: 'uid-1', role: 'member', joinedAt: '2026-01-01T00:00:00.000Z' });
+    namespaceRepo.seedMember('org-b', { uid: 'uid-1', role: 'admin', joinedAt: '2026-01-01T00:00:00.000Z' });
+    const directory = directoryWith('uid-1', { email: 'alice@example.test', displayName: 'Alice' });
+    const scope = createTestScope({
+      namespaceRepo,
+      auditRepo,
+      userDirectory: directory,
+      caller: restrictedTokenCaller('uid-1', 'org-a', 'tok-1'),
+    });
+
+    const result = await getMe({}, scope);
+
+    expect(result.namespaces.map((n) => n.handle)).toEqual(['org-a']);
+    expect(namespaceRepo.namespaces.has('alice')).toBe(false);
+    expect(auditRepo.getAll()).toEqual([]);
   });
 
   it('creates personal namespace inline when missing and returns it as owner', async () => {

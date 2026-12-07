@@ -21,7 +21,7 @@ import type {
 import type { AgentFallbackReason, Selection, TaskVerdict } from '@mediforce/platform-core';
 import { normalizeSelection, buildHumanTaskVerdicts, toProcessDefinition, resolveInstanceAssignee, resolveParamDefaults } from '@mediforce/platform-core';
 import { validateStepGraph } from '@mediforce/platform-core';
-import { StepExecutor, type StepActor } from './step-executor';
+import { StepExecutor, auditActorType, type StepActor } from './step-executor';
 import { RoutingError, InvalidTransitionError, ParentInstanceNotFoundError } from './errors';
 import { ReviewTracker } from '../review/review-tracker';
 import { shapeCompletion } from './complete-human-task';
@@ -43,6 +43,11 @@ export interface AgentRunResult {
   fallbackReason: AgentFallbackReason | null;
   /** Optional: agentRunId for traceability in HandoffEntity */
   agentRunId?: string;
+}
+
+// A firing names its token when it came through one; otherwise it is the user's.
+function firingActorType(tokenId: string | undefined): { actorType: 'user' | 'pat'; tokenId?: string } {
+  return tokenId === undefined ? { actorType: 'user' } : { actorType: 'pat', tokenId };
 }
 
 /**
@@ -87,6 +92,9 @@ export class WorkflowEngine {
        *  than as another positional so the manual path — which has no transport
        *  at all — keeps its existing call shape. */
       triggerContext?: Record<string, unknown>;
+      /** The personal access token the firing came through (ADR-0032). Names
+       *  the token on `instance.created`; not stored on the instance. */
+      tokenId?: string;
     },
   ): Promise<ProcessInstance> {
     const definition = await this.processRepository.getWorkflowDefinition(namespace, definitionName, version);
@@ -135,7 +143,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: triggeredBy,
-      actorType: 'user',
+      ...firingActorType(opts?.tokenId),
       actorRole: 'trigger',
       action: 'instance.created',
       description: `Created instance of '${definitionName}' v${version}`,
@@ -485,7 +493,9 @@ export class WorkflowEngine {
     return this.loadInstance(instanceId);
   }
 
-  async startInstance(instanceId: string): Promise<ProcessInstance> {
+  /** `opts.tokenId`: the personal access token the firing that created this
+   *  instance came through, which `instance.started` names too (ADR-0032). */
+  async startInstance(instanceId: string, opts?: { tokenId?: string }): Promise<ProcessInstance> {
     const instance = await this.loadInstance(instanceId);
 
     if (instance.status !== 'created') {
@@ -504,7 +514,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: instance.createdBy,
-      actorType: 'user',
+      ...firingActorType(opts?.tokenId),
       actorRole: 'trigger',
       action: 'instance.started',
       description: `Started instance '${instanceId}'`,
@@ -552,7 +562,7 @@ export class WorkflowEngine {
 
       await this.auditRepository.append({
         actorId: actor.id,
-        actorType: 'user',
+        ...auditActorType(actor),
         actorRole: actor.role,
         action: 'review.max_iterations_exceeded',
         description: `Max iterations (${maxIterations}) exceeded for step '${stepId}'`,
@@ -632,7 +642,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: actor.id,
-      actorType: 'user',
+      ...auditActorType(actor),
       actorRole: actor.role,
       action: 'instance.paused',
       description: `Paused instance '${instanceId}': ${reason}`,
@@ -668,7 +678,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: actor.id,
-      actorType: 'user',
+      ...auditActorType(actor),
       actorRole: actor.role,
       action: 'instance.resumed',
       description: `Resumed instance '${instanceId}'`,
@@ -699,7 +709,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: actor.id,
-      actorType: 'user',
+      ...auditActorType(actor),
       actorRole: actor.role,
       action: 'instance.aborted',
       description: `Aborted instance '${instanceId}'`,
@@ -786,7 +796,7 @@ export class WorkflowEngine {
 
     await this.auditRepository.append({
       actorId: actor.id,
-      actorType: 'user',
+      ...auditActorType(actor),
       actorRole: actor.role,
       action: 'step.retried',
       description: `Retried failed step '${stepId}' on instance '${instanceId}'`,
@@ -808,7 +818,7 @@ export class WorkflowEngine {
   async completeHumanTask(
     taskId: string,
     payload: CompleteHumanTaskPayload,
-    actorId: string,
+    actor: Pick<StepActor, 'id' | 'type' | 'tokenId'>,
   ): Promise<{
     task: HumanTask;
     instance: ProcessInstance;
@@ -832,10 +842,10 @@ export class WorkflowEngine {
 
     let resolvedTask: HumanTask = task;
     if (task.status === 'pending') {
-      resolvedTask = await this.humanTaskRepository.claim(taskId, actorId);
+      resolvedTask = await this.humanTaskRepository.claim(taskId, actor.id);
     }
 
-    const effectiveActor = resolvedTask.assignedUserId ?? actorId;
+    const effectiveActor = resolvedTask.assignedUserId ?? actor.id;
     const now = new Date().toISOString();
 
     const { completionData, stepOutput, isL3Revise } = shapeCompletion(
@@ -866,9 +876,14 @@ export class WorkflowEngine {
     });
 
     if (!isL3Revise) {
+      // A token names its own user only — never the claimant of someone
+      // else's task an apiKey caller completes on their behalf.
+      const sameUser = effectiveActor === actor.id;
       await this.advanceStep(resolvedTask.processInstanceId, stepOutput, {
         id: effectiveActor,
         role: 'human',
+        ...(sameUser && actor.type !== undefined ? { type: actor.type } : {}),
+        ...(sameUser && actor.tokenId !== undefined ? { tokenId: actor.tokenId } : {}),
       });
     }
 
@@ -963,6 +978,7 @@ export class WorkflowEngine {
         stepId: context.stepId,
         assignedRole: context.assignedRole,
         entityId: context.entityId,
+        namespace: context.namespace,
         timestamp: new Date().toISOString(),
       },
       targets,

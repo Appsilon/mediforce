@@ -91,6 +91,28 @@ describe('getRun handler', () => {
     expect(result.finalOutput).toEqual({ picked: true });
   });
 
+  it('returns why a paused run stopped, and null pauseReason otherwise', async () => {
+    await instanceRepo.create(
+      buildProcessInstance({
+        id: 'r1',
+        namespace: 'alpha',
+        status: 'paused',
+        pauseReason: 'routing_error',
+        error: 'No transition matched',
+      }),
+    );
+    await instanceRepo.create(buildProcessInstance({ id: 'r2', namespace: 'alpha', status: 'running' }));
+
+    const scope = createTestScope({ instanceRepo, processRepo });
+
+    expect(await getRun({ runId: 'r1' }, scope)).toMatchObject({
+      status: 'paused',
+      pauseReason: 'routing_error',
+      error: 'No transition matched',
+    });
+    expect((await getRun({ runId: 'r2' }, scope)).pauseReason).toBeNull();
+  });
+
   it('returns null definitionNamespace when the workflow definition is gone', async () => {
     await instanceRepo.create(
       buildProcessInstance({

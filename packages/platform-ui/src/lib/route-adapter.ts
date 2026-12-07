@@ -269,9 +269,9 @@ const prodRunKicker: RunKicker = createHttpSelfFetchRunKicker({
   apiKey: () => process.env.PLATFORM_API_KEY ?? '',
 });
 
-// Exported for the rare non-JSON route (binary file download) that can't
-// compose through `createRouteAdapter` but MUST run the identical auth +
-// scope pipeline. Everything JSON goes through the adapter — see module doc.
+// Exported for the rare route that can't compose through `createRouteAdapter`
+// (binary file download, the raw-body webhook) but MUST run the identical
+// auth + scope pipeline. Everything JSON goes through the adapter — see module doc.
 export function defaultBuildScope(caller: CallerIdentity): CallerScope {
   return createCallerScope(
     { ...getPlatformServices(), runKicker: prodRunKicker },

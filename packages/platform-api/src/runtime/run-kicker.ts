@@ -34,9 +34,9 @@ export interface HttpSelfFetchRunKickerConfig {
 export function createHttpSelfFetchRunKicker(
   config: HttpSelfFetchRunKickerConfig,
 ): RunKicker {
-  const fetchImpl = config.fetch ?? globalThis.fetch;
   return {
     async kick(instanceId, opts) {
+      const fetchImpl = config.fetch ?? globalThis.fetch;
       const url = `${config.baseUrl()}/api/processes/${encodeURIComponent(instanceId)}/run`;
       try {
         await fetchImpl(url, {

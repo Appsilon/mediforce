@@ -8,7 +8,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { bareRepoPathFor, defaultDataDir, runBranchName, type WorkflowIdentity } from './workspace-paths';
-import { OUTPUT_FILES_REPO_ROOT, RESULT_FILE_NAME, parseOutputFilePath, resolveOutputFileMaxBytes } from './output-files';
+import { OUTPUT_FILES_REPO_ROOT, parseOutputFilePath, resolveOutputFileMaxBytes } from './output-files';
+import { RESULT_FILE_NAME } from './step-io-files';
 
 const execFileAsync = promisify(execFile);
 

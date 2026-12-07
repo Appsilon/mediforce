@@ -40,7 +40,6 @@ export type {
 
 // Notifications + email
 export { EmailNotificationService } from './notifications/mailgun-notification-service';
-export { WebhookNotificationService } from './notifications/webhook-notification-service';
 export { createMailgunSender } from './email/mailgun-client';
 export type { MailgunConfig } from './email/mailgun-client';
 export { createSmtpSender } from './email/smtp-client';
@@ -52,6 +51,7 @@ export type { ResolvedEmailSender } from './email/resolve-sender';
 export { PostgresToolCatalogRepository } from './postgres/repositories/tool-catalog-repository';
 export { PostgresImageCatalogRepository } from './postgres/repositories/image-catalog-repository';
 export { PostgresSkillRepository } from './postgres/repositories/skill-repository';
+export { PostgresResourceShareRepository } from './postgres/repositories/resource-share-repository';
 export { PostgresNamespaceRepository } from './postgres/repositories/namespace-repository';
 export { PostgresAuditRepository } from './postgres/repositories/audit-repository';
 export { PostgresOAuthProviderRepository } from './postgres/repositories/oauth-provider-repository';
@@ -75,6 +75,8 @@ export { PostgresWorkflowSecretsRepository } from './postgres/repositories/workf
 export { PostgresUserProfileRepository } from './postgres/repositories/user-profile-repository';
 export { PostgresWorkflowAssistantInstructionsRepository } from './postgres/repositories/workflow-assistant-instructions-repository';
 export { PostgresCredentialsRepository } from './postgres/repositories/credentials-repository';
+export { PostgresPersonalAccessTokenRepository } from './postgres/repositories/personal-access-token-repository';
+export { PostgresWebhookRepository } from './postgres/repositories/webhook-repository';
 export { PostgresPlatformSettingsRepository } from './postgres/repositories/platform-settings-repository';
 export { createPostgresClient, getSharedPostgresClient } from './postgres/client';
 export type { Database } from './postgres/client';

@@ -8,7 +8,7 @@ import type { CallerScope } from '../../repositories/index';
 import { ValidationError } from '../../errors';
 import { normalizeRepoDir, readSkillFolders, upsertSkills } from '../skills/import-skills';
 import { buildRawUrl, fetchJsonOrThrow, resolveGitHubSource } from './_github';
-import { assertStepsMayAddSkills } from '../skills/may-hold-skills';
+import { assertStepsMayUseReferences } from '../skills/may-hold-skills';
 import { registerWorkflow } from './register-workflow';
 import { validateWorkflow } from './validate-workflow';
 
@@ -81,7 +81,7 @@ export async function importWorkflow(
     [...shipped].map(async (id) => [id, await scope.skills.getById(input.namespace, id)] as const),
   );
   const created = new Set(existing.filter(([, skill]) => skill === null).map(([id]) => id));
-  await assertStepsMayAddSkills(
+  await assertStepsMayUseReferences(
     {
       namespace: input.namespace,
       visibility: parsed.data.visibility,

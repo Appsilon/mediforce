@@ -13,6 +13,9 @@ export interface WorkflowFiring {
   definitionVersion: number;  // WorkflowDefinition uses numeric versions
   triggerName: string;        // matches the detached TriggerResource name
   triggeredBy: string;        // actor ID who fired the trigger
+  /** The personal access token the firing came through (ADR-0032) — the
+   *  engine's `instance.created`/`instance.started` name it. */
+  tokenId?: string;
   /** The **validated** input, conforming to the definition's `triggerInput`.
    *  Every trigger adapter validates before it gets here (ADR-0012). */
   payload?: Record<string, unknown>;

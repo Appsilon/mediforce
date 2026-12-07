@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { taskListCommand } from '../commands/task-list';
 import { taskGetCommand } from '../commands/task-get';
+import { taskContextCommand } from '../commands/task-context';
 import { taskClaimCommand } from '../commands/task-claim';
 import { captureOutput, jsonResponse } from './test-helpers';
 
@@ -122,6 +123,51 @@ describe('task get command', () => {
     expect(code).toBe(0);
     expect(fetchSpy.mock.calls[0]?.[0]).toMatch(/\/api\/tasks\/task-1/);
     expect(output.stdoutLines.join('\n')).toMatch(/Task task-1/);
+  });
+});
+
+describe('task context command', () => {
+  const SAMPLE_CONTEXT = {
+    task: { ...SAMPLE_TASK, allowedRoles: ['reviewer'] },
+    run: {
+      id: 'inst-a',
+      namespace: 'acme',
+      definitionName: 'ae-grading',
+      definitionVersion: '3',
+      status: 'paused',
+      currentStepId: 'step-review',
+      triggerPayload: {},
+    },
+    previousStepOutput: { stepId: 'grade', executionId: 'exec-1', output: { grade: 3 } },
+    agentOutput: null,
+    files: [],
+    completion: {
+      kind: 'verdict',
+      schema: { type: 'object', properties: { verdict: { const: 'approve' } } },
+    },
+  };
+
+  it('GETs /api/tasks/:id/context and prints the summary and completion schema', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(SAMPLE_CONTEXT));
+    const output = captureOutput();
+    const code = await taskContextCommand({
+      argv: ['task-1', '--base-url', 'http://localhost:5555'],
+      env: { MEDIFORCE_API_KEY: 'k' },
+      output,
+    });
+    expect(code).toBe(0);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:5555/api/tasks/task-1/context');
+    const printed = output.stdoutLines.join('\n');
+    expect(printed).toMatch(/previousStep:\s+grade/);
+    expect(printed).toMatch(/allowedRoles:\s+reviewer/);
+    expect(printed).toMatch(/"const": "approve"/);
+  });
+
+  it('prints the raw context with --json', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(SAMPLE_CONTEXT));
+    const output = captureOutput();
+    await taskContextCommand({ argv: ['task-1', '--json'], env: { MEDIFORCE_API_KEY: 'k' }, output });
+    expect(JSON.parse(output.stdoutLines.join('\n'))).toMatchObject({ completion: { kind: 'verdict' } });
   });
 });
 

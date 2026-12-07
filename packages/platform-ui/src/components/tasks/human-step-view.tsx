@@ -4,12 +4,14 @@ import * as React from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { Lock } from 'lucide-react';
-import type { HumanTask, ProcessInstance } from '@mediforce/platform-core';
+import type { HumanTask, ProcessInstance, StepAgentOutput } from '@mediforce/platform-core';
+import type { RunOutputFileEntry, TaskContextFile } from '@mediforce/platform-api/contract';
 import { TaskContextPanel } from './task-context-panel';
 import { AgentOutputReviewPanel } from './agent-output-review-panel';
 import { NextStepCard } from './next-step-card';
 import { resolveTaskBody } from './task-body-registry';
-import { getTaskDisplayTitle, isAgentReviewTask, type AgentOutputData } from './task-utils';
+import { getTaskDisplayTitle, isAgentReviewTask } from './task-utils';
+import { useTaskContext } from '@/hooks/use-task-context';
 import type { HumanStepAccess } from './resolve-step-view';
 import { useMyActionableTasksByRole } from '@/hooks/use-tasks';
 import { useUserDisplayNames, usePersonalHandles } from '@/hooks/use-users';
@@ -30,8 +32,6 @@ interface HumanStepViewProps {
   task: HumanTask;
   access: HumanStepAccess;
   processInstance: ProcessInstance | null;
-  /** Agent output for this step, envelope-first (resolved by the page). */
-  agentOutput: AgentOutputData | null;
   /** Extra right-column content — the execution's raw input/output. */
   executionPanel?: React.ReactNode;
 }
@@ -50,9 +50,14 @@ export function HumanStepView({
   task,
   access,
   processInstance,
-  agentOutput,
   executionPanel,
 }: HumanStepViewProps) {
+  const { data: context, loading: contextLoading, error: contextError } = useTaskContext(task.id);
+  const runFiles = React.useMemo(
+    () => (context?.files ?? []).filter(isOutputFile),
+    [context],
+  );
+
   const handle = useHandleFromPath();
   const userNames = useUserDisplayNames(handle);
   const personalHandles = usePersonalHandles(handle);
@@ -116,17 +121,30 @@ export function HumanStepView({
 
       {/* Right work area — long artifacts scroll here */}
       <div className="space-y-6 min-w-0">
-        <AgentOutputSection
-          task={task}
-          processInstance={processInstance}
-          agentOutput={agentOutput}
-        />
+        {context === null && contextError !== null ? (
+          <div className="rounded-lg border border-destructive/50 px-4 py-3 text-sm text-destructive">
+            Could not load this task&apos;s context: {contextError.message}
+          </div>
+        ) : (
+          <>
+            <AgentOutputSection
+              task={task}
+              processInstance={processInstance}
+              agentOutput={context?.agentOutput ?? null}
+              runFiles={runFiles}
+              loading={contextLoading}
+            />
 
-        {!bodyIsWide && (
-          <TaskContextPanel
-            processInstanceId={task.processInstanceId}
-            stepId={task.stepId}
-          />
+            {!bodyIsWide && (
+              <TaskContextPanel
+                runId={task.processInstanceId}
+                previousStepOutput={context?.previousStepOutput ?? null}
+                runFiles={runFiles}
+                runStatus={context?.run.status ?? processInstance?.status}
+                loading={contextLoading}
+              />
+            )}
+          </>
         )}
 
         {bodyIsWide && body}
@@ -237,17 +255,25 @@ function TaskMetadataCard({
   );
 }
 
+function isOutputFile(file: TaskContextFile): file is Extract<TaskContextFile, { source: 'output' }> {
+  return file.source === 'output';
+}
+
 function AgentOutputSection({
   task,
   processInstance,
   agentOutput,
+  runFiles,
+  loading,
 }: {
   task: HumanTask;
   processInstance: ProcessInstance | null;
-  agentOutput: AgentOutputData | null;
+  agentOutput: StepAgentOutput | null;
+  runFiles: RunOutputFileEntry[];
+  loading: boolean;
 }) {
   const isAgentReview = isAgentReviewTask(task, processInstance);
-  if (!isAgentReview) return null;
+  if (isAgentReview === false || loading === true) return null;
 
   if (!agentOutput) {
     return (
@@ -265,6 +291,7 @@ function AgentOutputSection({
       stepId={task.stepId}
       runId={task.processInstanceId}
       runStatus={processInstance?.status}
+      runFiles={runFiles}
     />
   );
 }

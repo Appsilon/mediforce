@@ -2,7 +2,8 @@ import { assertCallerIsNamespaceAdmin } from '../../auth';
 import { HandlerError, PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import type { ResendInviteInput, ResendInviteOutput } from '../../contract/users';
-import { actorFromCaller, resolveConfiguredBaseUrl } from '../_helpers';
+import { readConfiguredBaseUrl } from '../../contract/config';
+import { actorFromCaller } from '../_helpers';
 
 /**
  * Re-send a fresh activation email for a pending workspace member — the
@@ -64,7 +65,7 @@ export async function resendInvite(
   const notify = scope.system.inviteNotificationService;
   if (notify !== null) {
     try {
-      const baseUrl = await resolveConfiguredBaseUrl(scope);
+      const baseUrl = await readConfiguredBaseUrl(scope.system.platformSettings);
       const namespace = await scope.workspaces.getNamespace(input.namespaceHandle);
       const workspaceName = namespace?.displayName ?? input.namespaceHandle;
       // A pending invitee has no session yet, so the recovery must always carry

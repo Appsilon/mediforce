@@ -1,21 +1,8 @@
 import type { WorkflowDefinition } from '@mediforce/platform-core';
+import type { StepActor } from '@mediforce/workflow-engine';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
-import { PLATFORM_BASE_URL_SETTING_KEY, normalizeBaseUrl } from '../contract/config';
 import type { CallerScope } from '../repositories/index';
-
-/**
- * Resolve the deployment's configured public base URL from platform settings,
- * or `undefined` when unset. Notification adapters use this to override their
- * construction-time `APP_BASE_URL`/`NEXT_PUBLIC_APP_URL`/localhost fallback so
- * invite links point at the real host. A trailing slash is stripped so callers
- * can safely append `/login` etc.
- */
-export async function resolveConfiguredBaseUrl(
-  scope: CallerScope,
-): Promise<string | undefined> {
-  const value = await scope.system.platformSettings.get(PLATFORM_BASE_URL_SETTING_KEY);
-  return normalizeBaseUrl(value);
-}
+import { personActorFrom } from '../audit-helpers';
 
 export async function loadOr404<T>(
   lookup: Promise<T | null>,
@@ -28,17 +15,30 @@ export async function loadOr404<T>(
 
 export interface Actor {
   readonly actorId: string;
-  readonly actorType: 'user' | 'system';
+  readonly actorType: 'user' | 'pat' | 'system';
   readonly actorRole: string;
+  /** The personal access token a `pat` actor used (ADR-0032). */
+  readonly tokenId?: string;
 }
 
 // Derive the audit-event actor fields from the caller. Default role is
-// 'operator'; cron-style handlers override.
-export function actorFromCaller(scope: CallerScope, role = 'operator'): Actor {
-  if (scope.caller.kind === 'user') {
-    return { actorId: scope.caller.uid, actorType: 'user', actorRole: role };
-  }
-  return { actorId: 'api-user', actorType: 'system', actorRole: role };
+// 'operator'; cron-style handlers override. `systemActorId` names a system
+// caller — 'api-user' unless a handler's records have always said otherwise.
+export function actorFromCaller(
+  scope: CallerScope,
+  role = 'operator',
+  systemActorId = 'api-user',
+): Actor {
+  return personActorFrom(scope.caller, role) ?? { actorId: systemActorId, actorType: 'system', actorRole: role };
+}
+
+// The token half of the engine's actor descriptor: a `pat` actor hands the
+// engine its token so the records the engine writes name it too (ADR-0032).
+// Every other actor leaves it out, and the engine records them as before.
+export function engineTokenFields(actor: Actor): Pick<StepActor, 'type' | 'tokenId'> {
+  return actor.actorType === 'pat' && actor.tokenId !== undefined
+    ? { type: 'pat', tokenId: actor.tokenId }
+    : {};
 }
 
 /**

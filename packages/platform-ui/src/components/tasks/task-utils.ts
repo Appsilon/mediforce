@@ -1,5 +1,4 @@
-import type { AgentFallbackReason, HumanTask, ProcessInstance } from '@mediforce/platform-core';
-import { AgentFallbackReasonSchema } from '@mediforce/platform-core';
+import type { HumanTask, ProcessInstance } from '@mediforce/platform-core';
 import { formatStepName } from '@/lib/format';
 
 /** Check if a task is an agent output review (L3 approval).
@@ -36,82 +35,4 @@ export function getTaskDisplayTitle(
     return `Review: ${stepName}`;
   }
   return stepName;
-}
-
-/** Extract the agent output from a task's completionData. */
-export function getAgentOutput(task: HumanTask): AgentOutputData | null {
-  const data = task.completionData as Record<string, unknown> | null;
-  const agentOutput = data?.agentOutput as Record<string, unknown> | undefined;
-  if (!agentOutput) return null;
-
-  const rawGit = agentOutput.gitMetadata as Record<string, unknown> | undefined;
-  const gitMetadata: GitMetadataData | null =
-    rawGit &&
-    typeof rawGit.commitSha === 'string' &&
-    typeof rawGit.branch === 'string' &&
-    Array.isArray(rawGit.changedFiles) &&
-    typeof rawGit.repoUrl === 'string'
-      ? {
-          commitSha: rawGit.commitSha,
-          branch: rawGit.branch,
-          changedFiles: rawGit.changedFiles as string[],
-          repoUrl: rawGit.repoUrl,
-        }
-      : null;
-
-  const escalationReason = agentOutput.escalationReason;
-  const parsedFallbackReason = AgentFallbackReasonSchema.safeParse(escalationReason);
-  const normalizedEscalation: EscalationReason = parsedFallbackReason.success
-    ? parsedFallbackReason.data
-    : escalationReason === 'iterations_limit'
-      ? escalationReason
-      : null;
-
-  const rawTokenUsage = agentOutput.tokenUsage as Record<string, unknown> | undefined;
-  const tokenUsage: TokenUsageData | null =
-    rawTokenUsage &&
-    typeof rawTokenUsage.inputTokens === 'number' &&
-    typeof rawTokenUsage.outputTokens === 'number'
-      ? { inputTokens: rawTokenUsage.inputTokens, outputTokens: rawTokenUsage.outputTokens }
-      : null;
-
-  return {
-    confidence: typeof agentOutput.confidence === 'number' ? agentOutput.confidence : null,
-    confidence_rationale: typeof agentOutput.confidence_rationale === 'string' ? agentOutput.confidence_rationale : null,
-    reasoning: typeof agentOutput.reasoning === 'string' ? agentOutput.reasoning : null,
-    result: (agentOutput.result as Record<string, unknown> | null) ?? null,
-    model: typeof agentOutput.model === 'string' ? agentOutput.model : null,
-    duration_ms: typeof agentOutput.duration_ms === 'number' ? agentOutput.duration_ms : null,
-    estimatedCostUsd: typeof agentOutput.estimatedCostUsd === 'number' ? agentOutput.estimatedCostUsd : null,
-    tokenUsage,
-    gitMetadata,
-    escalationReason: normalizedEscalation,
-  };
-}
-
-export interface GitMetadataData {
-  commitSha: string;
-  branch: string;
-  changedFiles: string[];
-  repoUrl: string;
-}
-
-export interface TokenUsageData {
-  inputTokens: number;
-  outputTokens: number;
-}
-
-export type EscalationReason = AgentFallbackReason | 'iterations_limit' | null;
-
-export interface AgentOutputData {
-  confidence: number | null;
-  confidence_rationale: string | null;
-  reasoning: string | null;
-  result: Record<string, unknown> | null;
-  model: string | null;
-  duration_ms: number | null;
-  estimatedCostUsd: number | null;
-  tokenUsage: TokenUsageData | null;
-  gitMetadata: GitMetadataData | null;
-  escalationReason: EscalationReason;
 }

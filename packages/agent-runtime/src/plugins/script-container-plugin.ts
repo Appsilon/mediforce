@@ -17,7 +17,9 @@ import {
   CONTAINER_OUTPUT_MOUNT,
 } from './base-container-agent-plugin';
 import { CONTAINER_ARTIFACTS_MOUNT, materializeArtifacts } from './workflow-artifacts';
-import { RESULT_FILE_NAME, readStepResult } from '../workspace/output-files';
+import {
+  INPUT_FILE_NAME, RESULT_FILE_NAME, readStepResultObject, writePreviousRunFile, writeStepInputFile,
+} from '../workspace/step-io-files';
 import { resolveScriptResources } from './script-resources';
 
 // Last-resort for the legacy process-mode path only; the workflow path resolves
@@ -45,7 +47,7 @@ export const RUNTIME_CONFIG: Record<string, { image: string; ext: string; cmd: (
  */
 async function readResultError(stepOutputDir: string): Promise<string | null> {
   try {
-    const parsed = await readStepResult(stepOutputDir);
+    const parsed = await readStepResultObject(stepOutputDir);
     if (typeof parsed.error === 'string' && parsed.error.length > 0) {
       return `${RESULT_FILE_NAME} error: ${parsed.error}`;
     }
@@ -233,19 +235,13 @@ export class ScriptContainerPlugin extends ContainerPlugin {
       const scriptInput = this.isLocalMode ? updatedInput : toContainerFilePaths(updatedInput);
 
       // Write step input as /output/input.json
-      const inputPath = join(stepOutputDir, 'input.json');
-      await writeFile(inputPath, JSON.stringify(scriptInput, null, 2), 'utf-8');
+      await writeStepInputFile(stepOutputDir, scriptInput);
 
       // Write carry-over snapshot as /output/previous_run.json when the
       // workflow declares inputForNextRun. Always an object — `{}` on first
       // run. Scripts that don't carry anything simply ignore the file.
       if (isWorkflowAgentContext(this.context) && this.context.previousRun !== undefined) {
-        const previousRunPath = join(stepOutputDir, 'previous_run.json');
-        await writeFile(
-          previousRunPath,
-          JSON.stringify(this.context.previousRun, null, 2),
-          'utf-8',
-        );
+        await writePreviousRunFile(stepOutputDir, this.context.previousRun);
       }
 
       // The workflow's own files, written to a host directory and mounted
@@ -435,7 +431,7 @@ export class ScriptContainerPlugin extends ContainerPlugin {
             const envKeys = [...Object.keys(this.resolvedEnv.vars), ...injectedKeys].join(',');
             let inputSize = '?';
             try {
-              const inputStat = await stat(join(stepOutputDir, 'input.json'));
+              const inputStat = await stat(join(stepOutputDir, INPUT_FILE_NAME));
               inputSize = `${inputStat.size}b`;
             } catch { /* missing — shouldn't happen */ }
             detail = `no stdout/stderr/result captured — image=${this.image}, cmd=${this.commandDisplay}, env=[${envKeys}], inputSize=${inputSize}`;
@@ -472,7 +468,8 @@ export class ScriptContainerPlugin extends ContainerPlugin {
       });
 
       // A script without a usable result.json keeps its stdout as the raw result.
-      const result = await readStepResult(stepOutputDir).catch((): Record<string, unknown> => ({ raw: containerOutput }));
+      // A script reports no confidence of its own, so result.json is its result as written.
+      const result = await readStepResultObject(stepOutputDir).catch((): Record<string, unknown> => ({ raw: containerOutput }));
 
       const durationMs = Date.now() - startTime;
 

@@ -48,6 +48,10 @@ export const queryKeys = {
       actionable?: boolean;
       namespaces?: readonly string[];
     }) => ['tasks', { caller: 'me', ...filters }] as const,
+    /** One task's decision context. Under the list prefix on purpose: it
+     *  bundles task, run and execution state, so any task mutation that
+     *  invalidates `['tasks']` must refresh it too. */
+    context: (taskId: string) => ['tasks', { context: taskId }] as const,
   },
   task: (taskId: string) => ['task', taskId] as const,
 
@@ -151,6 +155,13 @@ export const queryKeys = {
   /** Join links of a workspace (ADR-0021). Owner/admin-only read, so it lives
    *  under its own key rather than riding the members list. */
   namespaceJoinLinks: (handle: string) => ['namespace-join-links', handle] as const,
+  /** Outbound event webhook subscriptions of a workspace (ADR-0033). Owner/admin-only read. */
+  namespaceWebhookSubscriptions: (handle: string) => ['namespace-webhook-subscriptions', handle] as const,
+  /** The workspace's recent outbound webhook deliveries (ADR-0033), newest first. Owner/admin-only read. */
+  namespaceWebhookDeliveries: (handle: string) => ['namespace-webhook-deliveries', handle] as const,
+  /** The signed-in user's own personal access tokens (ADR-0032). Keyed by uid so
+   *  a session change in the same tab never shows the previous user's tokens. */
+  personalAccessTokens: (uid: string) => ['personal-access-tokens', uid] as const,
   /** One person's standing instructions for the workflow assistant in a
    *  workspace. The authenticated uid partitions this private cache across
    *  session changes in the same browser tab. */
@@ -205,10 +216,12 @@ export const queryKeys = {
    *  (ADR-0025). Summaries only; one Skill's files live under `skill`. */
   skills: (handle: string) => ['skills', handle] as const,
   skill: (namespace: string, id: string) => ['skill', namespace, id] as const,
+  skillShares: (namespace: string, id: string) => ['skill-shares', namespace, id] as const,
   /** Every agent definition the caller can see — what "used by" counts. */
   agentDefinitions: () => ['agent-definitions'] as const,
   /** One agent definition (singular `agent-definition`). */
   agentDefinition: (agentId: string) => ['agent-definition', agentId] as const,
+  agentShares: (agentId: string) => ['agent-shares', agentId] as const,
   /** Whether one image resolves one command. Keyed by reference, which a deploy
    *  can rebuild (`:latest`), so an answer is refreshed on a live interval. */
   imageCommandCheck: (handle: string, image: string, command: string) =>

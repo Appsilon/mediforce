@@ -31,6 +31,7 @@ export interface StepFingerprintRepos {
    *  members, who see its private Skills, and a public one holds only public
    *  Skills. */
   skills: ResolveSkillsForStepDeps['skillRepo'];
+  shares: ResolveSkillsForStepDeps['shareRepo'];
 }
 
 function sha256(text: string): string {
@@ -72,6 +73,7 @@ async function skillComponent(repos: StepFingerprintRepos, definition: WorkflowD
   const offered = await resolveSkillsForStep(step, {
     agentDefinitionRepo: repos.agentDefinitions,
     skillRepo: repos.skills,
+    shareRepo: repos.shares,
   }, definition).then(
     (skills) => skills ?? [],
     (error: unknown) => {

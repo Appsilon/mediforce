@@ -35,6 +35,9 @@ export class AuthorizedSkillRepository extends AuthorizedScope {
   heldContentHash = async (namespace: string, id: string): Promise<string | null> =>
     (await this.raw.getById(namespace, id, { publicOnly: false }))?.contentHash ?? null;
 
+  getByIdUnchecked = async (namespace: string, id: string): Promise<Skill | null> =>
+    this.raw.getById(namespace, id, { publicOnly: false });
+
   /** Every `public` Skill in the deployment; readable by any caller. */
   listPublic = async (): Promise<SkillSummary[]> => this.raw.listPublic();
 

@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { AgentEvent, InstanceStatus } from '@mediforce/platform-core';
 import { mediforce } from '@/lib/mediforce';
 import { queryKeys } from '@/lib/query-keys';
-import { CRITICAL_LIVE_INTERVAL_MS, TERMINAL_STATUSES } from '@/lib/polling-cadence';
+import { CRITICAL_LIVE_INTERVAL_MS } from '@/lib/polling-cadence';
+import { useLiveUntilTerminal } from './use-live-until-terminal';
 import { stopRetryOn4xx } from '@/lib/retry';
 
 /**
@@ -27,7 +28,7 @@ export function useAgentEvents(
   instanceStatus: InstanceStatus | undefined,
 ): { data: AgentEvent[]; loading: boolean; error: Error | null } {
   const enabled = instanceId !== null && instanceId !== undefined && instanceId.length > 0;
-  const isTerminal = instanceStatus !== undefined && TERMINAL_STATUSES.has(instanceStatus);
+  const refetchInterval = useLiveUntilTerminal(instanceStatus, CRITICAL_LIVE_INTERVAL_MS);
 
   // Per-(instance, step) accumulator. The key guards against a stale buffer
   // bleeding into a different feed when the inputs change mid-mount.
@@ -58,12 +59,7 @@ export function useAgentEvents(
       return merged.slice();
     },
     enabled,
-    refetchInterval: (q) => {
-      // PRD §9 rule 4: stop polling on 4xx so a deleted instance does not
-      // tight-loop at 1.5s.
-      if (q.state.error !== null) return false;
-      return isTerminal ? false : CRITICAL_LIVE_INTERVAL_MS;
-    },
+    refetchInterval,
     retry: stopRetryOn4xx,
   });
 

@@ -1,6 +1,6 @@
 ---
 name: sync-docs
-description: Check whether the current session's code changes made any documentation untrue, and fix what did. Routes each change to the doc that owns it — colocated package/app READMEs first, then the docs/ routing table. Use before reporting a task done, opening a PR, or committing; also on demand for a commit, a PR, or a full audit. Triggers include "sync docs", "update docs", "check docs", "are docs up to date", "docs stale", "documentation outdated", "did I break any docs".
+description: Checks whether code changes made documentation untrue and fixes it, routing each change to the doc that owns it. Use when asked to sync, update or check docs, when the docs gate hook asks for it, or for a full docs audit.
 allowed-tools: Bash, Read, Edit, Write, Grep, Glob
 metadata:
   author: Mediforce
@@ -22,7 +22,7 @@ for a README that still describes a renamed export. That is this skill's job.
 ## Default mode — the session check
 
 `/sync-docs` with no arguments checks **what you changed in this session**. This
-is the mode `AGENTS.md` rule 11 invokes and the one that matters; the rest are
+is the mode that `AGENTS.md` rule 11 and the docs gate hook point to, and the one that matters; the rest are
 on demand.
 
 ```bash
@@ -65,25 +65,28 @@ the owning README or routed reference doc.
 | New `packages/*/` or `apps/*/` | its `README.md` (CI gate: `pnpm check:readmes`) |
 | Renamed / deleted export, class, dir, `.wd.json`, script | **every** doc naming it — see the grep below |
 | Export added to `src/index.ts` | usually **nothing** — see "what not to write" |
-| CLI command added / renamed / flag changed | `packages/cli/README.md`, `docs/start/dev-quickref.md` |
-| Env var added / renamed | README of the package reading it, `docs/start/dev-quickref.md`, and `docker-compose.prod.yml` (`AGENTS.md` rule 13 — an unforwarded var silently never arrives) |
+| CLI command added / renamed / flag changed | the command's own `--help` text; `docs/start/dev-quickref.md` and guides that show it |
+| Env var added / renamed | `env-vars.toml` and, for `deploy`/`public`, `docker-compose.prod.yml` (`/add-env-var`; `pnpm check:env` fails CI otherwise); README of the package reading it and `docs/start/dev-quickref.md` if callers must know |
 | Port changed | `docs/start/dev-quickref.md`, `packages/platform-ui/README.md` |
 | Step executor / action kind / step type | `docs/reference/workflow-capabilities.md`, `packages/core-actions/README.md` |
 | Handler / contract / adapter **pattern** | `docs/reference/api-architecture.md` |
 | Domain schema in `platform-core` | `packages/platform-core/README.md`; `CONTEXT.md` only if domain language changed |
 | Container spawn / image / git-mode behaviour | `docs/reference/container-steps.md`, `packages/agent-runtime/src/plugins/README.md` |
 | Test level or harness | `docs/testing/` |
-| An architectural decision | a **new ADR** — never retro-edit an existing one |
+| A new or reversed architectural decision | a **new ADR**, superseding the old one in full or in part |
+| Implementation detail an `Accepted` ADR did not anticipate | amend that ADR in place (`docs/adr/README.md` — status values); a `Finalized` one changes only by supersession |
 
-A rename is the highest-yield case and is mechanical:
+A rename is the highest-yield case and is mechanical, so a script does it:
 
 ```bash
-grep -rln 'OldSymbolName' --include='*.md' packages/ apps/ docs/ skills/ AGENTS.md CONTEXT.md
+pnpm check:doc-refs    # removed exports, deleted/renamed files, dropped pnpm scripts
 ```
 
 Every hit is a doc that now lies. This is the check that catches
 `TriggerHandler`, `MockClaudeCodeAgentPlugin`, `src/graph/` — the class that
-killed the wiki.
+killed the wiki. It runs in CI and in the pre-push hook too; running it here
+just finds the hits before they block. Renamed CLI commands, env vars and
+directories are not covered by it — grep for those by hand.
 
 ## Step 2 — fix directly, or propose
 
@@ -99,9 +102,29 @@ directory listing. Report the line changed.
 Edit surgically, then print `git diff <file>` and one line naming the trigger.
 Never rewrite sections the change did not touch.
 
-Two things are never targets: `CHANGELOG.md` is a signal source, and an ADR
-records a decision as of a date — if the code diverged, that is a new ADR, not
-an edit.
+Two things are never targets: `CHANGELOG.md` is a signal source, and a
+`Finalized` or superseded ADR records a decision as of a date — if the code
+diverged, that is a new ADR, not an edit.
+
+## Step 2b — what did this session learn the hard way?
+
+The diff shows what changed, not what it cost to find out. Ask: what tripped
+this session that the next one would trip too? A misleading error, a flag that
+silently does nothing, a command that does not exist, a gate that passes when it
+should not. Each answer lands in the repo, in this PR:
+
+| Learned | Goes to |
+|---|---|
+| Symptom → fix | `docs/start/dev-quickref.md` — Troubleshooting row |
+| Invariant that looks like a bug | `docs/start/dev-quickref.md` — Gotchas |
+| Rule a caller of one package must follow | that package's `README.md` |
+| Domain term or ambiguity | `CONTEXT.md` |
+
+Agent memory (`~/.claude/.../memory/`) is private to one machine: a team-useful
+fact parked there never reaches a teammate. Write the repo row from the session,
+never by copying a memory file — memory holds personal context, hosts, access
+paths and credentials that must not enter the repo. Report each row under
+`learned` in step 4; none → say so.
 
 ## Step 3 — what to write in a package README
 
@@ -131,11 +154,13 @@ not when an implementation detail moved beneath it.
 ```
 sync-docs — session diff (7 files changed)
 
-  fixed     packages/cli/README.md — 60 → 62 commands
+  fixed     docs/guides/headless-operation.md:88 — `run resume` → `run retry`
   fixed     docs/start/dev-quickref.md:44 — port 9003 → 9004
   proposed  packages/agent-runtime/README.md — TriggerHandler renamed to
             WebhookRouter (review `git diff` before staging)
   ok        packages/platform-core/README.md, docs/reference/api-architecture.md
+  learned   docs/start/dev-quickref.md — Troubleshooting: E2E server exits
+            on `APP_BASE_URL is not set` → `MEDIFORCE_DISABLE_EMAIL=true`
 
   no doc owns: packages/platform-api/src/handlers/runs/cancel.ts
                (new handler, pattern unchanged — nothing to update)
@@ -154,3 +179,6 @@ reader cannot tell the difference between a clean pass and a skipped one.
 
 `--audit` walks the routing table plus every `packages/*/README.md` and
 `apps/*/README.md`. It is the slow sweep — do not run it as the session check.
+Start with the oldest: `pnpm check:docs --stale 90` lists `living` docs not
+reviewed in 90 days. Bump `last_reviewed` on each doc you checked against the
+code, and only on those — an unchecked bump makes the field lie.

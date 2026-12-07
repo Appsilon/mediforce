@@ -22,6 +22,9 @@ export const GetRunOutputSchema = z.object({
   status: InstanceStatusSchema,
   currentStepId: z.string().nullable(),
   error: z.string().nullable(),
+  /** Why a `paused` run stopped (`waiting_for_human`, `step_failure`,
+   *  `routing_error`, …); null otherwise. Optional for older servers. */
+  pauseReason: ProcessInstanceSchema.shape.pauseReason.optional(),
   finalOutput: z.unknown(),
   /** Workflow definition name the run was started from. Optional for
    *  backward compat with older servers — omit when absent. */
@@ -265,6 +268,13 @@ export const DownloadRunOutputFileInputSchema = z.object({
 });
 
 export type DownloadRunOutputFileInput = z.infer<typeof DownloadRunOutputFileInputSchema>;
+
+/** `GET` path of one Output File. `path` keeps its slashes; each segment is
+ *  encoded. */
+export function runOutputFileUrlPath(runId: string, path: string): string {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  return `/api/runs/${encodeURIComponent(runId)}/files/${encodedPath}`;
+}
 
 /**
  * Client-side input for `GET /api/runs/<runId>/files/archive` (zip download).

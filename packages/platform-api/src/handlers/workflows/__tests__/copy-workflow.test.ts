@@ -11,7 +11,7 @@ import {
   createTestScope,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
-import { ConflictError, NotFoundError } from '../../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../../errors';
 
 describe('copyWorkflow handler', () => {
   let processRepo: InMemoryProcessRepository;
@@ -97,5 +97,40 @@ describe('copyWorkflow handler', () => {
       scope,
     ).catch((e) => e);
     expect(err).toBeInstanceOf(ConflictError);
+  });
+
+  it('refuses to copy a workflow that still carries a retired file-skill marker (#1703)', async () => {
+    await processRepo.saveWorkflowDefinition(
+      buildWorkflowDefinition({
+        name: 'flow-src',
+        version: 1,
+        namespace: 'team-alpha',
+        steps: [
+          { id: 'intake', name: 'Intake', type: 'creation', executor: 'human' },
+          {
+            id: 'review',
+            name: 'Review',
+            type: 'review',
+            executor: 'agent',
+            autonomyLevel: 'L2',
+            agent: { prompt: 'Go.', retiredFileSkill: 'skills/summarize' },
+          },
+          { id: 'complete', name: 'Complete', type: 'terminal', executor: 'human' },
+        ],
+      }),
+    );
+    const scope = buildScope();
+
+    const err = await copyWorkflow(
+      {
+        name: 'flow-src',
+        sourceNamespace: 'team-alpha',
+        targetNamespace: 'team-beta',
+      },
+      scope,
+    ).catch((e) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).message).toContain("step 'review' uses the file skill 'skills/summarize'");
+    expect(await processRepo.getWorkflowDefinition('team-beta', 'flow-src', 1)).toBeNull();
   });
 });

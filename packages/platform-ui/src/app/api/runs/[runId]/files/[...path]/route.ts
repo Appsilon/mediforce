@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { WorkspaceReader, OUTPUT_FILES_REPO_ROOT } from '@mediforce/agent-runtime';
 import { HandlerError, NotFoundError, ValidationError } from '@mediforce/platform-api/errors';
 import { defaultBuildScope, defaultResolveCaller, jsonErrorResponse } from '@/lib/route-adapter';
-import { attachmentContentDisposition, contentTypeForFilePath } from '@/lib/file-content-type';
+import { contentTypeForFilePath } from '@mediforce/platform-core';
+import { attachmentContentDisposition } from '@/lib/file-content-type';
 
 interface RouteContext {
   params: Promise<{ runId: string; path: string[] }>;

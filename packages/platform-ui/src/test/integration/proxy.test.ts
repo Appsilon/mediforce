@@ -7,10 +7,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mockResolveSessionUserId = vi.fn();
+const mockFindByHash = vi.fn();
 
 vi.mock('@mediforce/platform-infra', () => ({
   getSharedPostgresClient: () => ({ db: {} }),
   resolveSessionUserId: (...args: unknown[]) => mockResolveSessionUserId(...args),
+  PostgresPersonalAccessTokenRepository: class {
+    findByHash(...args: unknown[]) {
+      return mockFindByHash(...args);
+    }
+  },
   // `resolveCallerIdentity` resolves the caller's process roles alongside
   // their memberships (ADR-0019). No route under test reads them, so an
   // empty map is the honest stub.
@@ -97,9 +103,8 @@ describe('middleware admin prefix', () => {
   });
 
   it('passes through /api/admin/tool-catalog with valid PLATFORM_API_KEY', async () => {
-    // Both PLATFORM_API_KEY and PLATFORM_ADMIN_API_KEY mint the same apiKey
-    // identity at this layer; per-endpoint admin role enforcement is in
-    // `assertCallerIsNamespaceAdmin` (closes #218).
+    // PLATFORM_API_KEY mints the apiKey identity at this layer; per-endpoint
+    // admin role enforcement is in `assertCallerIsNamespaceAdmin` (closes #218).
     const res = await proxy(
       makeRequest('/api/admin/tool-catalog', { headers: { 'X-Api-Key': 'test-secret-key' } }),
     );
@@ -160,5 +165,58 @@ describe('middleware NextAuth session', () => {
       }),
     );
     expect(res.status).not.toBe(401);
+  });
+});
+
+describe('middleware personal access tokens (ADR-0032)', () => {
+  const PAT = 'mf_pat_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG';
+  const live = { id: 'tok-1', uid: 'u-1', revokedAt: null, expiresAt: null };
+
+  beforeEach(() => {
+    vi.stubEnv('PLATFORM_API_KEY', 'test-secret-key');
+    mockFindByHash.mockReset();
+    mockResolveSessionUserId.mockReset();
+    mockResolveSessionUserId.mockResolvedValue(null);
+  });
+
+  it('passes a live token in Authorization: Bearer', async () => {
+    mockFindByHash.mockResolvedValue(live);
+    const res = await proxy(makeRequest('/api/workflow-definitions', { headers: { Authorization: `Bearer ${PAT}` } }));
+    expect(res.status).not.toBe(401);
+  });
+
+  it('passes a live token in X-Api-Key', async () => {
+    mockFindByHash.mockResolvedValue(live);
+    const res = await proxy(makeRequest('/api/workflow-definitions', { headers: { 'X-Api-Key': PAT } }));
+    expect(res.status).not.toBe(401);
+  });
+
+  it.each([
+    ['unknown', null],
+    ['revoked', { ...live, revokedAt: '2026-01-01T00:00:00.000Z' }],
+    ['expired', { ...live, expiresAt: '2026-01-01T00:00:00.000Z' }],
+  ])('returns 401 for an %s token', async (_label, stored) => {
+    mockFindByHash.mockResolvedValue(stored);
+    const res = await proxy(makeRequest('/api/workflow-definitions', { headers: { Authorization: `Bearer ${PAT}` } }));
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 401 for a dead token even when a valid session cookie rides along', async () => {
+    mockFindByHash.mockResolvedValue(null);
+    mockResolveSessionUserId.mockResolvedValue('u-1');
+    const res = await proxy(
+      makeRequest('/api/tickets', {
+        headers: { Authorization: `Bearer ${PAT}`, cookie: 'authjs.session-token=session-token-abc' },
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(mockResolveSessionUserId).not.toHaveBeenCalled();
+  });
+
+  it('allows the Authorization header in CORS preflight', async () => {
+    const res = await proxy(
+      makeRequest('/api/workflow-definitions', { method: 'OPTIONS', headers: { origin: 'http://localhost:3000' } }),
+    );
+    expect(res.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
   });
 });

@@ -8,7 +8,7 @@ import { mediforce } from '@/lib/mediforce';
 import { formatBytes, formatStepName } from '@/lib/format';
 import { saveBlobToDevice } from '@/lib/save-blob';
 import { selectViewer } from '@/lib/output-file-viewer';
-import { extensionOf } from '@/lib/file-extension';
+import { extensionOf } from '@mediforce/platform-core';
 import { cn } from '@/lib/utils';
 import { OutputFilePreview, downloadOutputFile } from './output-file-preview';
 

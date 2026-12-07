@@ -3,6 +3,8 @@ import {
   ListTasksOutputSchema,
   GetTaskInputSchema,
   GetTaskOutputSchema,
+  GetTaskContextInputSchema,
+  GetTaskContextOutputSchema,
   RegisterWorkflowInputSchema,
   RegisterWorkflowOutputSchema,
   ImportWorkflowOutputSchema,
@@ -49,6 +51,7 @@ import {
   ListRunOutputFilesInputSchema,
   ListRunOutputFilesOutputSchema,
   DownloadRunOutputFileInputSchema,
+  runOutputFileUrlPath,
   DownloadOutputFilesArchiveInputSchema,
   ArchiveVersionInputSchema,
   ArchiveVersionOutputSchema,
@@ -215,6 +218,18 @@ import {
   DeleteSkillOutputSchema,
   ImportSkillsInputSchema,
   ImportSkillsOutputSchema,
+  ShareSkillInputSchema,
+  ShareSkillOutputSchema,
+  UnshareSkillInputSchema,
+  UnshareSkillOutputSchema,
+  ListSkillSharesInputSchema,
+  ListSkillSharesOutputSchema,
+  ShareAgentInputSchema,
+  ShareAgentOutputSchema,
+  UnshareAgentInputSchema,
+  UnshareAgentOutputSchema,
+  ListAgentSharesInputSchema,
+  ListAgentSharesOutputSchema,
   DiscoverMcpToolsInputApiSchema,
   DiscoverMcpToolsOutputSchema,
   ListImageCatalogEntriesInputSchema,
@@ -311,6 +326,10 @@ import {
   DeleteDockerImageOutputSchema,
   type DeleteDockerImageInput,
   type DeleteDockerImageOutput,
+  PruneDockerImagesInputSchema,
+  PruneDockerImagesOutputSchema,
+  type PruneDockerImagesBody,
+  type PruneDockerImagesOutput,
   type ListOAuthProvidersInput,
   type ListOAuthProvidersOutput,
   type GetOAuthProviderInput,
@@ -343,6 +362,18 @@ import {
   type DeleteSkillOutput,
   type ImportSkillsInput,
   type ImportSkillsOutput,
+  type ShareSkillInput,
+  type ShareSkillOutput,
+  type UnshareSkillInput,
+  type UnshareSkillOutput,
+  type ListSkillSharesInput,
+  type ListSkillSharesOutput,
+  type ShareAgentInput,
+  type ShareAgentOutput,
+  type UnshareAgentInput,
+  type UnshareAgentOutput,
+  type ListAgentSharesInput,
+  type ListAgentSharesOutput,
   type DiscoverMcpToolsInputApi,
   type DiscoverMcpToolsOutput,
   type ListImageCatalogEntriesInput,
@@ -371,6 +402,8 @@ import {
   type ListTasksOutput,
   type GetTaskInput,
   type GetTaskOutput,
+  type GetTaskContextInput,
+  type GetTaskContextOutput,
   type ClaimTaskInput,
   type ClaimTaskOutput,
   type RecordTaskViewedInput,
@@ -591,6 +624,42 @@ import {
   type ListJoinLinksOutput,
   type RevokeJoinLinkInput,
   type RevokeJoinLinkOutput,
+  CreatePersonalAccessTokenInputSchema,
+  CreatePersonalAccessTokenOutputSchema,
+  ListPersonalAccessTokensInputSchema,
+  ListPersonalAccessTokensOutputSchema,
+  RevokePersonalAccessTokenInputSchema,
+  RevokePersonalAccessTokenOutputSchema,
+  type CreatePersonalAccessTokenInput,
+  type CreatePersonalAccessTokenOutput,
+  type ListPersonalAccessTokensInput,
+  type ListPersonalAccessTokensOutput,
+  type RevokePersonalAccessTokenInput,
+  type RevokePersonalAccessTokenOutput,
+  ListWebhookSubscriptionsInputSchema,
+  ListWebhookSubscriptionsOutputSchema,
+  CreateWebhookSubscriptionInputSchema,
+  CreateWebhookSubscriptionOutputSchema,
+  UpdateWebhookSubscriptionInputSchema,
+  UpdateWebhookSubscriptionOutputSchema,
+  DeleteWebhookSubscriptionInputSchema,
+  DeleteWebhookSubscriptionOutputSchema,
+  TestWebhookSubscriptionInputSchema,
+  TestWebhookSubscriptionOutputSchema,
+  ListWebhookDeliveriesInputSchema,
+  ListWebhookDeliveriesOutputSchema,
+  type ListWebhookSubscriptionsInput,
+  type ListWebhookSubscriptionsOutput,
+  type CreateWebhookSubscriptionInput,
+  type CreateWebhookSubscriptionOutput,
+  type UpdateWebhookSubscriptionInput,
+  type UpdateWebhookSubscriptionOutput,
+  type DeleteWebhookSubscriptionInput,
+  type DeleteWebhookSubscriptionOutput,
+  type TestWebhookSubscriptionInput,
+  type TestWebhookSubscriptionOutput,
+  type ListWebhookDeliveriesInput,
+  type ListWebhookDeliveriesOutput,
 } from '../contract/index';
 import {
   AddEvaluatorVersionInputSchema,
@@ -760,7 +829,7 @@ import {
   type AskAgentAssistantOutput,
   type AgentAssistantProgress,
 } from '../contract/agent-assistant';
-import { BUILD_CONTEXT_MEDIA_TYPE } from '@mediforce/platform-core';
+import { BUILD_CONTEXT_MEDIA_TYPE, attachmentBlobPath } from '@mediforce/platform-core';
 // SDK consumers reach for one path:
 //   import { Mediforce, ApiError, type ApiErrorCode } from '@mediforce/platform-api/client';
 // Server-side handlers throw `HandlerError` (or subclasses) imported from
@@ -850,6 +919,9 @@ export class Mediforce {
   readonly tasks: {
     list: (input: ListTasksInput) => Promise<ListTasksOutput>;
     get: (input: GetTaskInput) => Promise<GetTaskOutput>;
+    /** Everything a reviewer needs to decide the task, plus the JSON Schema
+     *  of the completion payload it accepts. */
+    context: (input: GetTaskContextInput) => Promise<GetTaskContextOutput>;
     claim: (input: ClaimTaskInput) => Promise<ClaimTaskOutput>;
     recordViewed: (input: RecordTaskViewedInput) => Promise<RecordTaskViewedOutput>;
     complete: (input: CompleteTaskInput) => Promise<CompleteTaskOutput>;
@@ -1019,6 +1091,9 @@ export class Mediforce {
       input: AskAgentAssistantInput,
       options?: { signal?: AbortSignal; onProgress?: (event: AgentAssistantProgress) => void },
     ) => Promise<AskAgentAssistantOutput>;
+    share: (input: ShareAgentInput) => Promise<ShareAgentOutput>;
+    unshare: (input: UnshareAgentInput) => Promise<UnshareAgentOutput>;
+    listShares: (input: ListAgentSharesInput) => Promise<ListAgentSharesOutput>;
   };
 
   readonly models: {
@@ -1065,6 +1140,7 @@ export class Mediforce {
 
   readonly dockerImages: {
     delete: (input: DeleteDockerImageInput) => Promise<DeleteDockerImageOutput>;
+    prune: (input: PruneDockerImagesBody) => Promise<PruneDockerImagesOutput>;
   };
 
   readonly toolCatalog: {
@@ -1085,6 +1161,9 @@ export class Mediforce {
     /** Create or update a Skill from every `<dir>/<name>/SKILL.md` folder of a
      *  public GitHub repository, read at the commit `ref` resolves to. */
     importFromRepo: (input: ImportSkillsInput) => Promise<ImportSkillsOutput>;
+    share: (input: ShareSkillInput) => Promise<ShareSkillOutput>;
+    unshare: (input: UnshareSkillInput) => Promise<UnshareSkillOutput>;
+    listShares: (input: ListSkillSharesInput) => Promise<ListSkillSharesOutput>;
   };
 
   readonly imageCatalog: {
@@ -1146,6 +1225,33 @@ export class Mediforce {
     create: (input: CreateJoinLinkInput) => Promise<CreateJoinLinkOutput>;
     list: (input: ListJoinLinksInput) => Promise<ListJoinLinksOutput>;
     revoke: (input: RevokeJoinLinkInput) => Promise<RevokeJoinLinkOutput>;
+  };
+
+  /**
+   * Personal access tokens (ADR-0032). `create` is session-only and returns
+   * the plaintext exactly once; `revoke` refuses a token caller.
+   */
+  readonly tokens: {
+    create: (input: CreatePersonalAccessTokenInput) => Promise<CreatePersonalAccessTokenOutput>;
+    list: (input?: ListPersonalAccessTokensInput) => Promise<ListPersonalAccessTokensOutput>;
+    revoke: (input: RevokePersonalAccessTokenInput) => Promise<RevokePersonalAccessTokenOutput>;
+  };
+
+  /**
+   * Outbound event webhooks (ADR-0033), workspace owner/admin only. `create`
+   * returns the signing secret exactly once; `test` sends one signed ping now.
+   */
+  readonly webhookSubscriptions: {
+    list: (input: ListWebhookSubscriptionsInput) => Promise<ListWebhookSubscriptionsOutput>;
+    create: (input: CreateWebhookSubscriptionInput) => Promise<CreateWebhookSubscriptionOutput>;
+    update: (input: UpdateWebhookSubscriptionInput) => Promise<UpdateWebhookSubscriptionOutput>;
+    delete: (input: DeleteWebhookSubscriptionInput) => Promise<DeleteWebhookSubscriptionOutput>;
+    test: (input: TestWebhookSubscriptionInput) => Promise<TestWebhookSubscriptionOutput>;
+  };
+
+  /** The outbox of outbound event webhooks: pending, delivered and dead, newest first. */
+  readonly webhookDeliveries: {
+    list: (input: ListWebhookDeliveriesInput) => Promise<ListWebhookDeliveriesOutput>;
   };
 
   readonly agentRuns: {
@@ -1299,6 +1405,14 @@ export class Mediforce {
         const body = await parseJsonOrThrow(res, 'mediforce.tasks.get');
         return GetTaskOutputSchema.parse(body);
       },
+      context: async (input) => {
+        const validated = GetTaskContextInputSchema.parse(input);
+        const res = await this.request(
+          `/api/tasks/${encodeURIComponent(validated.taskId)}/context`,
+        );
+        const body = await parseJsonOrThrow(res, 'mediforce.tasks.context');
+        return GetTaskContextOutputSchema.parse(body);
+      },
       claim: async (input) => {
         const validated = ClaimTaskInputSchema.parse(input);
         return this.sendJson(
@@ -1372,7 +1486,7 @@ export class Mediforce {
     this.attachments = {
       blobUrl: (attachmentId) => {
         const base = this.clientConfig.baseUrl ?? '';
-        return `${base}/api/attachments/${encodeURIComponent(attachmentId)}/blob`;
+        return `${base}${attachmentBlobPath(attachmentId)}`;
       },
     };
 
@@ -2003,6 +2117,32 @@ export class Mediforce {
         return this.sendWithProgress('/api/agent-assistant', body, AskAgentAssistantOutputSchema,
           AgentAssistantProgressSchema, options.onProgress, ctx, options.signal);
       },
+      share: async (input) => {
+        const { id, targetNamespace } = ShareAgentInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          `/api/agents/${encodeURIComponent(id)}/shares`,
+          { targetNamespace },
+          ShareAgentOutputSchema,
+          'mediforce.agents.share',
+        );
+      },
+      unshare: async (input) => {
+        const { id, targetNamespace } = UnshareAgentInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/agents/${encodeURIComponent(id)}/shares/${encodeURIComponent(targetNamespace)}`,
+          undefined,
+          UnshareAgentOutputSchema,
+          'mediforce.agents.unshare',
+        );
+      },
+      listShares: async (input) => {
+        const validated = ListAgentSharesInputSchema.parse(input);
+        const res = await this.request(`/api/agents/${encodeURIComponent(validated.id)}/shares`);
+        const body = await parseJsonOrThrow(res, 'mediforce.agents.listShares');
+        return ListAgentSharesOutputSchema.parse(body);
+      },
     };
 
     this.models = {
@@ -2122,15 +2262,7 @@ export class Mediforce {
       },
       downloadOutputFile: async (input) => {
         const validated = DownloadRunOutputFileInputSchema.parse(input);
-        // `path` is repo-relative with meaningful slashes (`.mediforce/output/<stepId>/<name>`)
-        // — encode each segment, keep the separators.
-        const encodedPath = validated.path
-          .split('/')
-          .map(encodeURIComponent)
-          .join('/');
-        const res = await this.request(
-          `/api/runs/${encodeURIComponent(validated.runId)}/files/${encodedPath}`,
-        );
+        const res = await this.request(runOutputFileUrlPath(validated.runId, validated.path));
         if (res.ok === false) {
           // Error responses are the JSON envelope — parseJsonOrThrow always
           // throws ApiError on non-OK.
@@ -2417,6 +2549,16 @@ export class Mediforce {
         const body = await parseJsonOrThrow(res, 'mediforce.dockerImages.delete');
         return DeleteDockerImageOutputSchema.parse(body);
       },
+      prune: async (input) => {
+        const validated = PruneDockerImagesInputSchema.parse(input);
+        const res = await this.request('/api/admin/docker-images/prune', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(validated),
+        });
+        const body = await parseJsonOrThrow(res, 'mediforce.dockerImages.prune');
+        return PruneDockerImagesOutputSchema.parse(body);
+      },
     };
 
     this.toolCatalog = {
@@ -2545,6 +2687,33 @@ export class Mediforce {
           ImportSkillsOutputSchema,
           'mediforce.skills.importFromRepo',
         );
+      },
+      share: async (input) => {
+        const { namespace, id, targetNamespace } = ShareSkillInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          `/api/skills/${encodeURIComponent(id)}/shares${toSearchParams({ namespace })}`,
+          { targetNamespace },
+          ShareSkillOutputSchema,
+          'mediforce.skills.share',
+        );
+      },
+      unshare: async (input) => {
+        const { namespace, id, targetNamespace } = UnshareSkillInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/skills/${encodeURIComponent(id)}/shares/${encodeURIComponent(targetNamespace)}${toSearchParams({ namespace })}`,
+          undefined,
+          UnshareSkillOutputSchema,
+          'mediforce.skills.unshare',
+        );
+      },
+      listShares: async (input) => {
+        const validated = ListSkillSharesInputSchema.parse(input);
+        const qs = toSearchParams({ namespace: validated.namespace });
+        const res = await this.request(`/api/skills/${encodeURIComponent(validated.id)}/shares${qs}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.skills.listShares');
+        return ListSkillSharesOutputSchema.parse(body);
       },
     };
 
@@ -3197,6 +3366,99 @@ export class Mediforce {
           RevokeJoinLinkOutputSchema,
           'mediforce.joinLinks.revoke',
         );
+      },
+    };
+
+    this.tokens = {
+      create: async (input) => {
+        const validated = CreatePersonalAccessTokenInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          '/api/tokens',
+          validated,
+          CreatePersonalAccessTokenOutputSchema,
+          'mediforce.tokens.create',
+        );
+      },
+      list: async (input = {}) => {
+        const validated = ListPersonalAccessTokensInputSchema.parse(input);
+        const res = await this.request(`/api/tokens${toSearchParams({ uid: validated.uid })}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.tokens.list');
+        return ListPersonalAccessTokensOutputSchema.parse(body);
+      },
+      revoke: async (input) => {
+        const validated = RevokePersonalAccessTokenInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          `/api/tokens/${encodeURIComponent(validated.id)}`,
+          undefined,
+          RevokePersonalAccessTokenOutputSchema,
+          'mediforce.tokens.revoke',
+        );
+      },
+    };
+
+    const webhookSubscriptionsPath = (namespaceHandle: string, id?: string, action?: string) =>
+      `/api/namespaces/${encodeURIComponent(namespaceHandle)}/webhook-subscriptions`
+      + (id === undefined ? '' : `/${encodeURIComponent(id)}`)
+      + (action === undefined ? '' : `/${action}`);
+
+    this.webhookSubscriptions = {
+      list: async (input) => {
+        const validated = ListWebhookSubscriptionsInputSchema.parse(input);
+        const res = await this.request(webhookSubscriptionsPath(validated.namespaceHandle));
+        const body = await parseJsonOrThrow(res, 'mediforce.webhookSubscriptions.list');
+        return ListWebhookSubscriptionsOutputSchema.parse(body);
+      },
+      create: async (input) => {
+        const { namespaceHandle, ...body } = CreateWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          webhookSubscriptionsPath(namespaceHandle),
+          body,
+          CreateWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.create',
+        );
+      },
+      update: async (input) => {
+        const { namespaceHandle, id, ...body } = UpdateWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'PATCH',
+          webhookSubscriptionsPath(namespaceHandle, id),
+          body,
+          UpdateWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.update',
+        );
+      },
+      delete: async (input) => {
+        const validated = DeleteWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'DELETE',
+          webhookSubscriptionsPath(validated.namespaceHandle, validated.id),
+          undefined,
+          DeleteWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.delete',
+        );
+      },
+      test: async (input) => {
+        const validated = TestWebhookSubscriptionInputSchema.parse(input);
+        return this.sendJson(
+          'POST',
+          webhookSubscriptionsPath(validated.namespaceHandle, validated.id, 'test'),
+          undefined,
+          TestWebhookSubscriptionOutputSchema,
+          'mediforce.webhookSubscriptions.test',
+        );
+      },
+    };
+
+    this.webhookDeliveries = {
+      list: async (input) => {
+        const { namespaceHandle, limit, ...filters } = ListWebhookDeliveriesInputSchema.parse(input);
+        const qs = toSearchParams({ ...filters, limit: limit === undefined ? undefined : String(limit) });
+        const res = await this.request(`/api/namespaces/${encodeURIComponent(namespaceHandle)}/webhook-deliveries${qs}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.webhookDeliveries.list');
+        return ListWebhookDeliveriesOutputSchema.parse(body);
       },
     };
 

@@ -63,6 +63,8 @@ export const auditEvents = pgTable(
       basis: string;
       inputSnapshot: Record<string, unknown>;
       outputSnapshot: Record<string, unknown>;
+      /** The personal access token the actor used (ADR-0032); absent otherwise. */
+      tokenId?: string;
     }>(),
   },
   (table) => ({

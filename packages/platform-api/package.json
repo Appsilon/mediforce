@@ -8,6 +8,7 @@
     "./contract": "./src/contract/index.ts",
     "./handlers": "./src/handlers/index.ts",
     "./services": "./src/services/index.ts",
+    "./personal-access-token": "./src/services/personal-access-token.ts",
     "./errors": "./src/errors.ts",
     "./auth": "./src/auth.ts",
     "./client": "./src/client/index.ts",

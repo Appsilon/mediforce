@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPlatformServices, getAppBaseUrl } from '@/lib/platform-services';
+import { HandlerError } from '@mediforce/platform-api/errors';
+import { assertNamespaceAccess } from '@mediforce/platform-api/auth';
+import { assertCallerMayRunWorkflow } from '@mediforce/platform-api/handlers';
+import { getPlatformServices } from '@/lib/platform-services';
+import { defaultBuildScope, defaultResolveCaller, jsonErrorResponse } from '@/lib/route-adapter';
 
 /**
  * Catch-all webhook endpoint:
  *   /api/triggers/webhook/<namespace>/<workflowName>/<triggerSuffix...>
  *
- * The proxy already enforces auth (X-Api-Key or the NextAuth session cookie),
- * so this handler only owns URL parsing, delegating to WebhookRouter, and
- * fire-and-forget kicking the auto-runner. Decision B5: full async — the
+ * The proxy proves the caller is authenticated (system X-Api-Key, a personal
+ * access token, or a session). A user caller is then held to the same gates a
+ * manual start applies: Membership of the URL's workspace — checked
+ * before anything is looked up, so a non-member cannot probe which workflows
+ * exist — and the workflow's `run` role (ADR-0019). The run is recorded as
+ * theirs. The system API key bypasses both and records `webhook`, as before.
+ *
+ * Beyond that this handler only owns URL parsing, delegating to WebhookRouter,
+ * and fire-and-forget kicking the auto-runner. Decision B5: full async — the
  * caller polls /api/runs/<runId> for completion.
  *
  * Headers are forwarded raw; WebhookRouter strips credential headers before
@@ -31,6 +41,20 @@ export async function POST(
 
   const [namespace, workflowName, ...suffixSegments] = path;
   const suffix = `/${suffixSegments.join('/')}`;
+
+  const caller = await defaultResolveCaller(req);
+  if (caller instanceof NextResponse) return caller;
+  const scope = defaultBuildScope(caller);
+  try {
+    assertNamespaceAccess(caller, namespace);
+    await assertCallerMayRunWorkflow(scope, namespace, workflowName);
+  } catch (err) {
+    if (err instanceof HandlerError) return jsonErrorResponse(err);
+    console.error('[webhook] access check failed:', err);
+    return jsonErrorResponse(new HandlerError('internal', 'Internal error'));
+  }
+  const triggeredBy = caller.kind === 'user' ? caller.uid : 'webhook';
+  const tokenId = caller.kind === 'user' ? caller.tokenId : undefined;
 
   let body: unknown = null;
   try {
@@ -64,7 +88,8 @@ export async function POST(
     body,
     headers,
     query,
-    triggeredBy: 'webhook',
+    triggeredBy,
+    tokenId,
   });
 
   if (result.status !== 202) {
@@ -101,17 +126,7 @@ export async function POST(
     );
   }
 
-  const baseUrl = getAppBaseUrl();
-  fetch(`${baseUrl}/api/processes/${result.runId}/run`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Api-Key': apiKey,
-    },
-    body: JSON.stringify({ triggeredBy: 'webhook' }),
-  }).catch((err) => {
-    console.error(`[webhook] Failed to kick auto-runner for ${result.runId}:`, err);
-  });
+  void scope.system.runKicker.kick(result.runId, { triggeredBy });
 
   return NextResponse.json(
     { runId: result.runId, statusUrl: result.statusUrl },

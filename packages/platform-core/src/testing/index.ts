@@ -11,6 +11,7 @@ export { InMemoryCoworkSessionRepository } from './in-memory-cowork-session-repo
 export { InMemoryTriggerRepository } from './in-memory-trigger-repository';
 export { InMemoryToolCatalogRepository } from './in-memory-tool-catalog-repository';
 export { InMemorySkillRepository } from './in-memory-skill-repository';
+export { InMemoryResourceShareRepository } from './in-memory-resource-share-repository';
 export { InMemoryImageCatalogRepository } from './in-memory-image-catalog-repository';
 export { InMemoryOAuthProviderRepository } from './in-memory-oauth-provider-repository';
 export { InMemoryAgentOAuthTokenRepository } from './in-memory-agent-oauth-token-repository';
@@ -31,6 +32,8 @@ export {
 export { InMemoryUserProfileRepository } from './in-memory-user-profile-repository';
 export { InMemoryWorkflowAssistantInstructionsRepository } from './in-memory-workflow-assistant-instructions-repository';
 export { InMemoryCredentialsRepository } from './in-memory-credentials-repository';
+export { InMemoryPersonalAccessTokenRepository } from './in-memory-personal-access-token-repository';
+export { InMemoryWebhookRepository } from './in-memory-webhook-repository';
 export { InMemoryUserDirectoryService } from './in-memory-user-directory-service';
 export type { InMemoryDirectoryUser } from './in-memory-user-directory-service';
 

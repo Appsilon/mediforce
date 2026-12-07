@@ -1,7 +1,7 @@
 ---
 status: living
 audience: workflow-authors
-last_reviewed: 2026-10-22
+last_reviewed: 2026-12-02
 ---
 
 # Workflow capabilities
@@ -321,6 +321,16 @@ platform setup (`MANUAL`) — the production checklist is golden-rules §7.
 | OAuth providers for http MCP servers | `OAuthProviderConfigSchema` | [`oauth-provider.ts`](../../packages/platform-core/src/schemas/oauth-provider.ts) |
 | Inline step-level MCP (**deprecated** — use `agentId`) | `agent.mcpServers` / `cowork.mcpServers` | `McpServerConfigSchema` ([`mcp-server-config.ts`](../../packages/platform-core/src/schemas/mcp-server-config.ts)) |
 
+What a step takes from the Agent its `agentId` names, resolved per run by
+[`resolve-agent-defaults.ts`](../../packages/platform-ui/src/lib/resolve-agent-defaults.ts)
+and [`execute-agent-step.ts`](../../packages/platform-ui/src/lib/execute-agent-step.ts):
+the Agent's `systemPrompt` goes into the prompt ahead of `step.agent.prompt`; its
+`foundationModel` and `outputSchema` apply only where the step leaves
+`step.agent.model` / `step.agent.outputSchema` unset; its Skills come first,
+with `step.agent.skills` added on top. A step naming no image is given the
+Agent's image when the workflow is saved and keeps it
+([ADR-0029](../adr/0029-agent-evaluation.md) decision 9).
+
 The effective tool set a step actually gets — agent bindings minus step
 restrictions — is computed at runtime by
 [`resolve-effective-mcp.ts`](../../packages/platform-core/src/mcp/resolve-effective-mcp.ts)
@@ -334,11 +344,14 @@ A workflow can push notifications to roles on lifecycle events, via
 
 | `event` | Fires when | Dispatch |
 |---------|-----------|----------|
-| `task_assigned` | a human task is created/assigned | resolved to role members and sent via `NotificationService` ([`notification-service.ts`](../../packages/platform-core/src/interfaces/notification-service.ts)) |
+| `task_assigned` | a human task is created/assigned | resolved to role members and sent via `NotificationService` ([`notification-service.ts`](../../packages/platform-core/src/interfaces/notification-service.ts)); the email links to the task page (`<base URL>/<workspace>/tasks/<taskId>`, the `platform.baseUrl` setting first, then `APP_BASE_URL` / `NEXT_PUBLIC_APP_URL`) |
 | `agent_escalation` | an agent run escalates to a human | dispatched in [`workflow-engine.ts`](../../packages/workflow-engine/src/engine/workflow-engine.ts) (`getUsersByRoleInNamespace` → `NotificationService.send`, so a role grant narrowed to another workflow is not notified — ADR-0019) |
 
 Channel + address shape is `NotificationTargetSchema` (`email` / `webhook`) in
-the same file.
+the same file. Only `email` is delivered. Machine receivers subscribe per
+workspace instead, with outbound event webhooks
+([ADR-0033](../adr/0033-outbound-event-webhooks.md), `mediforce
+webhook-subscription`), which cover every workflow without a definition change.
 
 ## Cowork — chat & voice-realtime
 
@@ -377,8 +390,20 @@ router, do not author it):
 | `type` | Routed by | Notes |
 |--------|-----------|-------|
 | `manual` | [`manual-trigger.ts`](../../packages/workflow-engine/src/triggers/manual-trigger.ts) | form values come from `triggerInput`; no transport, so `triggerContext` is empty |
-| `webhook` | [`webhook-router.ts`](../../packages/workflow-engine/src/triggers/webhook-router.ts) | typed `method` + `path` (exact match, no globbing) narrowed by `WebhookTriggerConfigSchema`; the JSON body's **top-level keys map 1:1 onto `triggerInput`** and are validated (400 + per-field `details` on mismatch); the remaining HTTP envelope goes to `triggerContext` — credential headers are stripped |
+| `webhook` | [`webhook-router.ts`](../../packages/workflow-engine/src/triggers/webhook-router.ts) | typed `method` + `path` (exact match, no globbing) narrowed by `WebhookTriggerConfigSchema`; the JSON body's **top-level keys map 1:1 onto `triggerInput`** and are validated (400 + per-field `details` on mismatch); the remaining HTTP envelope goes to `triggerContext` — credential headers are stripped. A user caller (personal access token or session) must be a member of the URL's workspace and hold the workflow's `run` role, and the run records their uid as `createdBy`; the system `PLATFORM_API_KEY` bypasses both and records `webhook` |
 | `cron` | [`cron-trigger.ts`](../../packages/workflow-engine/src/triggers/cron-trigger.ts) | `schedule` cron string; scheduler is deployment-side. An optional static `config.payload` per row is the tick's input, validated at attach time and again at fire time (drift skips the tick with a reason); `schedule`/`firedAt` go to `triggerContext` |
+
+Firing a webhook with a personal access token (ADR-0032) — the run is recorded
+as the token's user, who needs membership and the workflow's `run` role:
+
+```bash
+curl -X POST "$MEDIFORCE_URL/api/triggers/webhook/<namespace>/<workflowName>/<path>" \
+  -H "Authorization: Bearer mf_pat_…" \
+  -H "Content-Type: application/json" \
+  -d '{"<triggerInput field>": "<value>"}'
+```
+
+The response is `202 { runId, statusUrl }`; poll `statusUrl` for completion.
 
 `triggerInput` (`TriggerInputFieldSchema`) is the contract every trigger
 validates against, and doubles as the manual-start form. Spawned child runs use

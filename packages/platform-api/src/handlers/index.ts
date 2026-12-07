@@ -2,6 +2,7 @@ export { listTasks } from './tasks/list-tasks';
 export { claimTask } from './tasks/claim-task';
 export { recordTaskViewed } from './tasks/record-task-viewed';
 export { completeTask } from './tasks/complete-task';
+export { getTaskContext } from './tasks/get-task-context';
 export { listAttachments } from './tasks/attachments/list';
 export { uploadAttachment } from './tasks/attachments/upload';
 export { deleteAttachment } from './tasks/attachments/delete';
@@ -59,6 +60,7 @@ export { validateWorkflow } from './workflows/validate-workflow';
 export { getWorkflowSchema } from './workflows/get-workflow-schema';
 export { setWorkflowVisibility } from './workflows/set-visibility';
 export { getWorkflowAccess, setWorkflowAccess } from './workflows/workflow-access';
+export { assertCallerMayRunWorkflow } from './workflows/_access-gate';
 export {
   archiveWorkflow,
   archiveWorkflowVersion,
@@ -115,6 +117,7 @@ export { getOpenRouterCredits } from './system/get-openrouter-credits';
 export { getEmailStatus } from './admin/email-status';
 
 export { deleteDockerImage } from './docker-images/delete-image';
+export { pruneDockerImages } from './docker-images/prune-images';
 
 export { listOAuthProviders } from './oauth-providers/list-providers';
 export { getOAuthProvider } from './oauth-providers/get-provider';
@@ -148,6 +151,16 @@ export { revokeJoinLink } from './join-links/revoke-join-link';
 export { previewJoinLink } from './join-links/preview-join-link';
 export { redeemJoinLink } from './join-links/redeem-join-link';
 
+export { createPersonalAccessToken } from './tokens/create-personal-access-token';
+export { listPersonalAccessTokens } from './tokens/list-personal-access-tokens';
+export { revokePersonalAccessToken } from './tokens/revoke-personal-access-token';
+export { listWebhookSubscriptions } from './webhooks/list-webhook-subscriptions';
+export { createWebhookSubscription } from './webhooks/create-webhook-subscription';
+export { updateWebhookSubscription } from './webhooks/update-webhook-subscription';
+export { deleteWebhookSubscription } from './webhooks/delete-webhook-subscription';
+export { testWebhookSubscription } from './webhooks/test-webhook-subscription';
+export { listWebhookDeliveries } from './webhooks/list-webhook-deliveries';
+
 export { listToolCatalogEntries } from './tool-catalog/list-entries';
 export { getToolCatalogEntry } from './tool-catalog/get-entry';
 export { createToolCatalogEntry } from './tool-catalog/create-entry';
@@ -158,6 +171,12 @@ export { createSkill } from './skills/create-skill';
 export { updateSkill } from './skills/update-skill';
 export { deleteSkill } from './skills/delete-skill';
 export { importSkills } from './skills/import-skills';
+export { shareSkill } from './shares/share-skill';
+export { unshareSkill } from './shares/unshare-skill';
+export { listSkillShares } from './shares/list-skill-shares';
+export { shareAgent } from './shares/share-agent';
+export { unshareAgent } from './shares/unshare-agent';
+export { listAgentShares } from './shares/list-agent-shares';
 export { discoverMcpTools } from './mcp-tools/discover-tools';
 
 export { listImageCatalogEntries } from './image-catalog/list-entries';

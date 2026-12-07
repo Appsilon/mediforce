@@ -4,6 +4,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { createSkill } from '../create-skill';
 import { updateSkill } from '../update-skill';
 import { agentInput, createSkillTestKit, files, skillMd } from './fixtures';
+import { createTestScope, userCaller } from '../../../repositories/__tests__/create-test-scope';
 
 describe('updateSkill', () => {
   let kit: ReturnType<typeof createSkillTestKit>;
@@ -73,6 +74,20 @@ describe('updateSkill', () => {
         .catch((error: unknown) => error);
       expect(refusal).toBeInstanceOf(ConflictError);
       expect((refusal as ConflictError).message).toContain('held by 1 agent you cannot see');
+    });
+
+    it('is allowed while an agent in a workspace the skill was shared with holds it', async () => {
+      await kit.agentRepo.upsert('foreign', agentInput({ name: 'Foreign Mapper', namespace: 'gamma', ...held }));
+      const seesGamma = createTestScope({
+        skillRepo: kit.repo, agentDefinitionRepo: kit.agentRepo, auditRepo: kit.auditRepo, resourceShareRepo: kit.shareRepo,
+        caller: userCaller('u-member', ['alpha', 'gamma']),
+      });
+      await expect(updateSkill({ namespace: 'alpha', id: 'sdtm-mapping', visibility: 'private' }, seesGamma))
+        .rejects.toThrow("'Foreign Mapper' (gamma)");
+
+      await seesGamma.shares.grant({ resourceKind: 'skill', ownerNamespace: 'alpha', resourceId: 'sdtm-mapping', targetNamespace: 'gamma', grantedBy: 'u-member' });
+      const { skill } = await updateSkill({ namespace: 'alpha', id: 'sdtm-mapping', visibility: 'private' }, seesGamma);
+      expect(skill.visibility).toBe('private');
     });
 
     it('does not consult holders when the visibility does not change', async () => {

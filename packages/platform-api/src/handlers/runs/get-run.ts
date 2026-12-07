@@ -32,6 +32,7 @@ export async function getRun(
     status: run.status,
     currentStepId: run.currentStepId,
     error: run.error,
+    pauseReason: run.pauseReason,
     finalOutput,
     definitionName: run.definitionName,
     definitionNamespace,

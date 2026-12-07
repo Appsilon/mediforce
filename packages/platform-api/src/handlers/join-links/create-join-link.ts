@@ -3,9 +3,9 @@ import { assertCallerIsNamespaceAdmin } from '../../auth';
 import { NotFoundError, PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import type { CreateJoinLinkInput, CreateJoinLinkOutput } from '../../contract/join-links';
-import { resolveInviteAppUrl } from '../../contract/config';
+import { readConfiguredBaseUrl, resolveInviteAppUrl } from '../../contract/config';
 import { buildJoinUrl, hashJoinToken, mintJoinToken } from '../../services/join-link';
-import { actorFromCaller, resolveConfiguredBaseUrl } from '../_helpers';
+import { actorFromCaller } from '../_helpers';
 import { requireJoinLinkService, toJoinLinkView } from './_shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -58,7 +58,7 @@ export async function createJoinLink(
   // The configured `platform.baseUrl` first, so a deployment that set only the
   // DB setting still hands out a link to the real host — the same ladder the
   // invite emails climb.
-  const baseUrl = (await resolveConfiguredBaseUrl(scope)) ?? resolveInviteAppUrl();
+  const baseUrl = (await readConfiguredBaseUrl(scope.system.platformSettings)) ?? resolveInviteAppUrl();
 
   await scope.system.audit.append({
     ...actor,

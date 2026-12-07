@@ -45,8 +45,12 @@ file does not change.
 
 `createRouteAdapter` runs these in order, short-circuiting on the first failure:
 
-1. **Auth.** `resolveCallerIdentity` (`lib/api-auth.ts`) reads `X-Api-Key` or
-   the NextAuth session cookie → `CallerIdentity`. Failure → `401`. This runs
+1. **Auth.** `resolveCallerIdentity` (`lib/api-auth.ts`) reads, in order, the
+   system `X-Api-Key`, a personal access token (`mf_pat_…` in
+   `Authorization: Bearer` or `X-Api-Key`,
+   [ADR-0032](../adr/0032-personal-access-tokens.md)), or the NextAuth session
+   cookie → `CallerIdentity`. A token resolves to the same `user` caller as its
+   user's session (plus `tokenId`), so handlers gate it identically. Failure → `401`. This runs
    *before* input parsing, so an unauthenticated request with a malformed body
    gets `401`, not `400`. `src/proxy.ts` separately gates `/api/*` for
    credential presence ([ADR-0002](../adr/0002-firebase-auth-to-nextauth.md));
@@ -163,6 +167,99 @@ envelope — and any other request gets the plain JSON response. The client read
 the stream when the caller passes `onProgress` (e.g.
 `mediforce.evaluation.askAssistant(input, { onProgress })`).
 
+## Rules handlers keep
+
+Paths below are under `packages/platform-api/src/`. The short form of each rule
+is in the [package README](../../packages/platform-api/README.md); this is the
+detail.
+
+**Role checks.** Both predicates are in
+[`auth.ts`](../../packages/platform-api/src/auth.ts):
+`assertCallerIsNamespaceAdmin` for Membership, and
+`assertCallerHoldsRole(caller, namespace, workflow, allowedRoles, directory)`
+for the process-domain Roles of [ADR-0019](../adr/0019-workspace-scoped-roles.md).
+Pass the workflow — it is what lets a grant narrowed to one workflow be refused
+on another. All three verbs go through that one predicate: `act` via
+`handlers/tasks/_role-gate.ts` (the step's `allowedRoles` — claiming and
+completing a task, uploading or deleting its attachments, finalizing a cowork
+session; a task's files also refuse a task that is closed or claimed by someone
+else), `run` and `edit` via `handlers/workflows/_access-gate.ts` (the
+workflow's Access rows). A handler that needs a fourth calls the predicate
+rather than writing a fifth check.
+
+**Built-in roles are data, not a branch in the gate.** The four roles of
+[ADR-0020](../adr/0020-built-in-roles-and-default-workflow-access.md) reach the
+predicate by being written into the lists it reads.
+`handlers/workflows/_seed-access.ts` does that on a workflow's first version,
+together with the narrowed `workflow-manager` grant that keeps the seeded `edit`
+list from refusing the author their own next Save. `setWorkflowAccess` raises a
+restricted list to that floor on write, so the storage a gate reads and the
+chips the tab locks are the same fact, and `setNamespaceMemberRoles`
+re-establishes the owner's `workflow-manager` through its full replace. Nothing
+in `auth.ts` knows these names, and nothing should: a role that held authority
+the Access tab does not show would make the tab a partial answer.
+
+**Two handlers have no caller.** `previewJoinLink` and `redeemJoinLink`
+([ADR-0021](../adr/0021-workspace-join-links.md)) run behind public routes: the
+join-link *token* is the authorization, so they must never consult
+`scope.caller`, and the route builds a system scope for them. Every other
+handler in `handlers/join-links/` is an owner/admin surface behind
+`assertCallerIsNamespaceAdmin`.
+
+**Personal access tokens.** A token is a `user` caller carrying `tokenId`
+([ADR-0032](../adr/0032-personal-access-tokens.md)), so every gate treats it as
+its user. Only `handlers/tokens/` reads `tokenId` to refuse it:
+`createPersonalAccessToken` is session-only, and `revokePersonalAccessToken`
+refuses a token caller. Audit attribution comes from `actorFromCaller`, which
+writes `actorType: 'pat'` and the token id — build actor fields through it, not
+by hand, or a token's actions are recorded as a click in the UI. A handler that
+drives the engine hands it the token too — `engineTokenFields(actor)` on the
+`StepActor`, `tokenId` on the firing — so the engine's own records name it.
+
+**A task's evidence is one read.** `getTaskContext`
+(`handlers/tasks/get-task-context.ts`, `GET /api/tasks/:taskId/context`)
+returns what a reviewer decides from: the previous step's output, the agent
+output under review, the Output Files of the task's step and the previous one,
+the task's attachments, and the JSON Schema of the completion payload the task
+accepts. The step page, the CLI (`mediforce task context`) and MCP
+(`get_task_context`) all render from it, so widening or narrowing what a
+reviewer may see is a change to this handler alone. A failed file or attachment
+read leaves those out rather than failing the read. Agent output precedence
+(latest Agent Run envelope, else the review task's copy) is
+`resolveStepAgentOutput` in platform-core; the page's agent-step view calls the
+same function. Do not rebuild either answer client-side.
+
+**Outbound event webhooks come from the repositories**
+([ADR-0033](../adr/0033-outbound-event-webhooks.md)). `platform-services` wraps
+the run and task repositories with `withWebhookEvents`
+(`services/webhook-events.ts`): a task `create` / `complete` and a run `update`
+that changes `status` write `webhook_deliveries` rows for every enabled
+subscription that wants the event. A run status change, a task completion and a
+task created on a run that is not running start a run-scoped drain in the
+background; the heartbeat drains whatever is still due and deletes finished
+deliveries after 30 days. Sends go through `services/public-only-fetch.ts`,
+which refuses private, loopback and link-local receivers unless
+`ALLOW_PRIVATE_WEBHOOK_URLS=true` or `next dev`. Do not emit webhook events from
+a handler or the engine; a write that skips these repositories emits nothing. A
+cancel passes `update(…, { cause: 'cancel' })`, the only way the event tells
+`run.cancelled` from `run.failed`. The wrapper is a `Proxy` that overrides those
+three methods and forwards the rest, because `ProcessInstanceRepository` has
+some thirty methods a delegating class would have to repeat. Subscription
+handlers (`handlers/webhooks/`) are workspace owner/admin only.
+
+**Every Score goes through `recordScore`** (`handlers/scores/record-score.ts`),
+which appends its `score.created` audit event. There is no generic Score write
+route: Scores arrive from task completion (Control Mode 3 verdicts and human
+steps sending a run back), from Evaluators, and from a person accepting or
+denying a judge verdict or agreement score of an Eval Run
+(`reviewJudgeVerdict`, `judge-reviews.ts`). With `MEDIFORCE_SCORE_EXPORT` set,
+`services/score-export.ts` wraps the Score repository and also sends each Score
+of a traced Agent Run to Phoenix or Langfuse; it only writes, runs in the
+background, and never fails the Score write.
+
+Evaluation, assistant and LLM-call internals:
+[`platform-api-llm-and-evaluation.md`](platform-api-llm-and-evaluation.md).
+
 ## Testing layers
 
 - **Contract** — Zod schema invariants.
@@ -184,6 +281,11 @@ Level model and what a feature must ship:
   the data-access boundary.
 - [ADR-0005](../adr/0005-headless-platform-api-ui-separation.md) — error
   envelope, status mapping, response shape, Server Action policy, audit bridge.
+- [ADR-0032](../adr/0032-personal-access-tokens.md) — personal access tokens:
+  a machine acts as a user and passes the same role gates.
+- [ADR-0033](../adr/0033-outbound-event-webhooks.md) — outbound event webhooks.
+  How an outside system uses both end to end:
+  [`guides/headless-operation.md`](../guides/headless-operation.md).
 - [`archive/headless-migration.md`](../archive/headless-migration.md) —
   historical record; the migration concluded in PR #534 (2026-05-31).
 
