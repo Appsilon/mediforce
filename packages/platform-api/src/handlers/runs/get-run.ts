@@ -2,6 +2,7 @@ import type { CallerScope } from '../../repositories/index';
 import { NotFoundError } from '../../errors';
 import type { GetRunInput, GetRunOutput } from '../../contract/runs';
 import type { InstanceStatus } from '@mediforce/platform-core';
+import { withTreeCosts } from './_tree-cost';
 
 /**
  * Fetch one run by id. Out-of-scope ids surface as 404 (anti-enumeration —
@@ -26,6 +27,7 @@ export async function getRun(
 
   const finalOutput = await resolveFinalOutput(run.status, input.runId, scope);
   const definitionNamespace = await resolveDefinitionNamespace(run, scope);
+  const [{ treeCostUsd }] = await withTreeCosts([run], scope);
 
   return {
     runId: run.id,
@@ -37,6 +39,7 @@ export async function getRun(
     definitionName: run.definitionName,
     definitionNamespace,
     ...(run.totalCostUsd != null ? { totalCostUsd: run.totalCostUsd } : {}),
+    ...(treeCostUsd !== undefined ? { treeCostUsd } : {}),
     ...(run.dryRun ? { dryRun: true } : {}),
   };
 }

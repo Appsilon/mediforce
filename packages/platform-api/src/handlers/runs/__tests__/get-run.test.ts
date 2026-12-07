@@ -159,4 +159,25 @@ describe('getRun handler', () => {
     const scope = createTestScope({ instanceRepo, processRepo });
     await expect(getRun({ runId: 'missing' }, scope)).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it('reports treeCostUsd for a run that predates any rollup — own cost plus every descendant', async () => {
+    await instanceRepo.create(buildProcessInstance({ id: 'root', namespace: 'alpha', totalCostUsd: 0.1 }));
+    await instanceRepo.create(buildProcessInstance({ id: 'mid', namespace: 'alpha', totalCostUsd: 0.2, parentInstanceId: 'root' }));
+    await instanceRepo.create(buildProcessInstance({ id: 'leaf', namespace: 'alpha', totalCostUsd: 0.3, parentInstanceId: 'mid' }));
+
+    const scope = createTestScope({ instanceRepo, processRepo });
+    const result = await getRun({ runId: 'root' }, scope);
+
+    expect(result.totalCostUsd).toBe(0.1);
+    expect(result.treeCostUsd).toBeCloseTo(0.6, 6);
+  });
+
+  it('omits treeCostUsd when nothing in the tree has a cost', async () => {
+    await instanceRepo.create(buildProcessInstance({ id: 'r1', namespace: 'alpha' }));
+
+    const scope = createTestScope({ instanceRepo, processRepo });
+    const result = await getRun({ runId: 'r1' }, scope);
+
+    expect(result).not.toHaveProperty('treeCostUsd');
+  });
 });

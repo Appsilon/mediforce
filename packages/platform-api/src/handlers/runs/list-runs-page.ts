@@ -1,12 +1,14 @@
 import type { ListRunsPageInput, ListRunsPageOutput } from '../../contract/runs';
 import type { CallerScope } from '../../repositories/index';
+import { withTreeCosts } from './_tree-cost';
 
 /**
  * Keyset-paginated workflow run list (newest-first by default; Started/Cost
  * ordering is selectable) — see
  * `ListRunsPageInputSchema`'s docstring for why this is separate from
  * `listRuns`. Workspace gating is enforced by the `scope.runs` wrapper,
- * same as `listRuns`.
+ * same as `listRuns`. Cost ordering is by each run's own `totalCostUsd`;
+ * `treeCostUsd` is added per page afterwards and does not drive the order.
  */
 export async function listRunsPage(
   input: ListRunsPageInput,
@@ -23,5 +25,5 @@ export async function listRunsPage(
     cursor: input.cursor,
     limit: input.limit,
   });
-  return { runs: [...page.items], nextCursor: page.nextCursor };
+  return { runs: await withTreeCosts(page.items, scope), nextCursor: page.nextCursor };
 }

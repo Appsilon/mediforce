@@ -599,6 +599,28 @@ export class PostgresProcessInstanceRepository
       .where(eq(processInstances.id, instanceId));
   }
 
+  async getTreeCosts(instanceIds: readonly string[]): Promise<Map<string, number>> {
+    if (instanceIds.length === 0) return new Map();
+    const roots = sql.join(instanceIds.map((id) => sql`${id}`), sql`, `);
+    // UNION (not UNION ALL) so a malformed parent cycle terminates.
+    const rows = await this.db.execute<{ root_id: string; tree_cost_usd: string | null }>(sql`
+      WITH RECURSIVE tree (root_id, id, total_cost_usd) AS (
+        SELECT id, id, total_cost_usd FROM ${processInstances} WHERE id IN (${roots})
+        UNION
+        SELECT tree.root_id, child.id, child.total_cost_usd
+        FROM ${processInstances} AS child
+        JOIN tree ON child.parent_instance_id = tree.id
+        WHERE child.deleted_at IS NULL
+      )
+      SELECT root_id, sum(total_cost_usd) AS tree_cost_usd FROM tree GROUP BY root_id
+    `);
+    const costs = new Map<string, number>();
+    for (const row of rows) {
+      if (row.tree_cost_usd !== null) costs.set(row.root_id, Number(row.tree_cost_usd));
+    }
+    return costs;
+  }
+
   async updateIfPaused(
     instanceId: string,
     pauseReason: string,
