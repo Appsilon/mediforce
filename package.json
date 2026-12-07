@@ -44,7 +44,7 @@
       "axios": ">=1.15.0",
       "protobufjs": "8.8.1",
       "hono": "4.13.13",
-      "@hono/node-server": "2.1.5",
+      "@hono/node-server": "2.1.11",
       "fast-xml-parser": "5.11.2",
       "node-forge": "1.4.0",
       "follow-redirects": "1.16.1",
