@@ -62,6 +62,8 @@ export class StubProcessInstanceRepository implements ProcessInstanceRepository 
   async getStepMonitoringStatsInNamespaces(): Promise<never[]> { throw new Error('stub'); }
   async getStepMonitoringTimeline(): Promise<never[]> { throw new Error('stub'); }
   async getStepMonitoringTimelineInNamespaces(): Promise<never[]> { throw new Error('stub'); }
+  async getStepMonitoringRuns(): Promise<never[]> { throw new Error('stub'); }
+  async getStepMonitoringRunsInNamespaces(): Promise<never[]> { throw new Error('stub'); }
   async getByStatusAll(): Promise<ProcessInstance[]> { throw new Error('stub'); }
   async getByStatusInNamespaces(): Promise<ProcessInstance[]> { throw new Error('stub'); }
   async getChildrenAll(): Promise<ProcessInstance[]> { throw new Error('stub'); }

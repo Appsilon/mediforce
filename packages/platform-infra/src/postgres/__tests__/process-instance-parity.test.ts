@@ -518,6 +518,49 @@ function contract(
       expect(latest?.id).toBe(later.id);
     });
 
+    it('getStepMonitoringStats counts an approve on the first attempt (iterationNumber 0) as a first-draft accept', async () => {
+      const { repo, registerWorkspace } = await factory();
+      await registerWorkspace('ws-1');
+      const inst = await repo.create(instanceFor('ws-1'));
+
+      await repo.addStepExecution(
+        inst.id,
+        stepExecutionFor(inst.id, { stepId: 'review', verdict: 'approve', iterationNumber: 0 }),
+      );
+
+      const stats = await repo.getStepMonitoringStats({
+        namespace: 'ws-1',
+        definitionName: inst.definitionName,
+      });
+      const review = stats.find((s) => s.stepId === 'review');
+      expect(review?.decisions).toBe(1);
+      expect(review?.acceptanceRate).toBe(1);
+    });
+
+    it('getStepMonitoringRuns returns the runs that touched the step, newest first, with that step\'s own verdict', async () => {
+      const { repo, registerWorkspace } = await factory();
+      await registerWorkspace('ws-1');
+      const older = await repo.create(instanceFor('ws-1', { createdAt: '2026-05-27T00:00:00.000Z' }));
+      const newer = await repo.create(instanceFor('ws-1', { createdAt: '2026-05-28T00:00:00.000Z' }));
+      const otherStep = await repo.create(instanceFor('ws-1', { createdAt: '2026-05-29T00:00:00.000Z' }));
+
+      await repo.addStepExecution(older.id, stepExecutionFor(older.id, { stepId: 'review', verdict: 'approve', iterationNumber: 0 }));
+      await repo.addStepExecution(newer.id, stepExecutionFor(newer.id, { stepId: 'review', verdict: 'revise', iterationNumber: 0 }));
+      await repo.addStepExecution(otherStep.id, stepExecutionFor(otherStep.id, { stepId: 'map', verdict: 'approve', iterationNumber: 0 }));
+
+      const runs = await repo.getStepMonitoringRuns({
+        namespace: 'ws-1',
+        definitionName: older.definitionName,
+        stepId: 'review',
+        limit: 20,
+      });
+
+      expect(runs.map((r) => ({ id: r.instance.id, verdict: r.verdict }))).toEqual([
+        { id: newer.id, verdict: 'revise' },
+        { id: older.id, verdict: 'approve' },
+      ]);
+    });
+
     it('getByDefinition filters by name + version', async () => {
       const { repo, registerWorkspace } = await factory();
       await registerWorkspace('ws-1');

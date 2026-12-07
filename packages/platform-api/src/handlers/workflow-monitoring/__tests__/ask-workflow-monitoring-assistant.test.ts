@@ -46,7 +46,7 @@ describe('askWorkflowMonitoringAssistant', () => {
     const instanceRepo = new InMemoryProcessInstanceRepository();
     await instanceRepo.create(buildProcessInstance({ id: 'r-a', definitionName: 'wf', definitionVersion: '2' }));
     await instanceRepo.addStepExecution('r-a', buildStepExecution({
-      instanceId: 'r-a', stepId: 'review', verdict: 'approve', iterationNumber: 1,
+      instanceId: 'r-a', stepId: 'review', verdict: 'approve', iterationNumber: 0,
       startedAt: '2026-01-01T00:00:00.000Z', completedAt: '2026-01-01T00:01:00.000Z',
     }));
     const scope = createTestScope({ instanceRepo });
@@ -72,7 +72,7 @@ describe('askWorkflowMonitoringAssistant', () => {
       (event) => progressEvents.push(event),
     );
 
-    expect(lastToolResult(requests[1]!)).toEqual({ stepId: 'review', runCount: 1, acceptanceRate: 1, meanDurationMs: 60_000 });
+    expect(lastToolResult(requests[1]!)).toEqual({ stepId: 'review', runCount: 1, decisions: 1, acceptanceRate: 1, meanDurationMs: 60_000 });
     expect(result).toEqual({ reply: 'This step runs once and was accepted on the first draft.' });
     expect(progressEvents).toContainEqual(expect.objectContaining({ type: 'tool', tool: 'get_monitoring_stats', status: 'running' }));
   });

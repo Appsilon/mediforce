@@ -834,6 +834,8 @@ import {
   GetWorkflowMonitoringStatsOutputSchema,
   GetWorkflowMonitoringTimelineInputSchema,
   GetWorkflowMonitoringTimelineOutputSchema,
+  GetWorkflowMonitoringRunsInputSchema,
+  GetWorkflowMonitoringRunsOutputSchema,
   AskWorkflowMonitoringAssistantInputSchema,
   AskWorkflowMonitoringAssistantOutputSchema,
   WorkflowMonitoringAssistantProgressSchema,
@@ -841,6 +843,8 @@ import {
   type GetWorkflowMonitoringStatsOutput,
   type GetWorkflowMonitoringTimelineInput,
   type GetWorkflowMonitoringTimelineOutput,
+  type GetWorkflowMonitoringRunsInput,
+  type GetWorkflowMonitoringRunsOutput,
   type AskWorkflowMonitoringAssistantInput,
   type AskWorkflowMonitoringAssistantOutput,
   type WorkflowMonitoringAssistantProgress,
@@ -1356,6 +1360,7 @@ export class Mediforce {
   readonly workflowMonitoring: {
     stats: (input: GetWorkflowMonitoringStatsInput) => Promise<GetWorkflowMonitoringStatsOutput>;
     timeline: (input: GetWorkflowMonitoringTimelineInput) => Promise<GetWorkflowMonitoringTimelineOutput>;
+    runs: (input: GetWorkflowMonitoringRunsInput) => Promise<GetWorkflowMonitoringRunsOutput>;
     // `signal` aborts the request; `onProgress` streams the turn's model rounds and tool calls as they happen.
     askAssistant: (
       input: AskWorkflowMonitoringAssistantInput,
@@ -3224,6 +3229,18 @@ export class Mediforce {
           bucketUnit: validated.bucketUnit,
         });
         return this.getJson(`/api/workflow-monitoring/timeline${qs}`, GetWorkflowMonitoringTimelineOutputSchema, 'mediforce.workflowMonitoring.timeline');
+      },
+      runs: async (input) => {
+        const validated = GetWorkflowMonitoringRunsInputSchema.parse(input);
+        const qs = toSearchParams({
+          namespace: validated.namespace,
+          workflowName: validated.workflowName,
+          stepId: validated.stepId,
+          version: validated.version === undefined ? undefined : String(validated.version),
+          since: validated.since,
+          until: validated.until,
+        });
+        return this.getJson(`/api/workflow-monitoring/runs${qs}`, GetWorkflowMonitoringRunsOutputSchema, 'mediforce.workflowMonitoring.runs');
       },
       askAssistant: async (input, options) => {
         const body = AskWorkflowMonitoringAssistantInputSchema.parse(input);

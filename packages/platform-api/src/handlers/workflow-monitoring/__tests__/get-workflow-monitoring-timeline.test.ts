@@ -21,16 +21,16 @@ describe('getWorkflowMonitoringTimeline handler', () => {
     await instanceRepo.create(buildProcessInstance({ id: 'r-other-step', definitionName: 'wf', definitionVersion: '2', createdAt: '2026-01-06T10:00:00.000Z' }));
 
     await instanceRepo.addStepExecution('r-week1', buildStepExecution({
-      instanceId: 'r-week1', stepId: 'review', verdict: 'approve', iterationNumber: 1,
+      instanceId: 'r-week1', stepId: 'review', verdict: 'approve', iterationNumber: 0,
       startedAt: '2026-01-06T10:00:00.000Z', completedAt: '2026-01-06T10:01:00.000Z',
     }));
     await instanceRepo.addStepExecution('r-week2', buildStepExecution({
-      instanceId: 'r-week2', stepId: 'review', verdict: 'revise', iterationNumber: 1,
+      instanceId: 'r-week2', stepId: 'review', verdict: 'revise', iterationNumber: 0,
       startedAt: '2026-01-14T10:00:00.000Z', completedAt: '2026-01-14T10:02:00.000Z',
     }));
     // A different step in the same week must not leak into 'review's bucket.
     await instanceRepo.addStepExecution('r-other-step', buildStepExecution({
-      instanceId: 'r-other-step', stepId: 'map', verdict: 'approve', iterationNumber: 1,
+      instanceId: 'r-other-step', stepId: 'map', verdict: 'approve', iterationNumber: 0,
     }));
   });
 

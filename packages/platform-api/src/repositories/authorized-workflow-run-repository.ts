@@ -15,6 +15,8 @@ import type {
   StepMonitoringStatsOptions,
   StepMonitoringTimelineBucket,
   StepMonitoringTimelineOptions,
+  StepMonitoringRun,
+  StepMonitoringRunsOptions,
 } from '@mediforce/platform-core';
 import type { ListInstancesOptions, UpdateRunOptions } from '@mediforce/platform-core';
 import type { CallerIdentity } from '../auth';
@@ -80,6 +82,13 @@ export class AuthorizedWorkflowRunRepository extends AuthorizedScope {
     this.caller.isSystemActor
       ? this.raw.getStepMonitoringTimeline(options)
       : this.raw.getStepMonitoringTimelineInNamespaces([...this.caller.namespaces], options);
+
+  /** The runs behind one step's Monitoring numbers — same
+   *  system-actor/namespace-scoped routing as `getStepMonitoringStats`. */
+  getStepMonitoringRuns = async (options: StepMonitoringRunsOptions): Promise<StepMonitoringRun[]> =>
+    this.caller.isSystemActor
+      ? this.raw.getStepMonitoringRuns(options)
+      : this.raw.getStepMonitoringRunsInNamespaces([...this.caller.namespaces], options);
 
   /**
    * Projected `id → definitionName` slice for the named workspace. Gated on

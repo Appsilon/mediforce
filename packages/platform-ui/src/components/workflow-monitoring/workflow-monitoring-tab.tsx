@@ -6,8 +6,10 @@ import type { WorkflowStep } from '@mediforce/platform-core';
 import { useWorkflowVersion, useWorkflowVersions } from '@/hooks/use-workflow-versions';
 import { useWorkflowMonitoringStats } from '@/hooks/use-workflow-monitoring-stats';
 import { useWorkflowMonitoringTimeline } from '@/hooks/use-workflow-monitoring-timeline';
+import { useWorkflowMonitoringRuns } from '@/hooks/use-workflow-monitoring-runs';
 import { cn } from '@/lib/utils';
 import { WorkflowDiagram } from '@/components/workflows/workflow-diagram';
+import { RunsTable, type RunSortField } from '@/components/processes/runs-table';
 import { WorkflowMonitoringAssistantPanel } from './workflow-monitoring-assistant-panel';
 import { WorkflowMonitoringTimeline } from './workflow-monitoring-timeline';
 
@@ -123,6 +125,25 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
     since,
     bucketUnit: PERIODS[periodIndex].bucketUnit,
   });
+  const { runs: monitoringRuns, loading: monitoringRunsLoading } = useWorkflowMonitoringRuns({
+    namespace: handle,
+    workflowName,
+    stepId: selectedStep?.id ?? '',
+    version: resolvedVersion,
+    since,
+  });
+  const [runsSortField, setRunsSortField] = React.useState<RunSortField>('started');
+  const [runsSortDirection, setRunsSortDirection] = React.useState<'asc' | 'desc'>('desc');
+  const sortedRunInstances = React.useMemo(() => {
+    const instances = monitoringRuns.map((row) => row.instance);
+    const factor = runsSortDirection === 'asc' ? 1 : -1;
+    return [...instances].sort((a, b) => {
+      if (runsSortField === 'cost') {
+        return ((a.totalCostUsd ?? -1) - (b.totalCostUsd ?? -1)) * factor;
+      }
+      return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * factor;
+    });
+  }, [monitoringRuns, runsSortField, runsSortDirection]);
   // Version-start markers only mean something when every version is pooled into one series.
   const versionMarkers = version === 'all'
     ? versions.filter((v): v is typeof v & { createdAt: string } => v.createdAt !== undefined).map((v) => ({ version: v.version, createdAt: v.createdAt }))
@@ -159,10 +180,6 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
             {PERIODS.map((period, index) => <option key={period.label} value={index}>{period.label}</option>)}
           </select>
         </label>
-        {/* shortcut: not wired yet, UI placeholder only; wire once the feature needs it */}
-        <button type="button" disabled title="Not implemented yet" className="ml-auto h-8 rounded-md border px-3 text-sm text-muted-foreground opacity-50">
-          Export decisions
-        </button>
       </div>
 
       {definition !== null && (
@@ -232,7 +249,7 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
             <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
               <div className="rounded-md border p-3">
                 <div className="text-xs text-muted-foreground">Runs decided</div>
-                <div className="text-2xl font-semibold">{loading ? '…' : selectedStats?.runCount ?? 0}</div>
+                <div className="text-2xl font-semibold">{loading ? '…' : selectedStats?.decisions ?? 0}</div>
               </div>
               {tracksAcceptance && (
                 <div className="rounded-md border p-3">
@@ -265,6 +282,23 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
             since={since}
           />
         </div>
+      )}
+
+      {selectedStep !== undefined && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-muted-foreground">Runs behind these numbers</h3>
+          <RunsTable
+            runs={sortedRunInstances}
+            loading={monitoringRunsLoading}
+            emptyMessage="No runs in this window."
+            sortField={runsSortField}
+            sortDirection={runsSortDirection}
+            onSort={(field, direction) => {
+              setRunsSortField(field);
+              setRunsSortDirection(direction);
+            }}
+          />
+        </section>
       )}
     </div>
   );

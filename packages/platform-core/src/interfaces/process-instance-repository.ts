@@ -81,6 +81,7 @@ export type WorkflowDisplayStatusCounts = Record<WorkflowDisplayStatus, number>;
 export interface StepMonitoringStats {
   stepId: string;
   runCount: number;
+  decisions: number;
   acceptanceRate: number | null;
   meanDurationMs: number | null;
 }
@@ -111,6 +112,26 @@ export interface StepMonitoringTimelineOptions {
   since?: Date;
   until?: Date;
   bucketUnit: 'week' | 'month';
+}
+
+/** One run behind a step's Monitoring numbers — the run itself plus that
+ *  step's own latest verdict/decision time within it, for the Monitoring
+ *  tab's run list and CSV export. `verdict`/`decidedAt` are `null` when the
+ *  step hasn't been decided on yet in this run. */
+export interface StepMonitoringRun {
+  instance: ProcessInstance;
+  verdict: string | null;
+  decidedAt: string | null;
+}
+
+export interface StepMonitoringRunsOptions {
+  namespace?: string;
+  definitionName: string;
+  stepId: string;
+  definitionVersion?: string;
+  since?: Date;
+  until?: Date;
+  limit: number;
 }
 
 /**
@@ -210,6 +231,15 @@ export interface ProcessInstanceRepository {
     allowed: readonly string[],
     options: StepMonitoringTimelineOptions,
   ): Promise<StepMonitoringTimelineBucket[]>;
+
+  /** The runs behind one step's Monitoring numbers, newest first — backs the
+   *  Monitoring tab's run list and its CSV export. See `StepMonitoringRun`. */
+  getStepMonitoringRuns(options: StepMonitoringRunsOptions): Promise<StepMonitoringRun[]>;
+  /** Namespace-scoped variant — runs only over workspaces in `allowed`. */
+  getStepMonitoringRunsInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringRunsOptions,
+  ): Promise<StepMonitoringRun[]>;
 
   /**
    * Projected `{ id, definitionName }` view of every non-deleted run in a

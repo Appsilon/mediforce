@@ -666,6 +666,8 @@ export type {
   StepMonitoringStatsOptions,
   StepMonitoringTimelineBucket,
   StepMonitoringTimelineOptions,
+  StepMonitoringRun,
+  StepMonitoringRunsOptions,
   HumanTaskRepository,
   TaskAttachmentRepository,
   BlobStore,

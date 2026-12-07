@@ -51,7 +51,7 @@ export async function askWorkflowMonitoringAssistant(
       since: input.since === undefined ? undefined : new Date(input.since),
       until: input.until === undefined ? undefined : new Date(input.until),
     });
-    return steps.find((step) => step.stepId === input.stepId) ?? { stepId: input.stepId, runCount: 0, acceptanceRate: null, meanDurationMs: null };
+    return steps.find((step) => step.stepId === input.stepId) ?? { stepId: input.stepId, runCount: 0, decisions: 0, acceptanceRate: null, meanDurationMs: null };
   };
 
   const result = await runProposalToolLoop<MonitoringPlatformTool>({

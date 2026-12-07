@@ -19,6 +19,8 @@ import {
   type StepMonitoringStatsOptions,
   type StepMonitoringTimelineBucket,
   type StepMonitoringTimelineOptions,
+  type StepMonitoringRun,
+  type StepMonitoringRunsOptions,
 } from '../index';
 import {
   RunNameEntrySchema,
@@ -56,6 +58,7 @@ function updatedAfter(instance: ProcessInstance, since: Date | undefined): boole
 // shortcut: "accepted" only counts a first-attempt `approve` verdict, mirroring the Postgres impl.
 function summarizeStepExecutions(executions: ReadonlyArray<{ instanceId: string; verdict: string | null; iterationNumber: number; startedAt: string; completedAt: string | null }>): {
   runCount: number;
+  decisions: number;
   acceptanceRate: number | null;
   meanDurationMs: number | null;
 } {
@@ -67,7 +70,7 @@ function summarizeStepExecutions(executions: ReadonlyArray<{ instanceId: string;
     runs.add(execution.instanceId);
     if (execution.verdict !== null) {
       decisions++;
-      if (execution.iterationNumber === 1 && execution.verdict === 'approve') firstTimeAccepts++;
+      if (execution.iterationNumber === 0 && execution.verdict === 'approve') firstTimeAccepts++;
     }
     if (execution.completedAt !== null) {
       durations.push(new Date(execution.completedAt).getTime() - new Date(execution.startedAt).getTime());
@@ -75,6 +78,7 @@ function summarizeStepExecutions(executions: ReadonlyArray<{ instanceId: string;
   }
   return {
     runCount: runs.size,
+    decisions,
     acceptanceRate: decisions > 0 ? firstTimeAccepts / decisions : null,
     meanDurationMs: durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
   };
@@ -376,7 +380,43 @@ export class InMemoryProcessInstanceRepository
 
     return [...byBucket.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([bucketStart, executions]) => ({ bucketStart, ...summarizeStepExecutions(executions) }));
+      .map(([bucketStart, executions]) => {
+        const { decisions, ...summary } = summarizeStepExecutions(executions);
+        return { bucketStart, ...summary };
+      });
+  }
+
+  async getStepMonitoringRuns(options: StepMonitoringRunsOptions): Promise<StepMonitoringRun[]> {
+    return this.getStepMonitoringRunsImpl(
+      this.applyPageBaseFilters([...this.instances.values()], { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  async getStepMonitoringRunsInNamespaces(
+    allowed: readonly string[],
+    options: StepMonitoringRunsOptions,
+  ): Promise<StepMonitoringRun[]> {
+    const inScope = [...this.instances.values()].filter((i) => allowed.includes(i.namespace ?? ''));
+    return this.getStepMonitoringRunsImpl(
+      this.applyPageBaseFilters(inScope, { namespace: options.namespace, definitionName: options.definitionName, archived: false }),
+      options,
+    );
+  }
+
+  private getStepMonitoringRunsImpl(rows: ProcessInstance[], options: StepMonitoringRunsOptions): StepMonitoringRun[] {
+    const matched = this.matchedInstances(rows, options)
+      .filter((instance) => (this.stepExecutions.get(instance.id) ?? []).some((e) => e.stepId === options.stepId))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, options.limit);
+
+    return matched.map((instance) => {
+      const executions = (this.stepExecutions.get(instance.id) ?? [])
+        .filter((e) => e.stepId === options.stepId)
+        .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+      const latest = executions[0];
+      return { instance, verdict: latest?.verdict ?? null, decidedAt: latest?.completedAt ?? null };
+    });
   }
 
   async listDefinitionNames(namespace: string): Promise<RunNameEntry[]> {

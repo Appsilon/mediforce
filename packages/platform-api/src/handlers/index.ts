@@ -101,6 +101,7 @@ export { listRunsPage } from './runs/list-runs-page';
 export { getWorkflowStatusCounts } from './runs/get-workflow-status-counts';
 export { getWorkflowMonitoringStats } from './workflow-monitoring/get-workflow-monitoring-stats';
 export { getWorkflowMonitoringTimeline } from './workflow-monitoring/get-workflow-monitoring-timeline';
+export { getWorkflowMonitoringRuns } from './workflow-monitoring/get-workflow-monitoring-runs';
 export { askWorkflowMonitoringAssistant } from './workflow-monitoring/ask-workflow-monitoring-assistant';
 export { listRunNames } from './runs/list-run-names';
 export { getRun } from './runs/get-run';

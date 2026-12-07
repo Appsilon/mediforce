@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ProcessInstanceSchema } from '@mediforce/platform-core';
 
 /**
  * Contract for `GET /api/workflow-monitoring/stats` — per-step run count,
@@ -17,6 +18,7 @@ export const GetWorkflowMonitoringStatsInputSchema = z.object({
 export const StepMonitoringStatsSchema = z.object({
   stepId: z.string(),
   runCount: z.number().int().nonnegative(),
+  decisions: z.number().int().nonnegative(),
   acceptanceRate: z.number().min(0).max(1).nullable(),
   meanDurationMs: z.number().nonnegative().nullable(),
 });
@@ -58,6 +60,34 @@ export const GetWorkflowMonitoringTimelineOutputSchema = z.object({
 export type GetWorkflowMonitoringTimelineInput = z.infer<typeof GetWorkflowMonitoringTimelineInputSchema>;
 export type GetWorkflowMonitoringTimelineOutput = z.infer<typeof GetWorkflowMonitoringTimelineOutputSchema>;
 export type StepMonitoringTimelineBucketView = z.infer<typeof StepMonitoringTimelineBucketSchema>;
+
+/**
+ * Contract for `GET /api/workflow-monitoring/runs` — the runs behind one
+ * step's Monitoring numbers, newest first, within the same version/date
+ * window. Backs the Monitoring tab's run list and its CSV export.
+ */
+export const GetWorkflowMonitoringRunsInputSchema = z.object({
+  namespace: z.string().min(1),
+  workflowName: z.string().min(1),
+  stepId: z.string().min(1),
+  version: z.coerce.number().int().positive().optional(),
+  since: z.string().optional(),
+  until: z.string().optional(),
+});
+
+export const StepMonitoringRunSchema = z.object({
+  instance: ProcessInstanceSchema,
+  verdict: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+});
+
+export const GetWorkflowMonitoringRunsOutputSchema = z.object({
+  runs: z.array(StepMonitoringRunSchema),
+});
+
+export type GetWorkflowMonitoringRunsInput = z.infer<typeof GetWorkflowMonitoringRunsInputSchema>;
+export type GetWorkflowMonitoringRunsOutput = z.infer<typeof GetWorkflowMonitoringRunsOutputSchema>;
+export type StepMonitoringRunView = z.infer<typeof StepMonitoringRunSchema>;
 
 /**
  * Contract for `POST /api/workflow-monitoring/assistant` — one turn with a
