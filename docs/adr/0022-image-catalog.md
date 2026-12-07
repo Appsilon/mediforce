@@ -1,5 +1,5 @@
 ---
-status: partially superseded by 0026
+status: partially superseded by 0036
 audience: engineers
 last_reviewed: 2026-09-21
 ---
@@ -277,15 +277,13 @@ discovered entry has no row, so the UI offers it no Delete; **Describe** is the
 only act on it. The usage scan, the live-version block and the archive remedy
 below apply to the UI dialog unchanged.
 
-The gate is `assertCallerIsNamespaceAdmin`, not
-`assertCallerCanAdminDockerImages`, whose own comment calls it a loose
-approximation until #376 — owner or admin of *any* namespace, which nearly
-every user satisfies through a personal workspace. That looser gate is still
-all that stands at the other door: **Admin → Infrastructure** and
-`mediforce system rmi` reach the same deployment-wide daemon without a workspace
-to be admin of. #1375 therefore moved the live-pin refusal below both doors,
-into `deleteDockerImage` itself — the gates still differ, the check no longer
-does. It resolves an image id to every tag that names it first, since
+The gate is `assertCallerIsNamespaceAdmin` on the entry's workspace. The other
+door — **Admin → Infrastructure** and `mediforce system rmi`, which reach the
+same deployment-wide daemon without a workspace to be admin of — admits
+deployment admins only ([ADR-0036](./0036-deployment-admin.md); it was owner or
+admin of *any* workspace, which every user is through their personal one, until
+#1389). #1375 moved the live-pin refusal below both doors, into the deletion
+core both call (`removeDaemonImage`) — the gates differ, the check does not. It resolves an image id to every tag that names it first, since
 `docker rmi` on an id takes them all, and refuses outright when the daemon
 cannot list them: an unreachable daemon degrades to an empty listing by decision
 2, which is the right answer for a read and a silent fail-open here.

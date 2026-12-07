@@ -52,6 +52,12 @@ export const GetMeOutputSchema = z.object({
      * account), which `POST /api/users/set-password` accepts without one.
      */
     hasPassword: z.boolean(),
+    /**
+     * `true` when the user is a deployment admin (ADR-0036) — the UI shows
+     * Admin → Infrastructure only then. Always `false` through a token
+     * restricted to one workspace, which reaches nothing deployment-wide.
+     */
+    deploymentAdmin: z.boolean(),
   }),
   namespaces: z.array(MeNamespaceSchema),
 });

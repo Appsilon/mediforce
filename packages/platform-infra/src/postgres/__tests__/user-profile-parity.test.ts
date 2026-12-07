@@ -34,20 +34,37 @@ function contract(name: string, factory: () => Promise<UserProfileRepository>) {
 
     it('setMustChangePassword creates the row and getProfile reflects it', async () => {
       await repo.setMustChangePassword('uid-1', true);
-      expect(await repo.getProfile('uid-1')).toEqual({ mustChangePassword: true });
+      expect(await repo.getProfile('uid-1')).toEqual({ mustChangePassword: true, deploymentAdmin: false });
     });
 
     it('setMustChangePassword upserts an existing row without duplicating', async () => {
       await repo.setMustChangePassword('uid-2', true);
       await repo.setMustChangePassword('uid-2', false);
-      expect(await repo.getProfile('uid-2')).toEqual({ mustChangePassword: false });
+      expect(await repo.getProfile('uid-2')).toEqual({ mustChangePassword: false, deploymentAdmin: false });
     });
 
     it('isolates profiles by uid', async () => {
       await repo.setMustChangePassword('uid-a', true);
       await repo.setMustChangePassword('uid-b', false);
-      expect(await repo.getProfile('uid-a')).toEqual({ mustChangePassword: true });
-      expect(await repo.getProfile('uid-b')).toEqual({ mustChangePassword: false });
+      expect(await repo.getProfile('uid-a')).toEqual({ mustChangePassword: true, deploymentAdmin: false });
+      expect(await repo.getProfile('uid-b')).toEqual({ mustChangePassword: false, deploymentAdmin: false });
+    });
+
+    it('setDeploymentAdmin creates the row, keeps mustChangePassword, and lists only flagged uids (#1389)', async () => {
+      await repo.setMustChangePassword('uid-ops', true);
+      await repo.setDeploymentAdmin('uid-ops', true);
+      await repo.setDeploymentAdmin('uid-fresh', true);
+      await repo.setDeploymentAdmin('uid-gone', true);
+      await repo.setDeploymentAdmin('uid-gone', false);
+      await repo.setMustChangePassword('uid-plain', false);
+
+      expect(await repo.getProfile('uid-ops')).toEqual({ mustChangePassword: true, deploymentAdmin: true });
+      expect(await repo.getProfile('uid-fresh')).toEqual({ mustChangePassword: false, deploymentAdmin: true });
+      expect(await repo.listDeploymentAdminUids()).toEqual(['uid-fresh', 'uid-ops']);
+    });
+
+    it('lists no deployment admins on a fresh deployment', async () => {
+      expect(await repo.listDeploymentAdminUids()).toEqual([]);
     });
   });
 }

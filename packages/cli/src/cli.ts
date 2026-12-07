@@ -54,6 +54,7 @@ import {
   systemImagesCommand,
   systemDiskCommand,
   systemRmiCommand,
+  systemDeploymentAdminCommand,
   systemPruneImagesCommand,
 } from './commands/system-status';
 import {
@@ -474,7 +475,7 @@ export const TREE: Record<string, BranchEntry> = {
     },
   },
   system: {
-    description: 'Docker infrastructure + OpenRouter credits',
+    description: 'Docker infrastructure, deployment admins + OpenRouter credits',
     leaves: {
       status: { description: 'Full infrastructure status', fn: systemStatusCommand },
       images: { description: 'List raw Docker images on the host (ops view; see `mediforce images` for the catalog)', fn: systemImagesCommand },
@@ -482,6 +483,10 @@ export const TREE: Record<string, BranchEntry> = {
       'prune-images': { description: 'Delete workflow images nothing needs any more (--dry-run to preview)', fn: systemPruneImagesCommand },
       disk: { description: 'Docker disk usage breakdown', fn: systemDiskCommand },
       credits: { description: 'OpenRouter credit balance for a workspace', fn: systemCreditsCommand },
+      'deployment-admin': {
+        description: 'grant|revoke <email> — who may remove daemon images and read email status (system API key only)',
+        fn: systemDeploymentAdminCommand,
+      },
     },
   },
   images: {

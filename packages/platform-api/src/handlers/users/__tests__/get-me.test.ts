@@ -94,6 +94,7 @@ describe('getMe handler', () => {
       displayName: 'Alice',
       mustChangePassword: false,
       hasPassword: false,
+      deploymentAdmin: false,
     });
     expect(result.namespaces).toHaveLength(1);
     expect(result.namespaces[0]).toMatchObject({
@@ -393,6 +394,39 @@ describe('getMe handler', () => {
     expect(result.user.mustChangePassword).toBe(false);
     // The row is left intact — re-enabling password auth restores the gate.
     expect((await userProfileRepo.getProfile('uid-marek'))?.mustChangePassword).toBe(true);
+  });
+
+  it('projects deploymentAdmin from the profile, false when no profile exists (#1389)', async () => {
+    const { InMemoryUserProfileRepository } = await import('@mediforce/platform-core/testing');
+    const userProfileRepo = new InMemoryUserProfileRepository();
+    const directory = directoryWith('uid-marek', { email: 'marek@example.test', displayName: 'Marek' });
+    const scope = createTestScope({
+      namespaceRepo,
+      auditRepo,
+      userProfileRepo,
+      userDirectory: directory,
+      caller: userCaller('uid-marek', []),
+    });
+
+    expect((await getMe({}, scope)).user.deploymentAdmin).toBe(false);
+    await userProfileRepo.setDeploymentAdmin('uid-marek', true);
+    expect((await getMe({}, scope)).user.deploymentAdmin).toBe(true);
+  });
+
+  it('projects deploymentAdmin: false through a token restricted to one workspace', async () => {
+    const { InMemoryUserProfileRepository } = await import('@mediforce/platform-core/testing');
+    const userProfileRepo = new InMemoryUserProfileRepository();
+    await userProfileRepo.setDeploymentAdmin('uid-1', true);
+    namespaceRepo.seedNamespace({ handle: 'org-a', type: 'organization', displayName: 'A', createdAt: '2026-01-01T00:00:00.000Z' });
+    namespaceRepo.seedMember('org-a', { uid: 'uid-1', role: 'member', joinedAt: '2026-01-01T00:00:00.000Z' });
+    const scope = createTestScope({
+      namespaceRepo,
+      auditRepo,
+      userProfileRepo,
+      caller: restrictedTokenCaller('uid-1', 'org-a', 'tok-1'),
+    });
+
+    expect((await getMe({}, scope)).user.deploymentAdmin).toBe(false);
   });
 
   it('projects hasPassword from the credentials port', async () => {

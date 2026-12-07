@@ -208,6 +208,24 @@ export {
 } from './email-status';
 
 export {
+  DeploymentAdminSchema,
+  ListDeploymentAdminsInputSchema,
+  ListDeploymentAdminsOutputSchema,
+  SetDeploymentAdminInputSchema,
+  DeploymentAdminEmailBodySchema,
+  SetDeploymentAdminOutputSchema,
+  GRANT_DEPLOYMENT_ADMIN_COMMAND,
+  deploymentAdminNote,
+  isDeploymentAdminRefusal,
+  type DeploymentAdmin,
+  type ListDeploymentAdminsInput,
+  type ListDeploymentAdminsOutput,
+  type SetDeploymentAdminInput,
+  type DeploymentAdminEmailBody,
+  type SetDeploymentAdminOutput,
+} from './deployment-admins';
+
+export {
   GetCapabilitiesInputSchema,
   GetCapabilitiesOutputSchema,
   CapabilityStatusSchema,

@@ -1,4 +1,4 @@
-import { ForbiddenError } from '../../errors';
+import { assertCallerIsSystemActor } from '../../auth';
 import type { CallerScope } from '../../repositories/index';
 import type { GetConfigInput, GetConfigOutput, GetConfigByPrefixInput, GetConfigByPrefixOutput } from '../../contract/config';
 
@@ -9,13 +9,13 @@ import type { GetConfigInput, GetConfigOutput, GetConfigByPrefixInput, GetConfig
  * gate in `setConfig`; an authenticated end user must not exfiltrate them.
  */
 export async function getConfig(input: GetConfigInput, scope: CallerScope): Promise<GetConfigOutput> {
-  if (!scope.caller.isSystemActor) throw new ForbiddenError();
+  assertCallerIsSystemActor(scope.caller);
   const value = await scope.system.platformSettings.get(input.key);
   return { key: input.key, value };
 }
 
 export async function getConfigByPrefix(input: GetConfigByPrefixInput, scope: CallerScope): Promise<GetConfigByPrefixOutput> {
-  if (!scope.caller.isSystemActor) throw new ForbiddenError();
+  assertCallerIsSystemActor(scope.caller);
   const settings = await scope.system.platformSettings.getByPrefix(input.prefix);
   return { settings };
 }

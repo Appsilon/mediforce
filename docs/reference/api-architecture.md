@@ -173,11 +173,18 @@ Paths below are under `packages/platform-api/src/`. The short form of each rule
 is in the [package README](../../packages/platform-api/README.md); this is the
 detail.
 
-**Role checks.** Both predicates are in
+**Role checks.** The predicates are in
 [`auth.ts`](../../packages/platform-api/src/auth.ts):
-`assertCallerIsNamespaceAdmin` for Membership, and
+`assertCallerIsNamespaceAdmin` for Membership,
 `assertCallerHoldsRole(caller, namespace, workflow, allowedRoles, directory)`
-for the process-domain Roles of [ADR-0019](../adr/0019-workspace-scoped-roles.md).
+for the process-domain Roles of [ADR-0019](../adr/0019-workspace-scoped-roles.md),
+`callerIsDeploymentAdmin` / `assertCallerIsDeploymentAdmin` for what every
+workspace shares — the Docker daemon, the email status
+([ADR-0036](../adr/0036-deployment-admin.md)) — and `assertCallerIsSystemActor`
+for what only the system API key may do (deployment config, the image prune,
+granting deployment admin). Handlers reach the deployment-admin gate through
+`assertDeploymentAdmin` in `handlers/system/_deployment-admins.ts`, whose 403
+names the deployment admins, so the caller knows whom to ask.
 Pass the workflow — it is what lets a grant narrowed to one workflow be refused
 on another. All three verbs go through that one predicate: `act` via
 `handlers/tasks/_role-gate.ts` (the step's `allowedRoles` — claiming and

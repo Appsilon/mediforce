@@ -5,27 +5,29 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Mail, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { mediforce } from '@/lib/mediforce';
-import { useNamespaceRole } from '@/hooks/use-namespace-role';
+import { useIsDeploymentAdmin } from '@/hooks/use-deployment-admin';
+import { DeploymentAdminNote } from '@/components/admin/deployment-admin-note';
 import type { GetEmailStatusOutput } from '@mediforce/platform-api/contract';
 
 export default function AdminEmailStatusPage() {
   const params = useParams();
   const rawHandle = params.handle;
   const handle = Array.isArray(rawHandle) ? rawHandle[0] : (rawHandle ?? '');
-  const { canAdmin, loading: roleLoading } = useNamespaceRole(handle);
+  // The email provider is deployment-wide config: a deployment admin's page (ADR-0036).
+  const { isDeploymentAdmin, loading: roleLoading } = useIsDeploymentAdmin();
   const [data, setData] = useState<GetEmailStatusOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (roleLoading || !canAdmin) return;
+    if (roleLoading === true || isDeploymentAdmin === false) return;
     setLoading(true);
     mediforce.system
       .emailStatus()
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false));
-  }, [canAdmin, roleLoading]);
+  }, [isDeploymentAdmin, roleLoading]);
 
   if (roleLoading) {
     return (
@@ -35,10 +37,10 @@ export default function AdminEmailStatusPage() {
     );
   }
 
-  if (!canAdmin) {
+  if (isDeploymentAdmin === false) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10">
-        <p className="text-sm text-muted-foreground">You need admin access to view this page.</p>
+        <DeploymentAdminNote need="Email status" className="text-sm" />
       </div>
     );
   }

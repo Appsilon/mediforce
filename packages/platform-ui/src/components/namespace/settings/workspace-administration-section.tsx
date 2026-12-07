@@ -1,15 +1,23 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { useIsDeploymentAdmin } from '@/hooks/use-deployment-admin';
 import { routes } from '@/lib/routes';
 
 export function WorkspaceAdministrationSection({ handle }: { handle: string }) {
+  // The daemon and the email provider are deployment-wide: Infrastructure and
+  // Email are a deployment admin's pages, not a workspace admin's (ADR-0036).
+  const { isDeploymentAdmin } = useIsDeploymentAdmin();
   const entries = [
-    {
-      href: routes.adminInfrastructure(handle),
-      title: 'Infrastructure',
-      description: 'Docker images and disk usage',
-    },
+    ...(isDeploymentAdmin
+      ? [
+          {
+            href: routes.adminInfrastructure(handle),
+            title: 'Infrastructure',
+            description: 'Docker images and disk usage',
+          },
+        ]
+      : []),
     {
       href: routes.mcp(handle, { from: 'settings' }),
       title: 'MCP servers',
@@ -20,11 +28,15 @@ export function WorkspaceAdministrationSection({ handle }: { handle: string }) {
       title: 'OAuth providers',
       description: 'External authentication for MCP tools',
     },
-    {
-      href: `/${handle}/admin/email-status`,
-      title: 'Email',
-      description: 'Email provider configuration status',
-    },
+    ...(isDeploymentAdmin
+      ? [
+          {
+            href: `/${handle}/admin/email-status`,
+            title: 'Email',
+            description: 'Email provider configuration status',
+          },
+        ]
+      : []),
   ];
 
   return (

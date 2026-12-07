@@ -8,7 +8,7 @@ import type {
 } from '../../contract/image-catalog';
 import { actorFromCaller } from '../_helpers';
 import { assertNoLiveImagePins } from '../workflows/_image-pins';
-import { deleteDockerImage } from '../docker-images/delete-image';
+import { removeDaemonImage } from '../docker-images/delete-image';
 import { fetchDaemonImages } from '../system/_docker';
 import { discoverEntries } from './_discovered';
 import { resolveEntryVersions } from './_versions';
@@ -92,11 +92,12 @@ export async function deleteImageCatalogEntry(
     // orphans an artifact under a name nobody wrote. A failure here leaves the
     // entry intact and the caller able to retry or to delete the offer alone.
     for (const tag of tags) {
-      // The admin handler, not the service: one code path for destroying an
+      // The deletion core, not the service: one code path for destroying an
       // image, so this cannot drift from Infrastructure's own delete on the
-      // gate, the `_system` audit, the live-pin refusal or the
-      // unconfigured-deployment error.
-      await deleteDockerImage({ imageId: tag }, scope);
+      // `_system` audit, the live-pin refusal or the unconfigured-deployment
+      // error. Not its deployment-admin gate (ADR-0036): this entry's
+      // workspace admin, checked above, may remove the entry's own images.
+      await removeDaemonImage({ imageId: tag }, scope);
       deletedImages.push(tag);
     }
   }

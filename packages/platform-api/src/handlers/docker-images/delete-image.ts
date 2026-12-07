@@ -1,5 +1,4 @@
 import { normalizeImageRef, shortImageId } from '@mediforce/platform-core';
-import { assertCallerCanAdminDockerImages } from '../../auth';
 import { emitAudit } from '../../audit-helpers';
 import { PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
@@ -7,6 +6,8 @@ import type {
   DeleteDockerImageInput,
   DeleteDockerImageOutput,
 } from '../../contract/docker-images';
+import { REMOVE_OWN_IMAGES_HINT } from '../../contract/deployment-admins';
+import { assertDeploymentAdmin } from '../system/_deployment-admins';
 import { fetchDaemonImages } from '../system/_docker';
 import { assertNoLiveImagePins } from '../workflows/_image-pins';
 
@@ -50,12 +51,29 @@ async function tagsNamedBy(
   return { tags: [...tags], complete: listing.available };
 }
 
+/** Admin → Infrastructure's delete and `mediforce system rmi`: deployment admins only (ADR-0036). */
 export async function deleteDockerImage(
   input: DeleteDockerImageInput,
   scope: CallerScope,
 ): Promise<DeleteDockerImageOutput> {
-  assertCallerCanAdminDockerImages(scope.caller);
+  await assertDeploymentAdmin(
+    scope,
+    'Removing images from the shared daemon',
+    REMOVE_OWN_IMAGES_HINT,
+  );
+  return removeDaemonImage(input, scope);
+}
 
+/**
+ * The one code path that destroys an image, without the deployment-admin
+ * gate: the catalog's "delete with images" gates on its own workspace admin
+ * and reaches here, so it cannot drift from Infrastructure's delete on the
+ * `_system` audit, the live-pin refusal or the unconfigured-deployment error.
+ */
+export async function removeDaemonImage(
+  input: DeleteDockerImageInput,
+  scope: CallerScope,
+): Promise<DeleteDockerImageOutput> {
   const deleter = scope.system.dockerImages;
   if (deleter === null) {
     throw new PreconditionFailedError(
@@ -63,13 +81,13 @@ export async function deleteDockerImage(
     );
   }
 
-  // The gate above is documented as a loose approximation — owner or admin of
-  // *any* namespace — which nearly every user satisfies through their own
-  // personal workspace, while the daemon behind this is deployment-wide. So
-  // what stands between a stray `mediforce system rmi` and 400 steps failing
-  // at container start is this check, not the gate (#1375). It reads every
-  // definition in the deployment, which is what makes it sound and what makes
-  // it worth doing once per image rather than once per caller.
+  // Whoever reaches here — a deployment admin, or a workspace admin deleting
+  // their catalog entry with images — can still name an image some other
+  // workspace's steps run on. What
+  // stands between a stray `mediforce system rmi` and 400 steps failing at
+  // container start is this check (#1375). It reads every definition in the
+  // deployment, which is what makes it sound and what makes it worth doing
+  // once per image rather than once per caller.
   const named = await tagsNamedBy(input.imageId);
   await assertNoLiveImagePins(named.tags, scope);
   if (named.complete === false) {

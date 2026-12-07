@@ -6,6 +6,8 @@ import { AlertTriangle, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react
 import type { WorkflowDefinition } from '@mediforce/platform-core';
 import { useDockerImages } from '@/hooks/use-docker-images';
 import { useNamespaceRole } from '@/hooks/use-namespace-role';
+import { useIsDeploymentAdmin } from '@/hooks/use-deployment-admin';
+import { DeploymentAdminNote } from '@/components/admin/deployment-admin-note';
 import { useWorkflowSecretKeysContext } from '@/hooks/use-workflow-secret-keys';
 import { runPreflightChecks, type PreflightWarning } from '@/lib/preflight-checks';
 import { cn } from '@/lib/utils';
@@ -39,6 +41,7 @@ interface WorkflowProblemsProps {
 export function WorkflowProblems({ handle, latestDocs, loading }: WorkflowProblemsProps) {
   const { images: dockerImages, isAvailable: dockerAvailable, isLoading: dockerLoading } = useDockerImages();
   const { canAdmin } = useNamespaceRole(handle);
+  const { isDeploymentAdmin } = useIsDeploymentAdmin();
   const secretKeysCtx = useWorkflowSecretKeysContext();
   const [showAll, setShowAll] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -145,7 +148,7 @@ export function WorkflowProblems({ handle, latestDocs, loading }: WorkflowProble
               <span className="text-muted-foreground">
                 {' — '}{warning.message}
               </span>
-              {canAdmin && warning.category === 'missing-image' && (
+              {isDeploymentAdmin && warning.category === 'missing-image' && (
                 <Link
                   href={routes.adminInfrastructure(handle)}
                   className="ml-1.5 text-xs text-amber-700 underline hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-200"
@@ -193,6 +196,10 @@ export function WorkflowProblems({ handle, latestDocs, loading }: WorkflowProble
             </>
           )}
         </button>
+      )}
+
+      {canAdmin && isDeploymentAdmin === false && warnings.some((warning) => warning.category === 'missing-image') && (
+        <DeploymentAdminNote need="The raw daemon inventory (Admin → Infrastructure)" className="mt-2" />
       )}
     </div>
   );

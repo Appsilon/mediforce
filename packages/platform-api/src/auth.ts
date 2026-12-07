@@ -69,6 +69,13 @@ export type CallerIdentity =
        * workspace resource (`getMe`, `createNamespace`) read it to stay inside.
        */
       readonly restrictedTo?: string;
+      /**
+       * The user is a deployment admin (ADR-0036): they may act on what every
+       * workspace shares — the Docker daemon, the email provider status.
+       * Absent means `false`. Never set through a token restricted to one
+       * workspace, which by definition reaches nothing deployment-wide.
+       */
+      readonly deploymentAdmin?: boolean;
       readonly isSystemActor: false;
     };
 
@@ -158,19 +165,35 @@ export function assertCallerIsNamespaceAdmin(
 }
 
 /**
- * Loose cross-namespace gate for the platform-wide DELETE /api/admin/docker-images
- * proxy — the user must be owner/admin in at least one namespace.
- *
- * Replaced by a first-class platform-admin field once one exists; until then
- * the "any namespace admin can prune image registry" proxy is the closest
- * existing approximation.
+ * Whether the caller may act on what every workspace shares — the Docker
+ * daemon and the email provider status (ADR-0036). The system API key, or a
+ * user flagged deployment admin; owning or administering a workspace does not
+ * count, because everyone owns their personal one (#1389).
  */
-export function assertCallerCanAdminDockerImages(caller: CallerIdentity): void {
-  if (caller.isSystemActor) return;
-  for (const role of caller.namespaceRoles.values()) {
-    if (role === 'owner' || role === 'admin') return;
-  }
-  throw new ForbiddenError();
+export function callerIsDeploymentAdmin(caller: CallerIdentity): boolean {
+  if (caller.isSystemActor) return true;
+  return caller.deploymentAdmin === true;
+}
+
+/**
+ * Throw `ForbiddenError` unless `callerIsDeploymentAdmin`. `message` is the
+ * refusal the caller reads — handlers pass one that names the deployment
+ * admins (`deploymentAdminRefusal`), so a 403 says whom to ask.
+ */
+export function assertCallerIsDeploymentAdmin(caller: CallerIdentity, message?: string): void {
+  if (callerIsDeploymentAdmin(caller)) return;
+  throw new ForbiddenError(message);
+}
+
+/**
+ * Throw `ForbiddenError` unless the caller is the system API key — for what no
+ * user may do, deployment admin or not: deployment config, the cross-workspace
+ * image prune, granting deployment admin. `message` is the refusal the caller
+ * reads; omitted, it is the plain `Forbidden`.
+ */
+export function assertCallerIsSystemActor(caller: CallerIdentity, message?: string): void {
+  if (caller.isSystemActor === true) return;
+  throw new ForbiddenError(message);
 }
 
 /**

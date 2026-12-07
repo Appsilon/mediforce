@@ -3,7 +3,9 @@ import { stubUserDirectory } from '../testing/stub-user-directory';
 import {
   assertNamespaceAccess,
   memoizeProcessRoleReads,
-  assertCallerCanAdminDockerImages,
+  assertCallerIsDeploymentAdmin,
+  assertCallerIsSystemActor,
+  callerIsDeploymentAdmin,
   assertCallerIsNamespaceAdmin,
   callerCanAccess,
   filterByCaller,
@@ -109,42 +111,64 @@ describe('assertCallerIsNamespaceAdmin', () => {
   });
 });
 
-describe('assertCallerCanAdminDockerImages', () => {
-  function user(roles: ReadonlyArray<readonly [string, 'owner' | 'admin' | 'member']>): CallerIdentity {
+describe('assertCallerIsDeploymentAdmin', () => {
+  function user(
+    roles: ReadonlyArray<readonly [string, 'owner' | 'admin' | 'member']>,
+    deploymentAdmin?: boolean,
+  ): CallerIdentity {
     return {
       kind: 'user',
       uid: 'u',
       namespaces: new Set(roles.map(([handle]) => handle)),
       namespaceRoles: new Map(roles),
       namespaceProcessRoles: new Map(),
+      ...(deploymentAdmin !== undefined ? { deploymentAdmin } : {}),
       isSystemActor: false,
     };
   }
 
   it('bypasses for apiKey callers', () => {
-    expect(() => assertCallerCanAdminDockerImages(apiKey)).not.toThrow();
+    expect(callerIsDeploymentAdmin(apiKey)).toBe(true);
+    expect(() => assertCallerIsDeploymentAdmin(apiKey)).not.toThrow();
   });
 
-  it('allows a user who is owner in any namespace', () => {
-    expect(() =>
-      assertCallerCanAdminDockerImages(user([['ns-a', 'member'], ['ns-b', 'owner']])),
-    ).not.toThrow();
+  it('allows a user flagged deployment admin, whatever their workspace roles', () => {
+    expect(() => assertCallerIsDeploymentAdmin(user([['ns-a', 'member']], true))).not.toThrow();
+    expect(() => assertCallerIsDeploymentAdmin(user([], true))).not.toThrow();
   });
 
-  it('allows a user who is admin in any namespace', () => {
+  it('rejects the owner of a workspace — a personal workspace makes everyone one (#1389)', () => {
     expect(() =>
-      assertCallerCanAdminDockerImages(user([['ns-a', 'admin']])),
-    ).not.toThrow();
-  });
-
-  it('rejects a user who is only member everywhere', () => {
-    expect(() =>
-      assertCallerCanAdminDockerImages(user([['ns-a', 'member'], ['ns-b', 'member']])),
+      assertCallerIsDeploymentAdmin(user([['ns-a', 'member'], ['ns-b', 'owner']])),
     ).toThrow(ForbiddenError);
   });
 
-  it('rejects a user with no memberships at all', () => {
-    expect(() => assertCallerCanAdminDockerImages(user([]))).toThrow(ForbiddenError);
+  it('rejects a workspace admin who is not flagged', () => {
+    expect(() => assertCallerIsDeploymentAdmin(user([['ns-a', 'admin']], false))).toThrow(
+      ForbiddenError,
+    );
+  });
+
+  it('carries the message it is given into the refusal', () => {
+    expect(() => assertCallerIsDeploymentAdmin(user([['ns-a', 'owner']]), 'ask Ann')).toThrow(
+      'ask Ann',
+    );
+  });
+});
+
+describe('assertCallerIsSystemActor', () => {
+  it('lets the system API key through', () => {
+    expect(() => assertCallerIsSystemActor(apiKey)).not.toThrow();
+  });
+
+  it('rejects a user, even a deployment admin, with plain Forbidden by default', () => {
+    expect(() => assertCallerIsSystemActor({ ...userInNsA, deploymentAdmin: true })).toThrow(
+      new ForbiddenError(),
+    );
+  });
+
+  it('carries the message it is given into the refusal', () => {
+    expect(() => assertCallerIsSystemActor(userInNsA, 'API key only')).toThrow('API key only');
   });
 });
 

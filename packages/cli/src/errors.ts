@@ -1,4 +1,5 @@
 import { ApiError } from '@mediforce/platform-api/client';
+import { isDeploymentAdminRefusal } from '@mediforce/platform-api/contract';
 import type { ErrorPayload } from './output';
 
 export interface FormatCliErrorInput {
@@ -54,7 +55,8 @@ function formatApiError(err: ApiError): ErrorPayload {
 
   if (err.status === 401) {
     payload.hints = ['Set MEDIFORCE_API_KEY to a valid API key.'];
-  } else if (err.status === 403) {
+  } else if (err.status === 403 && isDeploymentAdminRefusal(err.message) === false) {
+    // A deployment-admin refusal names whom to ask; the key hint would mislead.
     payload.hints = ['Check that MEDIFORCE_API_KEY is valid for this workspace.'];
   } else if (err.status === 404 && looksLikeNonJson404(err.body)) {
     payload.hints = [
