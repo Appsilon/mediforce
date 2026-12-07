@@ -3,8 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { CheckCircle2, Clock, XCircle, Circle, Pause, RotateCcw, ChevronDown, ChevronRight, User, Bot, Terminal, Zap, Search, FileText, Paperclip } from 'lucide-react';
-import type { ProcessInstance, StepExecution, Step, HumanTask } from '@mediforce/platform-core';
+import { CheckCircle2, Clock, XCircle, Circle, Pause, RotateCcw, ChevronDown, ChevronRight, ArrowRight, User, Bot, Terminal, Zap, Search, FileText, Paperclip } from 'lucide-react';
+import type { ProcessInstance, StepExecution, Step, WorkflowStep, HumanTask } from '@mediforce/platform-core';
 import type { RunOutputFileEntry } from '@mediforce/platform-api/contract';
 import { getControlMode, CONTROL_MODE_LABELS } from '@/lib/control-mode';
 import { DatabricksLogo } from '../workflows/workflow-diagram';
@@ -15,6 +15,9 @@ import { getWorkflowStatus } from '@/lib/workflow-status';
 import { formatDuration, formatCostUsd } from '@/lib/format';
 import { useUserDisplayNames } from '@/hooks/use-users';
 import { useHandleFromPath } from '@/hooks/use-handle-from-path';
+import { childWorkflowTargetOf, spawnedInstanceIdsOf } from '@/lib/child-workflow';
+import { useChildRuns } from '@/hooks/use-child-runs';
+import { routes } from '@/lib/routes';
 
 const SYSTEM_ACTOR_IDS = new Set(['auto-runner', 'api-user', 'system']);
 
@@ -501,11 +504,22 @@ export function StepStatusPanel({
   currentTask,
   childRunCostByInstanceId,
 }: StepStatusPanelProps) {
+  const handle = useHandleFromPath();
   // Key expanded state by execution ID so loop revisits of the same step each
   // have independent expand/collapse.
   const [expandedExecId, setExpandedExecId] = React.useState<string | null>(null);
   const [filesExpandedExecId, setFilesExpandedExecId] = React.useState<string | null>(null);
   const wfStatus = getWorkflowStatus(instance);
+
+  const hasForEachSpawn = React.useMemo(
+    () => stepExecutions.some((execution) => spawnedInstanceIdsOf(execution.output).length > 1),
+    [stepExecutions],
+  );
+  const childRuns = useChildRuns(instance, hasForEachSpawn);
+  const childStatusById = React.useMemo(
+    () => new Map((childRuns.data ?? []).map((child) => [child.id, child.status])),
+    [childRuns.data],
+  );
 
   const outputFilesByStep = React.useMemo(() => {
     const map = new Map<string, RunOutputFileEntry[]>();
@@ -614,6 +628,23 @@ export function StepStatusPanel({
           const hasOutputContent = execution.output !== null || Boolean(execution.error) || Boolean(takenVerdict && takenVerdictTargetName);
           const showDetails = stepConfig !== undefined && hasConfigDetail(stepConfig, hasAgentLog, assembledPrompt);
 
+          const childTarget = step !== null ? childWorkflowTargetOf(step as unknown as WorkflowStep) : null;
+          const spawnedIds = childTarget !== null ? spawnedInstanceIdsOf(execution.output) : [];
+          const childNamespace = instance.namespace ?? handle;
+          const childRunHref = childTarget !== null && spawnedIds.length === 1
+            ? routes.workflowRun(childNamespace, childTarget.definitionName, spawnedIds[0]!)
+            : undefined;
+          const childRunChoices = childTarget !== null && spawnedIds.length > 1
+            ? spawnedIds.map((id, index) => {
+                const childStatus = childStatusById.get(id);
+                return {
+                  id,
+                  label: childStatus === undefined ? `#${index + 1}` : `#${index + 1} ${childStatus}`,
+                  href: routes.workflowRun(childNamespace, childTarget.definitionName, id),
+                };
+              })
+            : [];
+
           return (
             <li
               key={execId}
@@ -638,33 +669,52 @@ export function StepStatusPanel({
                     <span className="text-sm font-medium">{step?.name ?? stepId}</span>
                   )}
 
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => setExpandedExecId(isExpanded ? null : execId)}
-                    className="flex flex-1 min-w-0 items-center gap-2 -mx-1 px-1 py-0.5 rounded-sm text-left hover:bg-muted/60 transition-colors"
-                  >
-                    <ExecutorChip
-                      executorType={stepConfig?.executorType}
-                      autonomyLevel={stepConfig?.autonomyLevel}
-                      plugin={stepConfig?.plugin}
-                      runtime={stepConfig?.agentConfig?.runtime}
-                    />
-                    {agentVersionInfo && (
-                      <span
-                        className={cn('text-xs font-mono', agentVersionStale ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
-                        title={agentVersionStale ? `Agent ${agentVersionInfo.agentId} has since changed to v${agentVersionCurrent}` : `Agent ${agentVersionInfo.agentId}`}
-                      >
-                        v{agentVersionInfo.agentVersion ?? '?'}{agentVersionStale && ' · agent updated'}
-                      </span>
-                    )}
-                    {status === 'waiting' && (
-                      <span className="text-xs text-amber-700 dark:text-amber-300">Waiting for action</span>
-                    )}
-                    {isExpanded
-                      ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                      : <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />}
-                  </button>
+                  {childRunHref ? (
+                    <Link
+                      href={childRunHref}
+                      className="flex flex-1 min-w-0 items-center gap-2 -mx-1 px-1 py-0.5 rounded-sm text-left hover:bg-muted/60 transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ExecutorChip
+                        executorType={stepConfig?.executorType}
+                        autonomyLevel={stepConfig?.autonomyLevel}
+                        plugin={stepConfig?.plugin}
+                        runtime={stepConfig?.agentConfig?.runtime}
+                      />
+                      {status === 'waiting' && (
+                        <span className="text-xs text-amber-700 dark:text-amber-300">Waiting for action</span>
+                      )}
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedExecId(isExpanded ? null : execId)}
+                      className="flex flex-1 min-w-0 items-center gap-2 -mx-1 px-1 py-0.5 rounded-sm text-left hover:bg-muted/60 transition-colors"
+                    >
+                      <ExecutorChip
+                        executorType={stepConfig?.executorType}
+                        autonomyLevel={stepConfig?.autonomyLevel}
+                        plugin={stepConfig?.plugin}
+                        runtime={stepConfig?.agentConfig?.runtime}
+                      />
+                      {agentVersionInfo && (
+                        <span
+                          className={cn('text-xs font-mono', agentVersionStale ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
+                          title={agentVersionStale ? `Agent ${agentVersionInfo.agentId} has since changed to v${agentVersionCurrent}` : `Agent ${agentVersionInfo.agentId}`}
+                        >
+                          v{agentVersionInfo.agentVersion ?? '?'}{agentVersionStale && ' · agent updated'}
+                        </span>
+                      )}
+                      {status === 'waiting' && (
+                        <span className="text-xs text-amber-700 dark:text-amber-300">Waiting for action</span>
+                      )}
+                      {isExpanded
+                        ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                        : <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />}
+                    </button>
+                  )}
 
                   {stepOutputFiles.length > 0 && (
                     <button
@@ -712,6 +762,22 @@ export function StepStatusPanel({
                     runtime={stepConfig?.agentConfig?.runtime}
                   />
                 </div>
+
+                {childRunChoices.length > 0 && (
+                  <div className="flex items-center gap-1 mt-1 flex-wrap">
+                    {childRunChoices.map((choice) => (
+                      <Link
+                        key={choice.id}
+                        href={choice.href}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-0.5 text-xs bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 hover:text-foreground transition-colors"
+                      >
+                        {choice.label}
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
 
                 {isFilesExpanded && stepOutputFiles.length > 0 && (
                   <div className="mt-2 rounded-md bg-muted/50 border px-3 py-2" onClick={(e) => e.stopPropagation()}>

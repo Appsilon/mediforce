@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.4.6",
   "type": "module",
-  "packageManager": "pnpm@10.34.7",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "build": "pnpm -r run build",
     "typecheck": "tsc -b --noEmit",
@@ -69,8 +69,8 @@
       "nodemailer": "10.5.0",
       "postcss-selector-parser@<7.1.6": "7.1.6",
       "qs": "6.16.1",
-      "serialize-javascript": "7.1.2",
-      "sharp": "0.35.5",
+      "serialize-javascript": "7.1.4",
+      "sharp": "0.35.6",
       "shell-quote": "1.12.0",
       "source-map-js": "1.2.2",
       "svgo": "3.3.5",
@@ -78,7 +78,7 @@
       "undici@8.10.0": "8.10.2",
       "uuid@8.3.2": "11.1.1",
       "webpack-dev-middleware": "7.4.6",
-      "websocket-driver": "0.8.1"
+      "websocket-driver": "0.8.2"
     },
     "minimumReleaseAgeExclude": [
       "axios",
