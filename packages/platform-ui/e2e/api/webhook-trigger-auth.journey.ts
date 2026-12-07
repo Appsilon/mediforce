@@ -128,14 +128,17 @@ async function mintToken(
   request: APIRequestContext,
   caller: UserCaller,
   restrictTo?: string,
-): Promise<Record<string, string>> {
+): Promise<{ headers: Record<string, string>; tokenId: string }> {
   const res = await request.post('/api/tokens', {
     headers: sessionCookieHeaders(caller),
     data: { name: `webhook journey ${Date.now()}`, ...(restrictTo === undefined ? {} : { namespace: restrictTo }) },
   });
   expect(res.status(), await res.text()).toBe(201);
-  const { plaintext } = (await res.json()) as { plaintext: string };
-  return { Authorization: `Bearer ${plaintext}`, 'Content-Type': 'application/json' };
+  const { token, plaintext } = (await res.json()) as { token: { id: string }; plaintext: string };
+  return {
+    headers: { Authorization: `Bearer ${plaintext}`, 'Content-Type': 'application/json' },
+    tokenId: token.id,
+  };
 }
 
 function webhookUrl(workflowName: string): string {
@@ -158,7 +161,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('Webhook trigger auth — API E2E', () => {
   test('a token whose user is not a workspace member gets 403', async ({ request }) => {
     const callers = await ensureFixture(request);
-    const headers = await mintToken(request, callers.outsider);
+    const { headers } = await mintToken(request, callers.outsider);
 
     const res = await fire(request, OPEN_WD, headers);
 
@@ -175,7 +178,7 @@ test.describe('Webhook trigger auth — API E2E', () => {
 
   test('a non-member cannot tell a missing workflow from a refused one', async ({ request }) => {
     const callers = await ensureFixture(request);
-    const headers = await mintToken(request, callers.outsider);
+    const { headers } = await mintToken(request, callers.outsider);
 
     const res = await fire(request, 'webhook-auth-does-not-exist', headers);
 
@@ -184,7 +187,7 @@ test.describe('Webhook trigger auth — API E2E', () => {
 
   test('a member without the run role gets 403', async ({ request }) => {
     const callers = await ensureFixture(request);
-    const headers = await mintToken(request, callers.noRole);
+    const { headers } = await mintToken(request, callers.noRole);
 
     const res = await fire(request, GATED_WD, headers);
 
@@ -194,20 +197,30 @@ test.describe('Webhook trigger auth — API E2E', () => {
 
   test('a member holding the run role gets 202 and the run is theirs', async ({ request }) => {
     const callers = await ensureFixture(request);
-    const headers = await mintToken(request, callers.runner);
+    const { headers, tokenId } = await mintToken(request, callers.runner);
 
     const res = await fire(request, GATED_WD, headers);
 
     expect(res.status(), await res.text()).toBe(202);
     const { runId } = (await res.json()) as { runId: string };
     expect(await initiatorOf(request, runId)).toBe(callers.runner.uid);
+    // The engine's own records of the firing name the token too (#1736).
+    const audit = await request.get(`/api/processes/${runId}/audit`, { headers: apiKeyHeaders() });
+    expect(audit.status(), await audit.text()).toBe(200);
+    const { events } = (await audit.json()) as {
+      events: Array<{ action: string; actorId: string; actorType: string; tokenId?: string }>;
+    };
+    const asToken = { actorId: callers.runner.uid, actorType: 'pat', tokenId };
+    for (const action of ['instance.created', 'instance.started']) {
+      expect(events.find((event) => event.action === action), action).toMatchObject(asToken);
+    }
   });
 
   test('a token restricted to another workspace gets 403 even though its user holds the run role', async ({ request }) => {
     const callers = await ensureFixture(request);
     const elsewhere = `${ORG_HANDLE}-runner-home`;
     await seedPostgresPersonalNamespace(elsewhere, callers.runner.uid, 'Webhook Runner Home');
-    const headers = await mintToken(request, callers.runner, elsewhere);
+    const { headers } = await mintToken(request, callers.runner, elsewhere);
 
     const res = await fire(request, GATED_WD, headers);
 

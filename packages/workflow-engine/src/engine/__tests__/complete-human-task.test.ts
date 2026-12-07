@@ -110,7 +110,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
     const result = await engine.completeHumanTask(
       task.id,
       { kind: 'verdict', verdict: 'approve' },
-      'u-1',
+      { id: 'u-1' },
     );
 
     expect(result.isL3Revise).toBe(false);
@@ -146,7 +146,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
     const result = await engine.completeHumanTask(
       task.id,
       { kind: 'params', paramValues: { foo: 'bar' } },
-      'u-1',
+      { id: 'u-1' },
     );
 
     expect(result.isL3Revise).toBe(false);
@@ -177,7 +177,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
     const result = await engine.completeHumanTask(
       task.id,
       { kind: 'verdict', verdict: 'revise', comment: 'redo this' },
-      'u-1',
+      { id: 'u-1' },
     );
 
     expect(result.isL3Revise).toBe(true);
@@ -207,7 +207,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
     });
     await humanTaskRepo.create(task);
 
-    await engine.completeHumanTask(task.id, { kind: 'verdict', verdict: 'revise', comment: 'split it into seven' }, 'u-1');
+    await engine.completeHumanTask(task.id, { kind: 'verdict', verdict: 'revise', comment: 'split it into seven' }, { id: 'u-1' });
 
     const storedInstance = await instanceRepo.getById(instance.id);
     expect(storedInstance?.variables.review).toMatchObject({
@@ -239,7 +239,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
       engine.completeHumanTask(
         task.id,
         { kind: 'verdict', verdict: 'approve' },
-        'u-1',
+        { id: 'u-1' },
       ),
     ).rejects.toBeInstanceOf(InvalidTransitionError);
 
@@ -258,7 +258,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
       engineWithoutTasks.completeHumanTask(
         'any-task',
         { kind: 'verdict', verdict: 'approve' },
-        'u-1',
+        { id: 'u-1' },
       ),
     ).rejects.toThrow(/humanTaskRepository/);
   });
@@ -282,7 +282,7 @@ describe('WorkflowEngine.completeHumanTask', () => {
       engine.completeHumanTask(
         task.id,
         { kind: 'verdict', verdict: 'revise', comment: 'redo' },
-        'u-1',
+        { id: 'u-1' },
       ),
     ).rejects.toBeInstanceOf(CompleteHumanTaskValidationError);
   });

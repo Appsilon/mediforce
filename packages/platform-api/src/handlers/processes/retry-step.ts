@@ -3,7 +3,7 @@ import type { ProcessInstance } from '@mediforce/platform-core';
 import type { RetryStepInput, RetryStepOutput } from '../../contract/processes';
 import type { CallerScope } from '../../repositories/index';
 import { PreconditionFailedError } from '../../errors';
-import { actorFromCaller, loadOr404 } from '../_helpers';
+import { actorFromCaller, engineTokenFields, loadOr404 } from '../_helpers';
 
 /**
  * Refuse a retry that would silently run a different Agent than the one that
@@ -66,6 +66,7 @@ export async function retryStep(
     updated = await scope.system.engine.retryStep(input.runId, input.stepId, {
       id: actor.actorId,
       role: 'operator',
+      ...engineTokenFields(actor),
     });
   } catch (err) {
     if (err instanceof InvalidTransitionError) {

@@ -105,6 +105,9 @@ const stubNamespaceRepo: NamespaceRepository = {
   async deleteNamespaceCascade() {
     /* no-op */
   },
+  async isHandleTaken() {
+    return false;
+  },
   async getMember() {
     return null;
   },

@@ -1,7 +1,7 @@
 ---
 status: living
 audience: workflow-authors
-last_reviewed: 2026-10-22
+last_reviewed: 2026-12-02
 ---
 
 # Workflow capabilities
@@ -320,6 +320,16 @@ platform setup (`MANUAL`) — the production checklist is golden-rules §7.
 | Workspace MCP server catalog (stdio command, or http url with `headers`/`oauth` auth) | `ToolCatalogEntrySchema` | [`agent-mcp-binding.ts`](../../packages/platform-core/src/schemas/agent-mcp-binding.ts) |
 | OAuth providers for http MCP servers | `OAuthProviderConfigSchema` | [`oauth-provider.ts`](../../packages/platform-core/src/schemas/oauth-provider.ts) |
 | Inline step-level MCP (**deprecated** — use `agentId`) | `agent.mcpServers` / `cowork.mcpServers` | `McpServerConfigSchema` ([`mcp-server-config.ts`](../../packages/platform-core/src/schemas/mcp-server-config.ts)) |
+
+What a step takes from the Agent its `agentId` names, resolved per run by
+[`resolve-agent-defaults.ts`](../../packages/platform-ui/src/lib/resolve-agent-defaults.ts)
+and [`execute-agent-step.ts`](../../packages/platform-ui/src/lib/execute-agent-step.ts):
+the Agent's `systemPrompt` goes into the prompt ahead of `step.agent.prompt`; its
+`foundationModel` and `outputSchema` apply only where the step leaves
+`step.agent.model` / `step.agent.outputSchema` unset; its Skills come first,
+with `step.agent.skills` added on top. A step naming no image is given the
+Agent's image when the workflow is saved and keeps it
+([ADR-0029](../adr/0029-agent-evaluation.md) decision 9).
 
 The effective tool set a step actually gets — agent bindings minus step
 restrictions — is computed at runtime by

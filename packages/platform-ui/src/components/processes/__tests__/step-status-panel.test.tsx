@@ -1,10 +1,19 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildProcessInstance, buildStepExecution } from '@mediforce/platform-core/testing';
 import type { Step } from '@mediforce/platform-core';
 import { createQueryWrapper } from '@/test/react-query';
 import { StepStatusPanel } from '../step-status-panel';
+
+const mockRunsList = vi.fn().mockResolvedValue({ runs: [] });
+vi.mock('@/lib/mediforce', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/mediforce')>();
+  return {
+    ...actual,
+    mediforce: { ...actual.mediforce, runs: { ...actual.mediforce.runs, list: (...args: unknown[]) => mockRunsList(...args) } },
+  };
+});
 
 const steps: Step[] = [{ id: 'fetch-data', name: 'Fetch data', type: 'action' }];
 
@@ -121,5 +130,71 @@ describe('StepStatusPanel row expand', () => {
 
     expect(screen.getByText('v3')).toBeInTheDocument();
     expect(screen.queryByText(/agent updated/)).not.toBeInTheDocument();
+  });
+
+  it('links a spawn step with one resolved child straight to that run, not to the output dialog', () => {
+    const spawnSteps = [{
+      id: 'spawn-child',
+      name: 'Spawn child',
+      type: 'creation',
+      action: { kind: 'spawn', config: { targets: { definitionName: 'child-wf' } } },
+    }] as unknown as Step[];
+    const instance = buildProcessInstance({ status: 'completed', currentStepId: null, namespace: 'acme' });
+    const execution = buildStepExecution({
+      stepId: 'spawn-child',
+      status: 'completed',
+      output: { spawned: [{ instanceId: 'child-run-1' }] },
+    });
+
+    const { wrapper } = createQueryWrapper();
+    render(
+      <StepStatusPanel
+        instance={instance}
+        definitionSteps={spawnSteps}
+        stepExecutions={[execution]}
+        stepConfigMap={new Map([['spawn-child', { executorType: 'action', plugin: 'spawn' }]])}
+      />,
+      { wrapper },
+    );
+
+    const link = screen.getByRole('link', { name: /spawn/i });
+    expect(link).toHaveAttribute('href', '/acme/workflows/child-wf/runs/child-run-1');
+    expect(screen.queryByRole('button', { expanded: false })).not.toBeInTheDocument();
+  });
+
+  it('lists a run-per-child picker with live status for a forEach spawn with several children', async () => {
+    const spawnSteps = [{
+      id: 'spawn-children',
+      name: 'Spawn children',
+      type: 'creation',
+      action: { kind: 'spawn', config: { targets: { definitionName: 'child-wf' }, forEach: '$.items' } },
+    }] as unknown as Step[];
+    const instance = buildProcessInstance({ status: 'running', currentStepId: null, namespace: 'acme' });
+    const execution = buildStepExecution({
+      stepId: 'spawn-children',
+      status: 'completed',
+      output: { spawned: [{ instanceId: 'child-run-1' }, { instanceId: 'child-run-2' }] },
+    });
+    mockRunsList.mockResolvedValueOnce({
+      runs: [
+        buildProcessInstance({ id: 'child-run-1', status: 'completed' }),
+        buildProcessInstance({ id: 'child-run-2', status: 'running' }),
+      ],
+    });
+
+    const { wrapper } = createQueryWrapper();
+    render(
+      <StepStatusPanel
+        instance={instance}
+        definitionSteps={spawnSteps}
+        stepExecutions={[execution]}
+        stepConfigMap={new Map([['spawn-children', { executorType: 'action', plugin: 'spawn' }]])}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByRole('link', { name: '#1 completed' })).toHaveAttribute('href', '/acme/workflows/child-wf/runs/child-run-1');
+    expect(screen.getByRole('link', { name: '#2 running' })).toHaveAttribute('href', '/acme/workflows/child-wf/runs/child-run-2');
+    expect(screen.getByRole('button', { expanded: false })).toBeInTheDocument();
   });
 });

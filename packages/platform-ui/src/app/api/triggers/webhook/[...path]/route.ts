@@ -54,6 +54,7 @@ export async function POST(
     return jsonErrorResponse(new HandlerError('internal', 'Internal error'));
   }
   const triggeredBy = caller.kind === 'user' ? caller.uid : 'webhook';
+  const tokenId = caller.kind === 'user' ? caller.tokenId : undefined;
 
   let body: unknown = null;
   try {
@@ -88,6 +89,7 @@ export async function POST(
     headers,
     query,
     triggeredBy,
+    tokenId,
   });
 
   if (result.status !== 202) {

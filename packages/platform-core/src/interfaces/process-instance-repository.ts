@@ -287,7 +287,9 @@ export interface ProcessInstanceRepository {
    */
   getLifecyclesAll(instanceIds: readonly string[]): Promise<RunLifecycle[]>;
 
-  /** `updatedSince` keeps only runs updated after that instant, filtered in
+  /** Runs in `status` across workspaces, except those of a deleted workspace —
+   *  its delete ends them, and no heartbeat sweep may pick one up again.
+   *  `updatedSince` keeps only runs updated after that instant, filtered in
    *  storage — for a status like `failed` whose history only grows. */
   getByStatusAll(status: InstanceStatus, options?: RunStatusQueryOptions): Promise<ProcessInstance[]>;
   getByStatusInNamespaces(

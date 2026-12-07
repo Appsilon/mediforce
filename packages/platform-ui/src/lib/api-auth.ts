@@ -29,8 +29,8 @@ export { callerCanAccess, assertNamespaceAccess, filterByCaller } from '@medifor
 /**
  * Resolve caller identity from a request, trying in order:
  *
- *   1. `X-Api-Key` equal to `PLATFORM_API_KEY` / `PLATFORM_ADMIN_API_KEY` —
- *      the role-bypassing system actor.
+ *   1. `X-Api-Key` equal to `PLATFORM_API_KEY` — the role-bypassing system
+ *      actor.
  *   2. A personal access token (`mf_pat_…`) in `Authorization: Bearer` or
  *      `X-Api-Key` (ADR-0032) — the user who minted it, built exactly like a
  *      session caller and narrowed to the token's workspace when it has one.
@@ -48,19 +48,14 @@ export async function resolveCallerIdentity(
   request: Request,
   namespaceRepo: NamespaceRepository,
 ): Promise<CallerIdentity | NextResponse> {
-  // Both PLATFORM_API_KEY and PLATFORM_ADMIN_API_KEY mint the same apiKey
-  // identity (`isSystemActor: true`). The two env vars exist for operator
-  // ergonomics — historic deployments used distinct keys per tier — but at
-  // the auth boundary they're interchangeable. Integrations that should be
-  // held to a step's `allowedRoles` use a personal access token instead.
+  // PLATFORM_API_KEY mints the apiKey identity (`isSystemActor: true`).
+  // Integrations that should be held to a step's `allowedRoles` use a
+  // personal access token instead.
   const apiKey = request.headers.get('X-Api-Key');
   const expectedKey = process.env.PLATFORM_API_KEY;
-  const adminKey = process.env.PLATFORM_ADMIN_API_KEY;
-  const apiKeyMatchesPrimary =
+  const apiKeyMatches =
     apiKey !== null && apiKey !== '' && expectedKey !== undefined && expectedKey !== '' && apiKey === expectedKey;
-  const apiKeyMatchesAdmin =
-    apiKey !== null && apiKey !== '' && adminKey !== undefined && adminKey !== '' && apiKey === adminKey;
-  if (apiKeyMatchesPrimary || apiKeyMatchesAdmin) {
+  if (apiKeyMatches === true) {
     return { kind: 'apiKey', isSystemActor: true };
   }
 

@@ -807,5 +807,6 @@ Webhooks are faster and cheaper; polling is the fallback.
 | Retry a failed step | `POST /api/processes/{runId}/steps/{stepId}/retry` | `run retry --step …` |
 | Cancel a run | `POST /api/processes/{runId}/cancel` | `run cancel --reason …` |
 
-Every command has `--help` and `--json`; more in
-[`packages/cli/README.md`](../../packages/cli/README.md).
+Every command has `--help` and `--json`; `mediforce --help` lists the rest,
+and [`packages/cli/README.md`](../../packages/cli/README.md) has the credential
+and base-URL rules.

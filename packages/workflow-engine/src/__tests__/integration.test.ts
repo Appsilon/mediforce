@@ -179,7 +179,7 @@ describe('WorkflowEngine integration: full execution loop', () => {
     const completed = await engineWithHumanTasks.completeHumanTask(
       tasks[0].id,
       { kind: 'verdict', verdict: 'approve' } satisfies CompleteHumanTaskPayload,
-      'user-1',
+      { id: 'user-1' },
     );
     expect(completed.instance.status).toBe('running');
     expect(completed.instance.currentStepId).toBe('finalize');

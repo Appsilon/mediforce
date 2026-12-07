@@ -17,7 +17,7 @@ import {
   NotFoundError,
   PreconditionFailedError,
 } from '../../errors';
-import { actorFromCaller, loadOr404 } from '../_helpers';
+import { actorFromCaller, engineTokenFields, loadOr404 } from '../_helpers';
 import { assertCallerMayActOnTask, assertNotClaimedByAnother } from './_role-gate';
 import { recordHumanVerdictScore } from '../scores/record-human-verdict';
 import { settleRunWaits } from '../processes/settle-run-waits';
@@ -28,7 +28,7 @@ export async function completeTask(
 ): Promise<CompleteTaskOutput> {
   const ctx = await loadTaskContext(scope, rawInput.taskId);
   const input = { ...rawInput, payload: await resolveUploadedFiles(scope, rawInput) };
-  const result = await runEngineCompletion(scope, input, ctx.actorId);
+  const result = await runEngineCompletion(scope, input, ctx);
   await emitAuditEvents(scope, input, result, ctx);
   await recordReviewScore(scope, input, result, ctx);
   await scope.system.runKicker.kick(result.task.processInstanceId, {
@@ -101,13 +101,13 @@ interface EngineResult {
 async function runEngineCompletion(
   scope: CallerScope,
   input: CompleteTaskInput,
-  actorId: string,
+  ctx: TaskContext,
 ): Promise<EngineResult> {
   try {
     return await scope.system.engine.completeHumanTask(
       input.taskId,
       input.payload,
-      actorId,
+      { id: ctx.actorId, ...engineTokenFields(ctx.actor) },
     );
   } catch (err) {
     if (err instanceof CompleteHumanTaskValidationError) {

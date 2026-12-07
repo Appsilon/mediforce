@@ -278,25 +278,37 @@ describe('deleteNamespace handler', () => {
     await expect(deleteNamespace({ handle: 'ghost' }, scope)).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it('emits namespace.deleted exactly once on success', async () => {
+  it('emits namespace.deleted once per trail it is filed in', async () => {
     seedOwnerPersonal();
     const scope = createTestScope({ namespaceRepo, auditRepo, caller: ownerCaller });
     await deleteNamespace({ handle: HANDLE }, scope);
     const events = auditRepo.getAll().filter((e) => e.action === 'namespace.deleted');
-    expect(events).toHaveLength(1);
-    expect(events[0]?.entityId).toBe(HANDLE);
+    expect(events).toHaveLength(2);
+    expect(events.every((event) => event.entityId === HANDLE)).toBe(true);
+    // Same entity in both trails: the owner's copy says it is one.
+    expect(events.map((event) => event.basis).sort()).toEqual([
+      'Owner deleted workspace via API',
+      'Owner deleted workspace via API (copy for the owner)',
+    ]);
   });
 
-  it('anchors the audit event to the owner personal namespace, which survives the cascade', async () => {
+  it('files a user owner\'s deletion in the deleted workspace\'s own trail and in their personal namespace', async () => {
     seedOwnerPersonal();
     const recording = new RecordingAuditRepo();
     const scope = createTestScope({ namespaceRepo, auditRepo: recording, caller: ownerCaller });
     await deleteNamespace({ handle: HANDLE }, scope);
-    // NOT the deleted org handle — that workspace is gone after the cascade
-    // (audit_events.workspace is ON DELETE CASCADE), so attributing the
-    // deletion to it would wipe the row. The owner personal namespace survives.
-    expect(recording.appendedNamespaces).toEqual(['uid-owner']);
+    // The deleted workspace's trail is kept (soft delete, #1313) and read by a
+    // system actor, so it records its own deletion; the owner can no longer
+    // read it, so a copy goes to their personal namespace.
+    expect(recording.appendedNamespaces).toEqual([HANDLE, 'uid-owner']);
     expect(namespaceRepo.namespaces.get('uid-owner')).toBeDefined();
+  });
+
+  it('files a user owner\'s deletion only in the deleted workspace when they have no personal namespace', async () => {
+    const recording = new RecordingAuditRepo();
+    const scope = createTestScope({ namespaceRepo, auditRepo: recording, caller: ownerCaller });
+    await deleteNamespace({ handle: HANDLE }, scope);
+    expect(recording.appendedNamespaces).toEqual([HANDLE]);
   });
 
   it('emits the audit event BEFORE the cascade delete (FK target still present)', async () => {
@@ -334,13 +346,12 @@ describe('deleteNamespace handler', () => {
     expect(orderedRepo.cascadeAt).toBeGreaterThan(emitAt);
   });
 
-  it('apiKey caller (no personal namespace) falls back to the deleted handle and still succeeds', async () => {
+  it('apiKey caller (no personal namespace) files the deletion only in the deleted workspace', async () => {
     const recording = new RecordingAuditRepo();
     const scope = createTestScope({ namespaceRepo, auditRepo: recording });
     const result = await deleteNamespace({ handle: HANDLE }, scope);
     expect(result).toEqual({ handle: HANDLE });
-    // FK-valid at insert (emitted before the cascade); no personal namespace
-    // to anchor to, so the deleted handle is used.
+    // No personal namespace to copy it to: only the deleted workspace's trail.
     expect(recording.appendedNamespaces).toEqual([HANDLE]);
   });
 

@@ -17,23 +17,10 @@ New here: [`../GETTING-STARTED.md`](../GETTING-STARTED.md), then
 > files, `nav.js` and `theme.css` at this level, plus `CNAME`, `robots.txt`, `llms.txt`, `setup/`,
 > `case-studies/`, `images/`, `features/` and the loose images. Those
 > back live URLs and never move. GitHub Pages serves `index.html`; GitHub renders
-> this README when you browse the folder. Everything below is engineering
-> documentation.
->
-> `news.html` merges GitHub releases with the Appsilon blog posts about Mediforce into one timeline. It renders `news.json` and nothing else: both feeds are baked by `pnpm news:build` ([`scripts/build-news.ts`](../scripts/build-news.ts)). The blog has no choice — `www.appsilon.com/post/rss.xml` sends no `Access-Control-Allow-Origin`, so a page on mediforce.ai cannot read it however simple the code. Releases could be read live, since `api.github.com` does send the header, but the rules about which of them are news at all would then exist a second time in inline browser script where no test reaches them. `pages.yml` runs the build daily **and on every published release**, so a release still lands within minutes of being cut.
->
-> **A release card carries no description, deliberately.** A release body is a changelog: the two written so far open with a hand-written lede, but an auto-generated one opens with `## What's Changed` and a bullet list, so the first usable line is a commit message — worse on a card than nothing. A release is a compact row of name and date, and only a post carries prose, because only a post's feed has a description field written to be read alone.
->
-> Which posts count is `POST_FILTERS` in [`scripts/news/feeds.ts`](../scripts/news/feeds.ts), matched against the title, the description and the URL slug — adding a series is one line there. The feed writes apostrophes three ways (curly in titles, `&#39;` in descriptions, hyphens in slugs), so matching goes through `normalise()`; a straight-quoted needle compared directly finds nothing and fails silently. A post's description is the feed's own field, capped at 220 characters on the way in — 18 of the feed's 100 run past what a card can hold. `news.json` is committed, so an unreachable feed costs freshness rather than the page: the script exits 0 and the previous file stays.
->
-> Pages link to each other as `security.html` so any local server finds them, and the deploy drops the extension: [`scripts/clean_site_urls.py`](../scripts/clean_site_urls.py) rewrites the built site's links, canonical URLs, sitemap and `nav.js` to `/security`, which GitHub Pages serves from the same file. Old `.html` links still load, and `nav.js` tidies the address bar when they do.
->
-> `sitemap.xml` isn't in this folder: [`scripts/build_sitemap.py`](../scripts/build_sitemap.py) writes it during the deploy from every built page with a canonical URL, dated by each page's last commit.
->
-> `theme.css` holds the shared palette, copied from the app's `globals.css`, and
-> every page links it **after** its own `<style>` so it wins the cascade. A page
-> that needs to opt out of the dotted ground adds a third `<style>` after that
-> link — see `fda-principles.html`.
+> this README when you browse the folder. How that site is built — news feed,
+> clean URLs, sitemap, shared theme — is in
+> [`../website/README.md`](../website/README.md#the-marketing-site-in-docs).
+> Everything below is engineering documentation.
 
 ## Routing table
 
@@ -68,7 +55,9 @@ Every engineering doc, what it is for, and how far to trust it.
 | Evaluate an agent step — Evaluators, Eval Cases, Datasets | [`reference/step-evaluation.md`](reference/step-evaluation.md) | workflow-authors | living |
 | Know the rules a production workflow must satisfy | [`reference/workflow-authoring-golden-rules.md`](reference/workflow-authoring-golden-rules.md) | workflow-authors | living |
 | Add a handler, contract, or repository | [`reference/api-architecture.md`](reference/api-architecture.md) | engineers | living |
+| Change the evaluation handlers, assistants, or model settings in `platform-api` | [`reference/platform-api-llm-and-evaluation.md`](reference/platform-api-llm-and-evaluation.md) | engineers | living |
 | Understand container step execution | [`reference/container-steps.md`](reference/container-steps.md) | engineers | living |
+| Operate or debug the autonomous issue → PR workflow (mediforce-fullstack) | [`reference/mediforce-fullstack.md`](reference/mediforce-fullstack.md) | engineers | living |
 | Carry values into the next run | [`reference/previous-run.md`](reference/previous-run.md) | engineers | living |
 | Copy a working workflow definition | [`workflow-examples/README.md`](workflow-examples/README.md) | workflow-authors | living |
 | Write a test at the right level | [`testing/e2e-strategy.md`](testing/e2e-strategy.md) | engineers | living |
@@ -120,7 +109,9 @@ and deprecation are historical — defined in [`adr/README.md`](adr/README.md).
 
 `audience` is one of `everyone`, `engineers`, `workflow-authors`, `operators`,
 `agents`. `last_reviewed` is when someone last checked the doc against the code,
-not when it was last edited.
+not when it was last edited. `pnpm check:docs --stale 90` lists the `living`
+docs past that age, oldest first; `/sync-docs --audit` works through that list
+and bumps the date only on docs it actually checked.
 
 ### Naming
 
@@ -163,8 +154,10 @@ This is geometry, not filing preference: `git rm -r packages/foo` carries off
 directories away. That asymmetry is why the retired knowledge base filled up
 with entries describing deleted code
 ([ADR-0017](adr/0017-retire-llm-maintained-wiki.md)). Colocation does not
-prevent edit drift — `/sync-docs` checks changed names and claims against
-source. Keep READMEs short and aimed at what the code does not say.
+prevent edit drift — `pnpm check:doc-refs`
+([`check_doc_refs.py`](../scripts/check_doc_refs.py)) fails a PR whose living
+docs still name a symbol, file or script it removed, and `/sync-docs` checks the
+claims a grep cannot. Keep READMEs short and aimed at what the code does not say.
 
 `docs/` covers only what spans more than one package:
 

@@ -69,7 +69,8 @@ test.describe('A new workspace is born with a catalog — API E2E', () => {
   });
 
   test('an organization workspace carries, protects, and restores its defaults', async ({ request }) => {
-    await request.delete(`/api/namespaces/${ORG_HANDLE}`, { headers: apiKeyHeaders() });
+    // A previous run's workspace is wiped by the setup seed, not deleted here:
+    // the API delete keeps the handle taken, so the create below would 409.
     const created = await request.post('/api/namespaces', {
       headers: sessionCookieHeaders(owner),
       data: { handle: ORG_HANDLE, displayName: 'Image Seed Org' },

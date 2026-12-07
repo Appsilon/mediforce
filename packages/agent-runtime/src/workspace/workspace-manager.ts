@@ -34,7 +34,8 @@ import { createHash } from 'node:crypto';
 import type { WorkflowWorkspace } from '@mediforce/platform-core';
 import { normalizeRepoUrls, toHttpsWithToken } from '@mediforce/platform-core';
 import { bareRepoPathFor, defaultDataDir, runBranchName, worktreePathFor, type WorkflowIdentity } from './workspace-paths';
-import { OUTPUT_FILES_REPO_ROOT, RESULT_FILE_NAME, parseOutputFilePath } from './output-files';
+import { OUTPUT_FILES_REPO_ROOT, parseOutputFilePath } from './output-files';
+import { RESULT_FILE_NAME } from './step-io-files';
 import { listRevisionOutputFiles, type OutputFileEntry } from './workspace-reader';
 
 export type { WorkflowIdentity } from './workspace-paths';

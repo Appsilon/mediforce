@@ -70,8 +70,10 @@ export async function startRun(
   // A personal access token is its user acting (ADR-0032), so the run is
   // theirs whatever the client wrote — the CLI defaults `triggeredBy` to
   // 'mediforce-cli', which would otherwise hide who started it.
+  // The engine's own `instance.created`/`instance.started` name the token too.
+  const tokenId = scope.caller.kind === 'user' ? scope.caller.tokenId : undefined;
   const triggeredBy =
-    scope.caller.kind === 'user' && scope.caller.tokenId !== undefined
+    scope.caller.kind === 'user' && tokenId !== undefined
       ? scope.caller.uid
       : input.triggeredBy;
 
@@ -84,6 +86,7 @@ export async function startRun(
       triggerName: input.triggerName,
       triggeredBy,
       payload: validation.payload,
+      ...(tokenId === undefined ? {} : { tokenId }),
       ...(input.dryRun ? { dryRun: true } : {}),
     });
   } catch (err) {

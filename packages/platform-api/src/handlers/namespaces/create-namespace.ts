@@ -33,8 +33,9 @@ export async function createNamespace(
   }
   const uid = scope.caller.uid;
 
-  const existing = await scope.workspaces.getNamespace(input.handle);
-  if (existing !== null) {
+  // A deleted workspace's handle stays taken: reclaiming it would hand the
+  // new owner the old workspace's audit trail (issue #1313).
+  if (await scope.workspaces.isHandleTaken(input.handle)) {
     throw new ConflictError(`Namespace handle '${input.handle}' is already taken`);
   }
 

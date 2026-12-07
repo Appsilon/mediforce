@@ -3,6 +3,7 @@ export {
   MemberNotInNamespaceError,
   WorkflowDefinitionVersionAlreadyExistsError,
   WorkflowDefinitionVersionNotFoundError,
+  WorkspaceNotFoundError,
 } from './errors';
 
 // Schemas (Zod schema objects + inferred types)

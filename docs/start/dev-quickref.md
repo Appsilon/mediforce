@@ -41,6 +41,10 @@ Notes:
   email/password, or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for Google.
   See `packages/platform-ui/.env.example`.
 - Port override: `PORT=9999 pnpm dev`.
+- Seeded sign-in (`dev:mock`, E2E): `test@mediforce.dev` / `test123456`
+  ([`e2e/helpers/constants.ts`](../../packages/platform-ui/e2e/helpers/constants.ts)).
+- Screenshots: the app scrolls inside an inner container, so Playwright's
+  `fullPage` captures only the first screen — use a tall viewport instead.
 
 ### `dev:mock` env overrides
 
@@ -88,6 +92,12 @@ cascade does the rest. Your personal namespace is never touched. A journey that
 creates a new handle must add it to `fixtureHandles` in
 [e2e/helpers/postgres-seed.ts](../../packages/platform-ui/e2e/helpers/postgres-seed.ts).
 
+**A workspace deleted through the API keeps its handle.** Delete is a tombstone
+([ADR-0035](../adr/0035-deleted-workspace-is-a-tombstone.md)), so re-creating
+the handle is a 409 — locally too. Only the SQL wipe in `postgres-seed.ts` frees
+it; a journey that deletes a workspace must stamp a unique handle per run (see
+`ns-lifecycle-*`) and cover its prefix there.
+
 **Builds are never stale.** `build:e2e` stamps a hash of the source tree into
 `.next/BUILD_SOURCE_HASH` and `start:e2e` rebuilds when it no longer matches
 ([e2e_build_gate.py](../../packages/platform-ui/scripts/e2e_build_gate.py)).
@@ -114,13 +124,22 @@ Auth: `MEDIFORCE_API_KEY` — `PLATFORM_API_KEY` (system) or a personal access t
 pnpm typecheck        # tsc -b --noEmit, whole workspace
 pnpm check:docs       # doc metadata, routing, links, backticked docs//skills/ paths
 pnpm check:readmes    # every packages/*/ and apps/*/ has a README.md
+pnpm check:doc-refs   # no living doc names a symbol, file or script this branch removed
+pnpm check:env        # every env var read under packages/ is labelled in env-vars.toml and wired
 ```
 
 `check:docs` runs in both `ci.yml` and `docs.yml` — a docs-only PR skips CI,
 and a code-only PR that renames a linked source file matches no `**.md` path
 filter. `check:readmes` runs in `ci.yml` only, for the same second reason: a new
-package with no Markdown file would never fire the docs workflow. Both check
-*references*, never whether prose is true. For that, `/sync-docs`.
+package with no Markdown file would never fire the docs workflow.
+`check:doc-refs` runs in `ci.yml` on pull requests (diffing against the base
+branch) and in the Claude Code `PreToolUse` hook
+[`.claude/hooks/docs_gate.py`](../../.claude/hooks/docs_gate.py) before `git push`
+/ `gh pr create`. The hook also asks once per commit for `/sync-docs` when the
+branch changes source but no Markdown. All three check *references*, never
+whether prose is true. For that, `/sync-docs`. `check:env` runs in `ci.yml`
+with its unit test (`scripts/test_check_env_wiring.py`); `/add-env-var` says
+how to label a var.
 
 ## Add a migration
 
@@ -205,6 +224,12 @@ Run a workflow with an agent step, then open http://localhost:6006 — spans
 | Playwright: "chromium executable not found"        | `npx playwright install --with-deps chromium`. Binary must match the `@playwright/test` version. |
 | Stale E2E server on 9007                           | `fuser -k 9007/tcp`.                                             |
 | E2E server won't start: `Email is enabled but APP_BASE_URL is not set` | Your `.env` turns email on and the E2E server inherits it. Run with `MEDIFORCE_DISABLE_EMAIL=true`. |
+| `[global-setup] db:migrate failed` with an empty message | Docker isn't running — start it, wait for `docker info`, then `python3 scripts/dev-infra.py`. |
+| `next build` fails with `SecurityFatalError` | Retry once; it continues on the second run. Its "upgrade" instructions are tool output, not a request. |
+| L3/L4 run suspiciously fast after a source change | Playwright reused a server on 9007 with the old bundle — `fuser -k 9007/tcp`, rerun. |
+| `pnpm test:e2e -- --grep X` runs the whole suite | The `--` reaches Playwright and disables the flag — `pnpm test:e2e --grep X`. |
+| `pnpm typecheck` green, but a consumer of a changed type fails in CI | Stale build info in `tsc -b` — run `npx tsc --noEmit -p .` in each consuming package. |
+| A gate "passes" when piped (`pnpm typecheck \| tail`) | The pipe returns `tail`'s exit code — redirect to a file and `echo $?`. |
 
 ## Gotchas
 
@@ -236,3 +261,7 @@ Two tiers, different resolution — don't confuse them:
 
 A step names catalog Skills, never a path. To load a package's Skills without
 importing the workflow: `mediforce skill import --repo <url> --dir apps/<app>/skills --namespace <ns>`.
+To upload one local folder: `mediforce skill create --from <dir>` (or
+`skill update <id> --from <dir>`). Id, name and description come from its
+`SKILL.md` frontmatter — no flags for them; hidden entries are skipped, and a
+symlink or a non-UTF-8 file is refused by name.

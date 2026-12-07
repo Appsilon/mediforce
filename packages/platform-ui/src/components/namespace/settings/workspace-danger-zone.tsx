@@ -94,7 +94,7 @@ export function WorkspaceDangerZone({
         <div className="rounded-lg border border-destructive/30 bg-card px-4 py-5">
           <h2 className="text-sm font-semibold mb-1 text-destructive">Delete workspace</h2>
           <p className="text-xs text-muted-foreground mb-3">
-            This will permanently delete <span className="font-semibold">@{handle}</span>, remove all members, destroy every workflow, run, task and secret it holds, and cannot be undone.
+            This will delete <span className="font-semibold">@{handle}</span> for everyone, remove all members and every secret, stop every run in progress and hide every workflow, run and task it holds, and cannot be undone. Its audit trail and run history are kept, but no member can see them.
           </p>
           <button
             type="button"

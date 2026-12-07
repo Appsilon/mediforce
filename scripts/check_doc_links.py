@@ -26,6 +26,9 @@ its references are expected to point at files that have since been deleted.
 `CHANGELOG.md` is skipped for the same reason, as is everything under
 `docs/archive/` — that directory is historical by definition, so an archived
 document does not have to declare it per-file to be exempt.
+
+`--stale DAYS` checks nothing and always exits 0: it lists `living` docs whose
+`last_reviewed` is older than DAYS, the work list for `/sync-docs --audit`.
 """
 
 import re
@@ -256,7 +259,46 @@ def check_file(path: Path) -> list[str]:
     return problems
 
 
+def stale_docs(max_age_days: int) -> list[tuple[date, str]]:
+    """`living` docs whose `last_reviewed` is older than `max_age_days`, oldest
+    first — the work list for `/sync-docs --audit`. ADRs are excluded: their
+    `status` is a decision lifecycle, not a freshness claim."""
+    today = date.today()
+    stale = []
+    for path in sorted((REPO_ROOT / "docs").rglob("*.md")) + [REPO_ROOT / "CONTEXT.md"]:
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if rel.startswith(SKIP_PREFIXES):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            continue
+        end = text.find("\n---", 4)
+        if end == -1:
+            continue
+        fields = dict(FRONTMATTER_FIELD_RE.findall(text[4:end]))
+        if fields.get("status") != "living":
+            continue
+        try:
+            reviewed = date.fromisoformat(fields.get("last_reviewed", ""))
+        except ValueError:
+            continue
+        if (today - reviewed).days > max_age_days:
+            stale.append((reviewed, rel))
+    return sorted(stale)
+
+
+def report_stale(max_age_days: int) -> int:
+    stale = stale_docs(max_age_days)
+    print(f"{len(stale)} living docs not reviewed in {max_age_days} days, oldest first:\n")
+    for reviewed, rel in stale:
+        print(f"  {reviewed.isoformat()}  {rel}")
+    return 0
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--stale":
+        return report_stale(int(sys.argv[2]))
+
     problems = []
     files = markdown_files()
     for path in files:

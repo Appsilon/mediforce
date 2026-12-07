@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
+import { WorkspaceNotFoundError } from '@mediforce/platform-core';
 import type { Database } from '../postgres/client';
 import { authAccounts } from '../postgres/schema/auth-account';
 import { authSessions } from '../postgres/schema/auth-session';
 import { authUsers } from '../postgres/schema/auth-user';
 import { userRoles } from '../postgres/schema/user-role';
-import { workspaceMembers, workspaceAutojoinBlocks } from '../postgres/schema/workspace';
+import { workspaces, workspaceMembers, workspaceAutojoinBlocks } from '../postgres/schema/workspace';
 
 export interface SeedInviteInput {
   readonly email: string;
@@ -78,6 +79,18 @@ export class PostgresInviteService {
     // `alice@corp.com`, or the invite silently orphans.
     const normalisedEmail = input.email.toLowerCase();
     return this.db.transaction(async (tx) => {
+      // A deleted workspace keeps its row (issue #1313), so the membership FK
+      // alone would let a seat be written into a workspace nobody can open.
+      // Locked so a concurrent delete cannot land between check and insert.
+      const live = await tx
+        .select({ handle: workspaces.handle })
+        .from(workspaces)
+        .where(and(eq(workspaces.handle, input.workspaceHandle), isNull(workspaces.deletedAt)))
+        .for('share');
+      if (live.length === 0) {
+        throw new WorkspaceNotFoundError(input.workspaceHandle);
+      }
+
       const existing = await tx
         .select({ id: authUsers.id })
         .from(authUsers)

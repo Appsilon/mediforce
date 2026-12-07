@@ -54,7 +54,9 @@ is returned once, by `POST /api/tokens`; the table `personal_access_tokens`
 stores the SHA-256 of it (base64url, unpadded), a display prefix (`mf_pat_` +
 four characters), name, optional `namespace`, optional `expires_at`,
 `last_used_at` (written at most once an hour), `revoked_at`. A restricted
-token's row cascades with its workspace — nulling `namespace` would widen it.
+token is revoked when its workspace is deleted (the workspace row itself is
+kept, [ADR-0035](./0035-deleted-workspace-is-a-tombstone.md)) — nulling
+`namespace` would widen it.
 
 **5. Carriers.** `Authorization: Bearer mf_pat_…` or `X-Api-Key: mf_pat_…`. The
 second is what lets the CLI and MCP use a token unchanged
@@ -93,11 +95,15 @@ copies rows instead of re-issuing every token.
   token.
 - `PLATFORM_API_KEY` remains the way to act as the system; docs steer
   integrations to tokens.
-- `pat` attribution covers the records handlers write. Records the workflow
-  engine writes itself (`instance.created`, `instance.completed`, pause, resume,
-  retry) still say `actorType: 'user'` — with the right uid, but no `tokenId` —
-  until the engine takes the actor type as input. That is a wider engine API
-  change, deferred to its own issue.
+- `pat` attribution covers the records handlers write and the ones the workflow
+  engine writes for the same request (#1736): the engine's actor descriptor
+  (`StepActor`) carries an optional `type: 'pat'` and `tokenId`, and a firing
+  carries `tokenId`, so `instance.created`/`instance.started` of a run started
+  through a token, and the step and `instance.completed` records of a task
+  completed or a step retried through one, say `pat` with the token id. Absent
+  a token the engine still writes `user`. The token is not stored on the
+  instance, so records the engine writes later from stored state — an eval
+  trial's `instance.created` — stay `user`.
 
 ## Considered alternatives
 

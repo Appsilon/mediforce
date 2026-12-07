@@ -97,8 +97,9 @@ namespace-free `roles[0]` is deciding what people see.
 
 ### A role is held within a workspace, optionally narrowed to workflows
 
-`user_roles` gains a `namespace` column (FK → `workspaces.handle`, cascade
-delete) and a nullable `workflow_name`, uniquely keyed on
+`user_roles` gains a `namespace` column (FK → `workspaces.handle`; a deleted
+workspace's rows are deleted with its memberships in `deleteNamespaceCascade`,
+since #1313 keeps the workspace row) and a nullable `workflow_name`, uniquely keyed on
 `(uid, namespace, role, workflow_name)` with `NULLS NOT DISTINCT` (Postgres 16).
 `NULL` means *every workflow in the workspace* and is the default; a value
 narrows the grant to one workflow. `UserDirectoryService` gains
@@ -310,9 +311,10 @@ Implications the implementation issues must resolve, not decided here:
 - **Membership removal must drop that user's roles in the workspace.** Roles
   compose with Membership by AND, so a role held by a non-member is unreachable
   — but it is not harmless: it survives `removeNamespaceMember` / `leaveNamespace`
-  and silently reactivates if the person is ever re-added. The `namespace` FK
-  cascades on workspace *deletion*, which is a different event. Delete the rows
-  in the same transaction as the membership — and refuse to write the same row
+  and silently reactivates if the person is ever re-added. Workspace *deletion*
+  is a different event: it deletes them in `deleteNamespaceCascade` (the
+  workspace row is kept since #1313, so the FK cascade no longer fires). Delete
+  the rows in the same transaction as the membership — and refuse to write the same row
   from the other end: `setRolesForUser` takes the member's `workspace_members`
   row `FOR UPDATE` before it replaces anything, so a removal committing
   mid-request cannot recreate the grant the cascade just deleted. That lock is

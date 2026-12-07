@@ -61,10 +61,10 @@ export class ManualTrigger {
       firing.triggeredBy,
       'manual',
       firing.payload,
-      { parentInstanceId: firing.parentInstanceId, parentDefinitionName: firing.parentDefinitionName, dryRun: firing.dryRun },
+      { parentInstanceId: firing.parentInstanceId, parentDefinitionName: firing.parentDefinitionName, dryRun: firing.dryRun, tokenId: firing.tokenId },
     );
 
-    await this.engine.startInstance(instance.id);
+    await this.engine.startInstance(instance.id, { tokenId: firing.tokenId });
 
     return { instanceId: instance.id, status: 'created' };
   }

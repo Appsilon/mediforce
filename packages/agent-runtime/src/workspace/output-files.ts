@@ -4,15 +4,12 @@
  * `result.json` and its Output Files straight into it, and the step commit
  * captures them: nothing is copied and nothing is deleted after the step.
  */
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isRecord } from '@mediforce/platform-core';
+import { INPUT_FILE_NAME, PREVIOUS_RUN_FILE_NAME, RESULT_FILE_NAME } from './step-io-files';
 
 /** Repo-relative root under which Output Files live on the run branch. */
 export const OUTPUT_FILES_REPO_ROOT = '.mediforce/output';
-
-/** The step's result. Committed with the folder, but not an Output File. */
-export const RESULT_FILE_NAME = 'result.json';
 
 /** Split a repo path `.mediforce/output/<stepId>/<name>` into its step and
  *  step-relative name; null for any other path. */
@@ -28,7 +25,7 @@ export function parseOutputFilePath(repoPath: string): { stepId: string; name: s
 /** Inputs the engine seeds into the output folder, where every script and
  *  skill has always read them (`/output/input.json`). Removed before the step
  *  commit, so they never become Output Files. */
-const SEEDED_INPUT_FILE_NAMES: readonly string[] = ['input.json', 'previous_run.json'];
+const SEEDED_INPUT_FILE_NAMES: readonly string[] = [INPUT_FILE_NAME, PREVIOUS_RUN_FILE_NAME];
 
 export const DEFAULT_OUTPUT_FILE_MAX_BYTES = 100 * 1024 * 1024;
 
@@ -98,28 +95,4 @@ export async function prepareStepOutputDirForCommit(stepOutputDir: string): Prom
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
     console.warn('[output-files] Failed to prepare the output folder for the step commit:', error);
   }
-}
-
-/** The step's result: `result.json` in its output folder, one JSON object.
- *  Throws when it is missing, invalid JSON, or not an object (ADR-0030). */
-export async function readStepResult(stepOutputDir: string): Promise<Record<string, unknown>> {
-  let contents: string;
-  try {
-    contents = await readFile(join(stepOutputDir, RESULT_FILE_NAME), 'utf-8');
-  } catch {
-    throw new Error(`agent wrote no ${RESULT_FILE_NAME}`);
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(contents);
-  } catch {
-    throw new Error(`${RESULT_FILE_NAME} is not valid JSON`);
-  }
-  if (isRecord(parsed) === false) throw new Error(`${RESULT_FILE_NAME} is not a JSON object`);
-  return parsed;
-}
-
-/** Overwrite the step's `result.json` — with the result reshaped to match `agent.outputSchema`. */
-export async function writeStepResult(stepOutputDir: string, result: Record<string, unknown>): Promise<void> {
-  await writeFile(join(stepOutputDir, RESULT_FILE_NAME), `${JSON.stringify(result, null, 2)}\n`, 'utf-8');
 }

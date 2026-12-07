@@ -128,7 +128,7 @@ steps = [
     agent_step("implement", "Implement the fix",
                "GLM clones to /tmp, checks the issue isn't already fixed, makes a minimal change, and pushes a clean fullstack/issue-N branch. Metadata only.", 30),
     agent_step("self-review", "Self-review the diff",
-               "GLM re-clones the pushed branch and runs the three-axis /code-review methodology. Verdict ship/flag/revise + concerns.", 20),
+               "GLM re-clones the pushed branch and runs the repo's /code-review skill. Verdict ship/flag/revise + concerns.", 20),
     agent_step("revise", "Apply review concerns",
                "GLM applies self-review's fixable concerns and re-pushes. Bounded loop (max 2 passes).", 20),
     script_step("publish", "Open the PR",
