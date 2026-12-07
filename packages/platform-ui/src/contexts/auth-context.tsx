@@ -34,12 +34,21 @@ interface AuthContextValue {
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
 
-/** Thrown by `signInWithEmail` when NextAuth rejects the credentials, so the
+/** Thrown by `signInWithEmail` on any non-OK, non-429 password-login response, so the
  *  login page can surface an error without a Firebase-specific error code. */
 export class CredentialsSignInError extends Error {
   constructor() {
     super('auth/invalid-credentials');
     this.name = 'CredentialsSignInError';
+  }
+}
+
+/** Thrown by `signInWithEmail` when the route answers 429 — too many attempts
+ *  for this email or address inside the window (#1003), not a wrong password. */
+export class SignInRateLimitedError extends Error {
+  constructor() {
+    super('auth/too-many-attempts');
+    this.name = 'SignInRateLimitedError';
   }
 }
 
@@ -144,6 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ email, password }),
         reportErrors: false,
       });
+      if (res.status === 429) {
+        throw new SignInRateLimitedError();
+      }
       if (!res.ok) {
         throw new CredentialsSignInError();
       }

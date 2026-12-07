@@ -26,7 +26,7 @@ Auth is NextAuth / Auth.js v5 with Postgres-backed database sessions
 | Variable | Description |
 |----------|-------------|
 | `AUTH_SECRET` | NextAuth session signing secret (`openssl rand -hex 32`) |
-| `ENABLE_PASSWORD_AUTH` | `true` enables the email + password (Credentials) provider — simplest local path |
+| `ENABLE_PASSWORD_AUTH` | `true` enables email + password sign-in (`POST /api/auth/password-login`) — simplest local path. 10 attempts per email / 50 per address per 15 min, then 429; restart the server to clear |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in provider (optional) |
 | `ALLOWED_EMAIL_DOMAINS` | Comma-separated email-domain allowlist for self-service sign-in (optional) |
 | `AUTO_JOIN_WORKSPACES` | `domain:handle` pairs — everyone at a domain joins that workspace as `member` (optional) |
@@ -190,7 +190,7 @@ a safe default.
 
 | Var | Default | Notes |
 | --- | --- | --- |
-| `ENABLE_PASSWORD_AUTH` | **on** | Email + password sign-in. Set `false` only for a Google/OIDC-only estate (also hides the invite "resend setup link" recovery form). |
+| `ENABLE_PASSWORD_AUTH` | **on** | Email + password sign-in, throttled in memory per email and per client address (ADR-0002 §4). Set `false` only for a Google/OIDC-only estate (also hides the invite "resend setup link" recovery form). |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | off | "Sign in with Google". |
 | `ENABLE_MAGIC_LINK` | off | Passwordless sign-in; needs email configured. Second first-password / recovery path. |
 | `OIDC_ISSUER` (+ client id/secret) | off | Customer SSO, one IdP per deployment. |

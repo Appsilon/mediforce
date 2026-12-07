@@ -20,7 +20,7 @@ vi.mock('@/hooks/use-user-me', () => ({
   useUserMe: () => ({ data: undefined, isError: false }),
 }));
 
-const { AuthProvider, useAuth, CredentialsSignInError } = await import('../auth-context');
+const { AuthProvider, useAuth, CredentialsSignInError, SignInRateLimitedError } = await import('../auth-context');
 
 function wrapper({ children }: { children: ReactNode }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -53,5 +53,24 @@ describe('AuthProvider — password sign-in', () => {
 
     window.removeEventListener(API_ERROR_EVENT, listener);
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('tells a rate-limited 429 apart from wrong credentials', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Too many attempts. Try again later.' }), {
+          status: 429,
+          headers: { 'Retry-After': '900' },
+        }),
+      ),
+    );
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }) => wrapper({ children: <AuthProvider>{children}</AuthProvider> }),
+    });
+
+    await expect(result.current.signInWithEmail('user@example.com', 'wrong')).rejects.toBeInstanceOf(
+      SignInRateLimitedError,
+    );
   });
 });

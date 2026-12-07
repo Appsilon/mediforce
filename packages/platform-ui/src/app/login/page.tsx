@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth, CredentialsSignInError } from '@/contexts/auth-context';
+import { useAuth, CredentialsSignInError, SignInRateLimitedError } from '@/contexts/auth-context';
 import { apiFetch } from '@/lib/api-fetch';
 
 /**
@@ -84,7 +84,13 @@ function LoginForm() {
       // mustChangePassword, which this path would otherwise skip.
       await signInWithEmail(email.trim(), password);
     } catch (err: unknown) {
-      setError(err instanceof CredentialsSignInError ? 'Incorrect email or password.' : 'Sign in failed.');
+      if (err instanceof SignInRateLimitedError) {
+        setError('Too many attempts. Try again later.');
+      } else if (err instanceof CredentialsSignInError) {
+        setError('Incorrect email or password.');
+      } else {
+        setError('Sign in failed.');
+      }
     } finally {
       setPending(false);
     }

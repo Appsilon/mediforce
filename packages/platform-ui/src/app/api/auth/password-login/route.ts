@@ -18,6 +18,7 @@ import {
   isEmailDomainAllowed,
   isSignInAuthorized,
 } from '@/lib/email-allowlist';
+import { createRateLimiter, clientAddress, type RateLimitResult } from '@/lib/rate-limit';
 
 /**
  * Password sign-in (ADR-0002 §4: dev / E2E / air-gapped demos).
@@ -46,6 +47,37 @@ const INVALID_CREDENTIALS = { error: 'Incorrect email or password.' } as const;
  * back ~250 ms early and enumerates the directory.
  */
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.4nJmXQXbYCiL5C1xCtBHqAFwUeXPuLW';
+
+/**
+ * Guessing budgets (#1003), charged on every attempt — success included, since
+ * the limiter cannot peek and a real user needs far fewer tries than either cap.
+ *
+ * Per client address (last `x-forwarded-for` hop, the one a caller cannot
+ * rotate): 50 per 15 minutes, room for an office behind one NAT. Per email,
+ * whatever address it comes from: 10 per 15 minutes, which stops a distributed
+ * guess at one account. The per-email cap lets anyone delay that account's
+ * password sign-in by up to one window — accepted; Google sign-in is unaffected.
+ *
+ * Both answer before the user lookup and bcrypt, so a capped unknown email
+ * looks exactly like a capped real one. In-memory and per instance, like every
+ * caller of `createRateLimiter`.
+ */
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const perClientLimiter = createRateLimiter({ limit: 50, windowMs: RATE_LIMIT_WINDOW_MS });
+const perEmailLimiter = createRateLimiter({ limit: 10, windowMs: RATE_LIMIT_WINDOW_MS });
+
+export function __resetPasswordLoginRateLimitsForTests(): void {
+  perClientLimiter.reset();
+  perEmailLimiter.reset();
+}
+
+function rateLimited(result: RateLimitResult): NextResponse | null {
+  if (result.ok) return null;
+  return NextResponse.json(
+    { error: 'Too many attempts. Try again later.' },
+    { status: 429, headers: { 'Retry-After': String(result.retryAfterSeconds) } },
+  );
+}
 
 function passwordAuthEnabled(): boolean {
   return isPasswordAuthEnabled(process.env.ENABLE_PASSWORD_AUTH);
@@ -78,6 +110,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Expected application/json' }, { status: 415 });
   }
 
+  const now = Date.now();
+  const perClient = rateLimited(perClientLimiter.consume(clientAddress(request), now));
+  if (perClient !== null) return perClient;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -90,6 +126,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json(INVALID_CREDENTIALS, { status: 401 });
   }
   const { email, password } = parsed.data;
+
+  const perEmail = rateLimited(perEmailLimiter.consume(email.toLowerCase(), now));
+  if (perEmail !== null) return perEmail;
 
   const { db } = getSharedPostgresClient();
   const user = await findPasswordCredentialByEmail(db, email);

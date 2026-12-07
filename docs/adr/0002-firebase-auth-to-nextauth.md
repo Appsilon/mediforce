@@ -104,6 +104,14 @@ introduced in ADR-0001 via `@auth/drizzle-adapter`. Specifics:
      rotation, lockout, history) is **deferred to a future ADR** — built
      when a real password-in-production deployment needs 21 CFR-grade
      controls. The MVP provider is honest, not crippled, but minimal.
+     **Shipped as (#1003):** the route carries an in-memory guessing
+     budget from `platform-ui/src/lib/rate-limit.ts` — 50 attempts per
+     client address (last `x-forwarded-for` hop) and 10 per email, each per
+     15 minutes, every attempt counted. Past either cap it answers 429 with
+     `Retry-After` before the user lookup and bcrypt, so a capped unknown
+     email looks the same as a capped real one. This is a throttle, not the
+     deferred lockout: nothing is persisted, and per-instance memory means a
+     multi-instance deployment multiplies the caps.
    - **OIDC** (`OIDC_ISSUER` set) — pharma SSO to a customer's Keycloak /
      Entra / Okta / generic OIDC server. **One IdP per deployment**;
      mediforce is single-tenant per deployment so per-workspace IdPs are

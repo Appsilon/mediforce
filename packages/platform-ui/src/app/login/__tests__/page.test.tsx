@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 /**
  * The "Expected a setup link? Resend" affordance is the only self-service
@@ -18,7 +18,7 @@ interface AuthState {
   magicLinkEnabled: boolean | null;
   emailDeliveryEnabled: boolean | null;
   signInWithGoogle: () => Promise<void>;
-  signInWithEmail: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
   signInWithMagicLink: () => Promise<void>;
 }
 
@@ -32,9 +32,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => authState,
   CredentialsSignInError: class extends Error {},
+  SignInRateLimitedError: class extends Error {},
 }));
 
 import LoginPage from '../page';
+import { CredentialsSignInError, SignInRateLimitedError } from '@/contexts/auth-context';
 
 const RESEND_LABEL = /Expected a setup link\? Resend/i;
 
@@ -85,5 +87,37 @@ describe('LoginPage — setup-link recovery', () => {
     render(<LoginPage />);
 
     expect(screen.queryByRole('button', { name: RESEND_LABEL })).not.toBeInTheDocument();
+  });
+});
+
+describe('LoginPage — password sign-in errors', () => {
+  function submitPassword(): void {
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alice@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  }
+
+  beforeEach(() => {
+    authState.passwordAuthEnabled = true;
+    authState.googleAuthEnabled = false;
+  });
+
+  it('reports wrong credentials as such', async () => {
+    authState.signInWithEmail = vi.fn().mockRejectedValue(new CredentialsSignInError());
+    render(<LoginPage />);
+
+    submitPassword();
+
+    expect(await screen.findByText('Incorrect email or password.')).toBeInTheDocument();
+  });
+
+  it('reports a rate-limited attempt as such, not as a wrong password (#1003)', async () => {
+    authState.signInWithEmail = vi.fn().mockRejectedValue(new SignInRateLimitedError());
+    render(<LoginPage />);
+
+    submitPassword();
+
+    expect(await screen.findByText('Too many attempts. Try again later.')).toBeInTheDocument();
+    expect(screen.queryByText('Incorrect email or password.')).not.toBeInTheDocument();
   });
 });

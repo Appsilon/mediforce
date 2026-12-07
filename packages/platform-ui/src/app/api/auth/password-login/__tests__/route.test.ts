@@ -20,7 +20,7 @@ vi.mock('@mediforce/platform-infra', () => ({
   SESSION_TTL_MS: 30 * 24 * 60 * 60 * 1000,
 }));
 
-import { GET, POST } from '../route';
+import { GET, POST, __resetPasswordLoginRateLimitsForTests } from '../route';
 
 const PASSWORD = 'correct-horse-battery';
 const PASSWORD_HASH = hashSync(PASSWORD, 4);
@@ -36,6 +36,7 @@ function loginRequest(body: unknown, url = 'http://localhost/api/auth/password-l
 describe('/api/auth/password-login', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetPasswordLoginRateLimitsForTests();
     process.env.ENABLE_PASSWORD_AUTH = 'true';
     delete process.env.ALLOWED_EMAIL_DOMAINS;
     mockAuthUserWasInvited.mockResolvedValue(false);
@@ -206,5 +207,98 @@ describe('/api/auth/password-login', () => {
 
     process.env.ENABLE_PASSWORD_AUTH = 'false';
     expect(await (await GET()).json()).toEqual({ enabled: false });
+  });
+  describe('rate limiting (#1003)', () => {
+    function requestFrom(forwardedFor: string, body: unknown): Request {
+      return new Request('http://localhost/api/auth/password-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': forwardedFor },
+        body: JSON.stringify(body),
+      });
+    }
+
+    it('answers 429 with Retry-After past 10 attempts for one email, before the user lookup', async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const res = await POST(
+          requestFrom(`198.51.100.${attempt}`, { email: 'alice@example.com', password: 'wrong' }),
+        );
+        expect(res.status).toBe(401);
+      }
+      mockFindPasswordCredentialByEmail.mockClear();
+      mockAuthUserWasInvited.mockClear();
+
+      // A different address and different casing: the email budget follows the
+      // account, and the right password no longer helps inside the window.
+      const res = await POST(
+        requestFrom('198.51.100.99', { email: 'Alice@Example.com', password: PASSWORD }),
+      );
+
+      expect(res.status).toBe(429);
+      expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+      expect(await res.json()).toEqual({ error: 'Too many attempts. Try again later.' });
+      expect(mockFindPasswordCredentialByEmail).not.toHaveBeenCalled();
+      expect(mockAuthUserWasInvited).not.toHaveBeenCalled();
+      expect(mockCreateDatabaseSession).not.toHaveBeenCalled();
+    });
+
+    it('answers an unknown email past its cap exactly as a known one', async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await POST(requestFrom('198.51.100.7', { email: 'alice@example.com', password: 'wrong' }));
+      }
+      const known = await POST(requestFrom('198.51.100.7', { email: 'alice@example.com', password: 'wrong' }));
+
+      __resetPasswordLoginRateLimitsForTests();
+      mockFindPasswordCredentialByEmail.mockResolvedValue(null);
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await POST(requestFrom('198.51.100.7', { email: 'nobody@example.com', password: 'wrong' }));
+      }
+      mockFindPasswordCredentialByEmail.mockClear();
+      const unknown = await POST(requestFrom('198.51.100.7', { email: 'nobody@example.com', password: 'wrong' }));
+
+      expect(unknown.status).toBe(429);
+      expect(unknown.status).toBe(known.status);
+      expect(await unknown.json()).toEqual(await known.json());
+      expect(mockFindPasswordCredentialByEmail).not.toHaveBeenCalled();
+      // Ten unknown-email attempts each pay the cost-12 dummy bcrypt round.
+    }, 15_000);
+
+    it('answers 429 past 50 attempts from one client address, whatever emails it tries', async () => {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        const res = await POST(
+          requestFrom('203.0.113.5', { email: `user${attempt}@example.com`, password: '' }),
+        );
+        expect(res.status).toBe(401);
+      }
+
+      const res = await POST(requestFrom('203.0.113.5', { email: 'alice@example.com', password: PASSWORD }));
+
+      expect(res.status).toBe(429);
+      expect(res.headers.get('retry-after')).not.toBeNull();
+      expect(mockFindPasswordCredentialByEmail).not.toHaveBeenCalled();
+    });
+
+    it('keys the address on the last x-forwarded-for hop, so rotating the first one does not escape', async () => {
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        await POST(
+          requestFrom(`10.9.${attempt}.1, 203.0.113.5`, { email: `user${attempt}@example.com`, password: '' }),
+        );
+      }
+
+      const res = await POST(
+        requestFrom('10.250.250.250, 203.0.113.5', { email: 'alice@example.com', password: PASSWORD }),
+      );
+
+      expect(res.status).toBe(429);
+    });
+
+    it('keeps signing in under the caps', async () => {
+      for (let attempt = 0; attempt < 9; attempt += 1) {
+        await POST(requestFrom('203.0.113.5', { email: 'alice@example.com', password: 'wrong' }));
+      }
+
+      const res = await POST(requestFrom('203.0.113.5', { email: 'alice@example.com', password: PASSWORD }));
+
+      expect(res.status).toBe(200);
+    });
   });
 });
