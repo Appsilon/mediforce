@@ -352,13 +352,13 @@ importers:
         version: link:../platform-core
       drizzle-orm:
         specifier: ^0.45.2
-        version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.9)
+        version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.10)
       nodemailer:
         specifier: 10.5.0
         version: 10.5.0
       postgres:
         specifier: ^3.4.9
-        version: 3.4.9
+        version: 3.4.10
       zod:
         specifier: ^4.0.0
         version: 4.4.3
@@ -621,7 +621,7 @@ importers:
         version: 8.5.34
       postgres:
         specifier: ^3.4.9
-        version: 3.4.9
+        version: 3.4.10
       tailwindcss:
         specifier: ^4.0.0
         version: 4.3.3
@@ -7821,8 +7821,8 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgres@3.4.9:
-    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
+  postgres@3.4.10:
+    resolution: {integrity: sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ==}
     engines: {node: '>=12'}
 
   preact-render-to-string@6.5.11:
@@ -14842,10 +14842,10 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.9):
+  drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.10):
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
-      postgres: 3.4.9
+      postgres: 3.4.10
 
   dunder-proto@1.0.1:
     dependencies:
@@ -17462,7 +17462,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgres@3.4.9: {}
+  postgres@3.4.10: {}
 
   preact-render-to-string@6.5.11(preact@10.24.3):
     dependencies:
