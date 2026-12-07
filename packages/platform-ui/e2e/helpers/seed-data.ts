@@ -1926,7 +1926,8 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       error: null,
     },
     // Review step decisions for workflow-monitoring-stats.journey.ts: 2
-    // approve + 1 revise, all iteration 1, on the 3 instances above — gives
+    // approve + 1 revise, all on their first attempt (iterationNumber 0 — a
+    // step's first-ever execution, not 1), on the 3 instances above — gives
     // GET /api/workflow-monitoring/stats a known runCount of 3 and an exact
     // acceptanceRate of 2/3 to assert against, not just "some number > 0".
     'exec-monitoring-stats-1': {
@@ -1940,7 +1941,7 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       executedBy: testUserId,
       startedAt: fiveHoursAgo,
       completedAt: fourHoursAgo,
-      iterationNumber: 1,
+      iterationNumber: 0,
       gateResult: { next: 'done', reason: 'approved' },
       error: null,
     },
@@ -1955,7 +1956,7 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       executedBy: testUserId,
       startedAt: fourHoursAgo,
       completedAt: threeHoursAgo,
-      iterationNumber: 1,
+      iterationNumber: 0,
       gateResult: { next: 'quality-review', reason: 'sent back' },
       error: null,
     },
@@ -1970,7 +1971,7 @@ export function buildSeedData(testUserId: string, options: SeedOptions = {}) {
       executedBy: testUserId,
       startedAt: threeHoursAgo,
       completedAt: twoHoursAgo,
-      iterationNumber: 1,
+      iterationNumber: 0,
       gateResult: { next: 'done', reason: 'approved' },
       error: null,
     },
