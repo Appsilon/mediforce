@@ -807,14 +807,12 @@ export {
   ModelRegistryMetaSchema,
   CreateModelRegistryEntryInputSchema,
   UpdateModelRegistryEntryInputSchema,
-  UpdateRankingsInputSchema,
 } from './schemas/model-registry';
 export type {
   ModelRegistryEntry,
   ModelRegistryMeta,
   CreateModelRegistryEntryInput,
   UpdateModelRegistryEntryInput,
-  UpdateRankingsInput,
 } from './schemas/model-registry';
 export type { ModelRegistryRepository } from './repositories/model-registry-repository';
 export type { PlatformSettingsRepository } from './repositories/platform-settings-repository';

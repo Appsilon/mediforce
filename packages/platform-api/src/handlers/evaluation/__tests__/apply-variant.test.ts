@@ -14,6 +14,15 @@ import { getWorkflowValidation, signStepQualification } from '../step-qualificat
 import { registerWorkflow } from '../../workflows/register-workflow';
 import { evaluationFixture, STEP, WORKFLOW, type EvaluationFixture } from './fixture';
 
+// `registerWorkflow` lists the daemon's images for its warnings; in local-agent
+// mode that shells out to the real `docker images` and `docker system df`, which
+// takes seconds to tens of seconds and timed these tests out under suite load.
+vi.mock('../../system/_docker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../system/_docker')>()),
+  fetchFromLocalDocker: vi.fn().mockResolvedValue({ available: false }),
+  fetchFromContainerWorker: vi.fn().mockResolvedValue({ available: false }),
+}));
+
 const VARIANT = { model: 'openai/gpt-5' };
 /** Registers the fixture's v1 again through the real handler, so its agent step's image is stamped in (ADR-0029 D9) the way `applyVariant`'s own registration will stamp its patched copy too. */
 async function registerCurrentAsNewVersion(scope: CallerScope): Promise<number> {
