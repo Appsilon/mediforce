@@ -69,7 +69,7 @@
       "nodemailer": "10.5.0",
       "postcss-selector-parser@<7.1.6": "7.1.6",
       "qs": "6.16.1",
-      "serialize-javascript": "7.1.2",
+      "serialize-javascript": "7.1.4",
       "sharp": "0.35.5",
       "shell-quote": "1.12.0",
       "source-map-js": "1.2.2",
