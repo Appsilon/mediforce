@@ -2,6 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../helpers/test-fixtures';
 import {
   apiKeyHeaders,
+  OUTSIDER_NAMESPACE,
   sessionCookieHeaders,
   setupMultiNamespaceCallers,
   type MultiNamespaceFixture,
@@ -48,13 +49,18 @@ test.describe('GET /api/agents — API E2E', () => {
       headers: sessionCookieHeaders(callers.outsider),
     });
     expect(res.status(), await res.text()).toBe(200);
-    const body = await res.json() as { agents: Array<{ id: string; visibility?: string }> };
+    const body = await res.json() as { agents: Array<{ id: string; visibility?: string; namespace?: string }> };
     const ids = body.agents.map((agent) => agent.id);
     expect(ids).toContain('claude-code-agent');
     // Private agents belonging to namespace `test` must be filtered out.
     expect(ids).not.toContain('mcp-test-agent');
     expect(ids).not.toContain('oauth-test-agent');
-    expect(body.agents.every((agent) => agent.visibility === 'public')).toBe(true);
+    // The outsider's own workspace is theirs to see: a sibling journey
+    // (shares.journey) may hold a private agent there while this one runs.
+    const foreignPrivate = body.agents.filter(
+      (agent) => agent.visibility !== 'public' && agent.namespace !== OUTSIDER_NAMESPACE,
+    );
+    expect(foreignPrivate.map((agent) => agent.id)).toEqual([]);
   });
 
   test('list: `?namespace=` filters, it does not grant — outsider still sees no `test` agents', async ({ request }) => {
