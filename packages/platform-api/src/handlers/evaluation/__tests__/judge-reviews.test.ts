@@ -2,12 +2,15 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import type { EvalRun, EvalTrial } from '@mediforce/platform-core';
 import { userCaller } from '../../../repositories/__tests__/create-test-scope';
+import { ForbiddenError } from '../../../errors';
+import { InMemoryUserDirectoryService } from '@mediforce/platform-core/testing';
+import { InMemoryNamespaceRepo } from '../../../testing/index';
 import type { CallerScope } from '../../../repositories/index';
 import { recordScore } from '../../scores/record-score';
 import { getEvalRun, listEvalRuns } from '../eval-runs';
 import { getEvalRunFailures } from '../eval-run-failures';
 import { reviewJudgeVerdict } from '../judge-reviews';
-import { evaluationFixture, NAMESPACE, STEP, type EvaluationFixture } from './fixture';
+import { evaluationFixture, NAMESPACE, STEP, WORKFLOW, type EvaluationFixture } from './fixture';
 
 const JUDGE = '3e2a3c4d-5b6f-4a1e-9c8d-7b6a5f4e3d2c';
 const SCHEMA_CHECK = '6e2a3c4d-5b6f-4a1e-9c8d-7b6a5f4e3d2c';
@@ -118,5 +121,31 @@ describe('reviewJudgeVerdict', () => {
     const apiKey = fixture.scope({ kind: 'apiKey', isSystemActor: true });
     await expect(reviewJudgeVerdict({ evalRunId: evalRun.id, trialId: trial.id, evaluatorId: JUDGE, decision: 'accepted' }, apiKey))
       .rejects.toThrow(/must pass `uid`/);
+  });
+
+  it('refuses an API key naming a reviewer who is not a member of the workspace', async () => {
+    const apiKey = fixture.scope({ kind: 'apiKey', isSystemActor: true });
+    await expect(reviewJudgeVerdict({ evalRunId: evalRun.id, trialId: trial.id, evaluatorId: JUDGE, decision: 'accepted', uid: 'outsider' }, apiKey))
+      .rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('refuses an API key naming a member who does not hold the workflow\'s edit role', async () => {
+    const namespaceRepo = new InMemoryNamespaceRepo();
+    const directory = new InMemoryUserDirectoryService();
+    namespaceRepo.seedMember(NAMESPACE, { uid: 'runner', role: 'member', joinedAt: '2026-09-01T00:00:00.000Z' });
+    directory.addMember('runner', NAMESPACE);
+    directory.addRole('runner', NAMESPACE, 'ae-runner');
+    await fixture.processRepo.setWorkflowAccess(NAMESPACE, WORKFLOW, { run: ['ae-runner'], edit: ['ae-editor'] });
+    const apiKey = fixture.scope({ kind: 'apiKey', isSystemActor: true }, { namespaceRepo, userDirectory: directory });
+    await expect(reviewJudgeVerdict({ evalRunId: evalRun.id, trialId: trial.id, evaluatorId: JUDGE, decision: 'accepted', uid: 'runner' }, apiKey))
+      .rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('records an API key\'s named member as the reviewer', async () => {
+    const namespaceRepo = new InMemoryNamespaceRepo();
+    namespaceRepo.seedMember(NAMESPACE, { uid: 'reviewer-1', role: 'member', joinedAt: '2026-09-01T00:00:00.000Z' });
+    const apiKey = fixture.scope({ kind: 'apiKey', isSystemActor: true }, { namespaceRepo });
+    const { score } = await reviewJudgeVerdict({ evalRunId: evalRun.id, trialId: trial.id, evaluatorId: JUDGE, decision: 'accepted', uid: 'reviewer-1' }, apiKey);
+    expect(score).toMatchObject({ createdBy: 'reviewer-1' });
   });
 });

@@ -280,7 +280,8 @@ them.
 **Output budget.** Owners and admins set a workspace's output budget in Workspace settings → Models, or with `mediforce namespace update --output-budget`: `low`, `default` and `high` multiply every platform LLM call's default limit by 0.5, 1 or 2; `max` gives the call the model's full limit. A member may override it, up or down, for the calls they start (Models, or `mediforce namespace set-my-model-settings`). A new judge starts on the member's or workspace's default model when it can return structured output, else on the pinned platform default. Eval runs driven by a trigger or the heartbeat, and production Evaluators, have no person behind them and use the workspace budget. If judge checks keep erroring at the output-token limit, raise the budget.
 
 Every change is a new immutable version; a `code` version's source approval
-attaches to it. In the tab's form, what blocks a save — no name, no rule, a
+attaches to it (`mediforce eval evaluator-approve`, `edit` verb; an API key
+names the approver with `uid`, held to the same rule as a reviewer below). In the tab's form, what blocks a save — no name, no rule, a
 schema that is not JSON, a judge with no model or question — is said under the
 field it is about, and cleared once that field is edited.
 
@@ -326,7 +327,8 @@ A review is a human Score (`judge_review`, label `accepted` or `denied`, the
 person's optional comment) that a later review supersedes
 (`mediforce eval judge-review <evalRunId> --trial <id> --evaluator <id>
 --accept|--deny [--comment …]`, `POST /api/evaluation/runs/:id/judge-reviews`,
-`edit` verb; an API key names the reviewer with `uid`). A judge Score recorded
+`edit` verb; an API key names the reviewer with `uid`, who must be a member of
+the subject's workspace and, for a Step, hold the workflow's `edit` roles, else 403). A judge Score recorded
 before judges reported a confidence counts as it did. An `expected_output`
 check's agreement score is a model's verdict too, reviewed the same way; an
 exact comparison is not reviewable.

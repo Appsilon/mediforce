@@ -293,7 +293,7 @@ export const evalJudgeReviewCommand = defineCommand({
     accept: { type: 'boolean', description: 'Count the verdict' },
     deny: { type: 'boolean', description: 'Leave the verdict out' },
     comment: { type: 'string', description: 'Why' },
-    uid: { type: 'string', description: 'Who reviews (required with an API key)' },
+    uid: { type: 'string', description: 'Who reviews (required with an API key; a member of the subject\'s workspace and, for a Step, holding the workflow\'s edit role)' },
   },
   async run({ args, output, mediforce, jsonMode }) {
     if ((args.accept === true) === (args.deny === true)) {

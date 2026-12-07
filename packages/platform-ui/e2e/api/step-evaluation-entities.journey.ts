@@ -392,6 +392,24 @@ test.describe('Step Evaluation entities — API E2E', () => {
       expect(policy.status(), await policy.text()).toBe(200);
     });
 
+    test('an API key approving a code Evaluator\'s source must name a member holding the workflow\'s edit role', async ({ request }) => {
+      const code = EvaluatorOutputSchema.parse(await post(request, '/api/evaluation/evaluators', {
+        ...gatedStep,
+        name: 'summary-approved-by-editor',
+        rule: 'The summary says something.',
+        check: { kind: 'code', runtime: 'javascript', source: "console.log('checked');" },
+        origin: 'assistant',
+      }, 201));
+      const approvePath = `/api/evaluation/evaluators/${code.evaluator.id}/approve`;
+
+      await post(request, approvePath, { version: 1, uid: callers.outsider.uid }, 403);
+      await post(request, approvePath, { version: 1, uid: runner.uid }, 403);
+
+      const approved = EvaluatorOutputSchema.parse(await post(request, approvePath, { version: 1, uid: editor.uid }));
+      expect(approved.evaluator.latest.sourceApproval?.approvedBy).toBe(editor.uid);
+      expect(approved.evaluator.trust).toEqual({ trusted: true });
+    });
+
     test('previewing a check runs the step\'s outputs, so it needs the workflow\'s run role', async ({ request }) => {
       const draft = { ...gatedStep, check: { kind: 'schema', schema: { required: ['summary'] } } };
 

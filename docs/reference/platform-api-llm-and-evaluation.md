@@ -49,7 +49,8 @@ never stored.
 
 Nothing here approves a `code` check's source or reviews a judge verdict on
 anyone's behalf: both record the person who did it, and an API key must name
-them. A synthesized Eval Case's file changes are the one write outside
+them — a member of the subject's workspace and, for a Step, a holder of the
+workflow's `edit` roles, else 403 (`_lib/named-reviewer.ts`). A synthesized Eval Case's file changes are the one write outside
 Postgres: a commit on the workflow's bare repo, kept by the ref
 `refs/mediforce/eval-seeds/<caseId>` (`_lib/workspace-seed.ts`); the workspace
 it changes is read with agent-runtime's `listCommitFiles` and `readCommitFile`,
