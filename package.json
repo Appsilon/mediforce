@@ -47,7 +47,7 @@
       "@hono/node-server": "2.1.11",
       "fast-xml-parser": "5.11.2",
       "node-forge": "1.4.0",
-      "follow-redirects": "1.16.1",
+      "follow-redirects": "1.16.3",
       "brace-expansion": "5.0.12",
       "@tootallnate/once": "3.0.1",
       "next": "16.4.6",
