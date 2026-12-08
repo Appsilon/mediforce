@@ -5,6 +5,7 @@ import { resolveTargetUid } from '../_helpers';
 import { loadEvaluationSubject, subjectRef } from './_lib/evaluation-subject';
 import { evaluatorView, loadEvaluator } from './_lib/evaluator-view';
 import { appendEvaluationAudit } from './_lib/audit';
+import { assertNamedReviewerMayEdit } from './_lib/named-reviewer';
 
 /**
  * A person approves one version of a `code` Evaluator's source (D9) — the
@@ -18,7 +19,8 @@ export async function approveEvaluatorSource(
 ): Promise<EvaluatorOutput> {
   const approvedBy = resolveTargetUid(input, scope, 'approval', 'approve an Evaluator\'s source');
   const evaluator = await loadEvaluator(scope, input.evaluatorId);
-  await loadEvaluationSubject(scope, subjectRef(evaluator), 'edit');
+  const { subject } = await loadEvaluationSubject(scope, subjectRef(evaluator), 'edit');
+  await assertNamedReviewerMayEdit(scope, subject, approvedBy);
   const view = await evaluatorView(scope, evaluator);
   const version = view.versions.find((candidate) => candidate.version === input.version);
   if (version === undefined) throw new NotFoundError(`Evaluator '${evaluator.name}' has no version ${input.version}`);

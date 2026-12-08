@@ -69,7 +69,7 @@ export const evalEvaluatorApproveCommand = defineCommand({
   args: {
     evaluatorId: { type: 'positional', required: true, description: 'Evaluator id' },
     version: { type: 'string', required: true, description: 'Version to approve' },
-    uid: { type: 'string', description: 'Who approves (required with an API key)' },
+    uid: { type: 'string', description: 'Who approves (required with an API key; a member of the subject\'s workspace and, for a Step, holding the workflow\'s edit role)' },
   },
   async run({ args, output, mediforce, jsonMode }) {
     const version = parsePositiveIntArg(args.version);

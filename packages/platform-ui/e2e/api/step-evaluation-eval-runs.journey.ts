@@ -18,6 +18,7 @@ import { pollUntil } from '../helpers/poll-until';
 import { AUTH_HEADERS, JSON_HEADERS, agentStepAfterExtractWorkflow, agentStepWorkflow, awaitFinishedAgentRun, startRun } from '../helpers/agent-step-runs';
 import { EVALUATION_WORKSPACE, seedEvaluationWorkspace } from '../helpers/evaluation-workspace';
 import { scriptOpenRouter } from '../helpers/mock-openrouter-server';
+import { setupMultiNamespaceCallers } from '../helpers/multi-namespace';
 
 /**
  * API E2E for Eval Runs (ADR-0023 D4, D6, D10, Step Evaluation 1b): Evaluators
@@ -284,6 +285,12 @@ test.describe('Step Evaluation judge verdicts — API E2E', () => {
       .then(() => null, (error: unknown) => error);
     expect(anonymous).toBeInstanceOf(ApiError);
     expect((anonymous as ApiError).status).toBe(400);
+    // ...and the person named must be a member of the step's workspace.
+    const { outsider } = await setupMultiNamespaceCallers();
+    const byOutsider = await mediforce.evaluation.reviewJudgeVerdict({ evalRunId, trialId: unsure.trialId, evaluatorId: judge.id, decision: 'accepted', uid: outsider.uid })
+      .then(() => null, (error: unknown) => error);
+    expect(byOutsider).toBeInstanceOf(ApiError);
+    expect((byOutsider as ApiError).status).toBe(403);
 
     // Accepted, it counts whatever the judge's confidence.
     const { score } = await mediforce.evaluation.reviewJudgeVerdict({
