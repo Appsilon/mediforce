@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { Providers } from '@/components/providers';
 import { PwaRegister } from '@/components/pwa-register';
+import { ForcedPasswordChangeGuard } from '@/components/forced-password-change-guard';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}>
         <Providers>
           <PwaRegister />
-          {children}
+          <ForcedPasswordChangeGuard>{children}</ForcedPasswordChangeGuard>
         </Providers>
       </body>
     </html>

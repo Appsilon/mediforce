@@ -12,6 +12,7 @@ export class InMemoryCredentialsRepository implements CredentialsRepository {
   private readonly hashes = new Map<string, string>();
   private readonly knownUids = new Set<string>();
   private readonly sessions = new Map<string, string>();
+  private readonly federatedProviders = new Map<string, string[]>();
   private restrictToKnownUids = false;
 
   /** Register a uid as existing; the first call switches on strict mode. */
@@ -25,6 +26,11 @@ export class InMemoryCredentialsRepository implements CredentialsRepository {
     this.sessions.set(sessionToken, uid);
   }
 
+  /** Link a federated (OAuth/OIDC) provider account to a uid. */
+  seedFederatedAccount(uid: string, provider: string): void {
+    this.federatedProviders.set(uid, [...(this.federatedProviders.get(uid) ?? []), provider]);
+  }
+
   /** Session tokens still active for a uid, in insertion order. */
   listSessionTokens(uid: string): string[] {
     return [...this.sessions.entries()].filter(([, owner]) => owner === uid).map(([token]) => token);
@@ -32,6 +38,10 @@ export class InMemoryCredentialsRepository implements CredentialsRepository {
 
   async getPasswordHash(uid: string): Promise<string | null> {
     return this.hashes.get(uid) ?? null;
+  }
+
+  async hasFederatedAccount(uid: string): Promise<boolean> {
+    return (this.federatedProviders.get(uid) ?? []).length > 0;
   }
 
   async setPasswordHash(uid: string, passwordHash: string): Promise<boolean> {

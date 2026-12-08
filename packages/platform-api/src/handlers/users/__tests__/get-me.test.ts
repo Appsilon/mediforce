@@ -396,6 +396,52 @@ describe('getMe handler', () => {
     expect((await userProfileRepo.getProfile('uid-marek'))?.mustChangePassword).toBe(true);
   });
 
+  describe('federated accounts (#1048)', () => {
+    async function gatedScope(linkedProvider: string | null) {
+      const { InMemoryUserProfileRepository, InMemoryCredentialsRepository } = await import('@mediforce/platform-core/testing');
+      const userProfileRepo = new InMemoryUserProfileRepository();
+      await userProfileRepo.setMustChangePassword('uid-marek', true);
+      const credentialsRepo = new InMemoryCredentialsRepository();
+      if (linkedProvider !== null) credentialsRepo.seedFederatedAccount('uid-marek', linkedProvider);
+      const directory = directoryWith('uid-marek', { email: 'marek@example.test', displayName: 'Marek' });
+      const scope = createTestScope({
+        namespaceRepo,
+        auditRepo,
+        userProfileRepo,
+        credentialsRepo,
+        userDirectory: directory,
+        caller: userCaller('uid-marek', []),
+      });
+      return { scope, userProfileRepo };
+    }
+
+    it('projects mustChangePassword: false for a user with a linked Google account', async () => {
+      const { scope, userProfileRepo } = await gatedScope('google');
+
+      const result = await getMe({}, scope);
+
+      expect(result.user.mustChangePassword).toBe(false);
+      // Projected, not cleared — the stored flag is untouched.
+      expect((await userProfileRepo.getProfile('uid-marek'))?.mustChangePassword).toBe(true);
+    });
+
+    it('projects mustChangePassword: false for a user with a linked customer-sso OIDC account', async () => {
+      const { scope } = await gatedScope('customer-sso');
+
+      const result = await getMe({}, scope);
+
+      expect(result.user.mustChangePassword).toBe(false);
+    });
+
+    it('keeps mustChangePassword: true for an email-only (magic-link) user', async () => {
+      const { scope } = await gatedScope(null);
+
+      const result = await getMe({}, scope);
+
+      expect(result.user.mustChangePassword).toBe(true);
+    });
+  });
+
   it('projects deploymentAdmin from the profile, false when no profile exists (#1389)', async () => {
     const { InMemoryUserProfileRepository } = await import('@mediforce/platform-core/testing');
     const userProfileRepo = new InMemoryUserProfileRepository();

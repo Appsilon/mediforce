@@ -526,18 +526,51 @@ An invite to a **pending** invitee (no session, no password) now:
   3. Login magic-link (if enabled) or a Google-domain sign-in.
 
 ### Deferred (issue #1048)
-- Global enforcement: today `must_change_password` only redirects from `/login`;
-  a direct navigation to another route is not blocked. A layout/proxy guard
-  should force the gate everywhere.
-- Google exemption: a user who signs in via Google should not be forced to create
-  a local password.
+Global enforcement and the federated-account exemption — resolved by the
+[addendum (2026-12-08)](#addendum-2026-12-08--forced-password-change-enforcement)
+below.
 
 ### Deferred (no issue yet)
 - Rate-limiting on the activation / magic-link / resend-setup-link sends (spam
-  protection). **This was listed under #1048 above and is not in it** — that
+  protection). **This was once listed under #1048 and is not in it** — that
   issue's body covers only the forced-password-change guard and the Google
   exemption, and the sibling #1003 covers password-login rate limiting only.
   [ADR-0021](./0021-workspace-join-links.md) §6 shipped a shared keyed limiter
   (`platform-ui/src/lib/rate-limit.ts`) and applied it to `/api/join/*`;
   applying the same limiter to these three sends is the remaining work and
   needs an issue of its own.
+
+## Addendum (2026-12-08) — forced-password-change enforcement
+
+Resolves the two items deferred under issue #1048 above, and records how the
+gate meets a forgotten password.
+
+### Decisions
+- **One client guard at the root, every page.** `ForcedPasswordChangeGuard`
+  (`platform-ui/src/components/forced-password-change-guard.tsx`) is mounted in
+  the root layout inside `Providers`, replacing the `(app)`-only redirect.
+  Google sign-in lands on `/` and magic link on `/workspace-selection`, both
+  outside `(app)`, so the old redirect let a gated user past. A gated user on any
+  page other than `/change-password`, `/login` or `/test-login` is sent to
+  `/change-password` and the page is not rendered. A guard in the server proxy
+  was rejected: every navigation would pay a DB query, and it would duplicate the
+  flag logic `GET /api/users/me` owns.
+- **`/api` is not blocked for a gated user.** The flag is a credential-setup
+  gate, not authorization — the session is already authenticated, and blocking
+  would put `/change-password`'s own calls at risk.
+- **A linked federated identity exempts the user, by projection.** `GET
+  /api/users/me` returns `mustChangePassword: false` when the user has an
+  `auth_accounts` row (Google, or customer-SSO OIDC) — the same projection as
+  password auth off (#1109). The stored flag is left alone: projecting needs
+  no hook into the Auth.js `linkAccount` event, which clearing at link time
+  would. Auth.js email sign-in writes no `auth_accounts` row, so a magic-link-only
+  user stays gated.
+- **Forgotten password: magic-link recovery**, as the 2026-07-23 addendum
+  decided; admin reset stays rejected. Magic link recovers access, not the
+  password: a user who forgot an existing password signs in by magic link, but
+  replacing that password still needs `currentPassword` (the re-authentication
+  rule), so only an API-key caller of `set-password` can overwrite it. The gate
+  never meets that rule: every path that arms the flag — `seedMemberAndNotify`,
+  `resendInvite`, `/api/auth/resend-setup-link` — arms it only for a pending
+  invitee (`isInvitePending`: no session, no `auth_accounts` row, no password
+  hash), so a gated user has no hash to be asked for.

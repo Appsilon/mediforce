@@ -1,5 +1,5 @@
 import type { CredentialsRepository } from '@mediforce/platform-core';
-import { getUserPasswordHash, setUserPasswordHash } from '../../auth/credentials-store';
+import { getUserPasswordHash, setUserPasswordHash, userHasFederatedAccount } from '../../auth/credentials-store';
 import { deleteUserSessions } from '../../auth/session-store';
 import type { Database } from '../client';
 
@@ -13,6 +13,10 @@ export class PostgresCredentialsRepository implements CredentialsRepository {
 
   async getPasswordHash(uid: string): Promise<string | null> {
     return getUserPasswordHash(this.db, uid);
+  }
+
+  async hasFederatedAccount(uid: string): Promise<boolean> {
+    return userHasFederatedAccount(this.db, uid);
   }
 
   async setPasswordHash(uid: string, passwordHash: string): Promise<boolean> {
