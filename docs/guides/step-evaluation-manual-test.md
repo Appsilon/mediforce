@@ -481,7 +481,7 @@ says what you seem to mean by the rule and proposes a sharper rubric as a new Ev
 **Routing.** The report recommends Control Mode 4 when the criteria were met, Control Mode 3
 otherwise; apply it in the workflow editor.
 
-**Panel.** Drag the left edge to resize → ✅ width remembered on reload.
+**Panel.** Drag the left edge to resize → ✅ width remembered on reload. On the Eval Cases tab at 1286×858, scroll down → ✅ the panel grows with the scroll and its input stays at the bottom of the window.
 
 > 🧪 Failures are likeliest on `grade-justified` (07 graded "mild") and `safety-report-consistent`
 > (03/05) → expect *ambiguous instruction* or *missing context* and a rubric or prompt change you

@@ -1,6 +1,7 @@
 import { test, expect } from '../helpers/test-fixtures';
 import { TEST_ORG_HANDLE } from '../helpers/constants';
 import { allowPageErrors, trackPageErrors } from '../helpers/page-errors';
+import { dragAssistantWider, widthOf } from '../helpers/assistant-resize';
 
 const SUPPLY_CHAIN_DEFINITION_URL = `/${TEST_ORG_HANDLE}/workflows/Supply%20Chain%20Review/definitions/1`;
 /** The workflow the two saving tests cut versions of. `Supply Chain Review`'s
@@ -1098,6 +1099,33 @@ test.describe('Workflow Editor Journey', () => {
     // Click empty canvas space — pane click deselects, step editor closes
     await page.locator('.react-flow__pane').click({ position: { x: 10, y: 10 } });
     await expect(page.locator('[data-testid="step-editor"]')).not.toBeVisible({ timeout: 5_000 });
+  });
+
+  // ── AI Assistant pane width ───────────────────────────────────────────────
+
+  test('the AI Assistant widens from its left edge, keeps that width on reload, and leaves the diagram room beside an open step', async ({ page }) => {
+    trackPageErrors(page);
+    await page.setViewportSize({ width: 1286, height: 858 });
+    await page.goto(SUPPLY_CHAIN_DEFINITION_URL);
+    const pane = page.locator('[data-tour="assistant-pane"]');
+    const handle = page.getByTestId('workflow-assistant-resize');
+    await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10_000 });
+
+    const narrow = await widthOf(pane);
+    await dragAssistantWider(page, handle, 150);
+    await expect.poll(() => widthOf(pane)).toBeGreaterThan(narrow + 100);
+    const wide = await widthOf(pane);
+
+    await page.reload();
+    await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => widthOf(pane)).toBe(wide);
+
+    // A width remembered on a wider screen is capped so the diagram keeps its 360px, even with the step editor open.
+    await page.evaluate(() => localStorage.setItem('mediforce.workflow-assistant.width', '2000'));
+    await page.reload();
+    await page.locator('.react-flow__node').first().click();
+    await expect(page.getByTestId('step-editor')).toBeVisible({ timeout: 5_000 });
+    await expect.poll(() => widthOf(page.locator('.react-flow').first())).toBeGreaterThanOrEqual(360);
   });
 
   // ── Executor switching clears stale JSON fields ───────────────────────────

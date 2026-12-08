@@ -2,6 +2,7 @@ import { test, expect } from '../helpers/test-fixtures';
 import { TEST_ORG_HANDLE } from '../helpers/constants';
 import { RUN_COMPLETED_1_ID, RUN_ESCALATED_1_ID } from '../helpers/seed-data';
 import { trackPageErrors } from '../helpers/page-errors';
+import { dragAssistantWider, widthOf } from '../helpers/assistant-resize';
 
 test.describe('Agent Oversight Journey', () => {
   test('agents page shows catalog, run history, and detail navigation', async ({ page }) => {
@@ -102,5 +103,30 @@ test.describe('Agent Oversight Journey', () => {
     // in the catalog.
     await page.goto(`/${TEST_ORG_HANDLE}/agents`);
     await expect(page.getByRole('heading', { name: agentName })).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('the Agent Assistant widens from its left edge, keeps that width on reload, and leaves the catalog its room', async ({ page }) => {
+    trackPageErrors(page);
+    await page.setViewportSize({ width: 1286, height: 858 });
+    await page.goto(`/${TEST_ORG_HANDLE}/agents`);
+    const handle = page.getByTestId('agent-assistant-resize');
+    const pane = handle.locator('..');
+    const row = pane.locator('..');
+    await expect(handle).toBeVisible({ timeout: 10_000 });
+
+    const narrow = await widthOf(pane);
+    await dragAssistantWider(page, handle, 150);
+    await expect.poll(() => widthOf(pane)).toBeGreaterThan(narrow + 100);
+    const wide = await widthOf(pane);
+
+    await page.reload();
+    await expect(handle).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => widthOf(pane)).toBe(wide);
+
+    // A width remembered on a wider screen is capped so the catalog beside it keeps its 360px.
+    await page.evaluate(() => localStorage.setItem('mediforce.agent-assistant.width', '2000'));
+    await page.reload();
+    await expect(handle).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await widthOf(row)) - (await widthOf(pane))).toBeGreaterThanOrEqual(376);
   });
 });

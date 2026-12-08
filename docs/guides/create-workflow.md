@@ -36,6 +36,8 @@ placing and wiring blocks by hand.
   assistant calls a model via OpenRouter. Without it the pane reports the missing
   key. Pick the model in the pane's settings (only tool-capable, sufficiently
   large-context models are offered).
+- **Width.** Drag the pane's left edge to widen it (double-click to reset); the
+  width is remembered per browser.
 - **What it can change.** The whole definition: it adds, updates and removes
   steps (with their transitions and verdicts), sets conditional routing on an
   edge, writes the workflow-level fields — `triggerInput`, `preamble`, `env`,

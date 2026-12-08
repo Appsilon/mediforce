@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { usePinnedDefaultModel } from '@/hooks/use-model-registry';
 import { useStepEvaluationMutation, type useStepEvaluation } from '@/hooks/use-step-evaluation';
 import { EvaluationAssistantPanel, type EvaluationAssistantStarter } from './evaluation-assistant-panel';
-import { AssistantResizeHandle, assistantColumns, useAssistantHeight, useAssistantWidth } from './assistant-width';
+import { AssistantResizeHandle, EVALUATION_ASSISTANT_WIDTH_KEY, assistantColumns, useAssistantHeight, useAssistantWidth } from '@/components/assistant/assistant-width';
 import type { BriefQuery } from './evaluation-brief-field';
 import { buttonClass, inputClass, primaryButtonClass } from './evaluation-styles';
 import { CasesSection, EvaluatorsSection, StartEvalRunControls, hasUnsavedCases, loadedAgentProductionRuns, loadedAgentRuns } from './step-evaluation-sections';
@@ -468,7 +468,7 @@ export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema,
   const [visited, setVisited] = React.useState<SetupStage[]>([stage]);
   if (visited.includes(stage) === false) setVisited([...visited, stage]);
   const layoutRef = React.useRef<HTMLDivElement>(null);
-  const assistantWidth = useAssistantWidth(layoutRef);
+  const assistantWidth = useAssistantWidth(layoutRef, { storageKey: EVALUATION_ASSISTANT_WIDTH_KEY });
   const assistantHeight = useAssistantHeight();
   const backLink = (to: SetupStage) => <button type="button" className={buttonClass} onClick={() => onStage(to)}>← {STAGE_LABELS[to]}</button>;
 
@@ -560,8 +560,8 @@ export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema,
           {stage === 'cases' && <StageFooter back={backLink('brief')} next={{ label: 'Next: Evaluators →', onClick: () => onStage('evaluators') }} />}
           {stage === 'evaluators' && <StageFooter back={backLink('cases')} next={{ label: 'Next: Summary →', onClick: () => onStage('review') }} />}
         </div>
-        <div ref={assistantHeight.ref} className="relative lg:sticky lg:top-6 lg:h-[var(--assistant-height,calc(100dvh-10rem))]" style={{ '--assistant-height': assistantHeight.height === undefined ? undefined : `${assistantHeight.height}px` } as React.CSSProperties}>
-          <AssistantResizeHandle {...assistantWidth} />
+        <div ref={assistantHeight.ref} className="relative lg:sticky lg:top-6 lg:h-[var(--assistant-height,calc(100dvh-10rem))]">
+          <AssistantResizeHandle {...assistantWidth} label="Resize Evaluation Assistant" testId="evaluation-assistant-resize" />
           {SETUP_STAGES.filter((candidate) => visited.includes(candidate)).map((candidate) => (
             <div key={candidate} hidden={candidate !== stage} className="h-full">
               <EvaluationAssistantPanel
