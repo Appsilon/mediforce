@@ -108,10 +108,17 @@ test.describe('Step Evaluation tab', () => {
     await page.mouse.up();
     await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(narrow + 100);
 
-    // With the brief open the tab scrolls at 1286x858: the panel starts with the space left below it, then pins and grows, its input in view.
+    // A long tab scrolls at 1286x858: the panel starts with the space left below it, then pins and grows, its input in view.
+    // The seeded tab is one evaluator row, shorter than the panel, so a spacer stands in for a long list.
     const viewportHeight = 858;
     await page.setViewportSize({ width: 1286, height: viewportHeight });
     await expect(briefField).toBeVisible();
+    await panel.evaluate((element) => {
+      const tabColumn = element.parentElement!.parentElement!.firstElementChild!;
+      const spacer = document.createElement('div');
+      spacer.style.height = '1200px';
+      tabColumn.append(spacer);
+    });
     const before = (await panel.boundingBox())!.height;
     await page.getByTestId('evaluator-row').first().hover();
     await expect(async () => {
