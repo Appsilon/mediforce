@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { Bot, Cpu, Terminal, BarChart3, Settings, Plus, Search, Workflow } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -9,6 +9,7 @@ import { mediforce } from '@/lib/mediforce';
 import { cn } from '@/lib/utils';
 import { ConceptPopover } from '@/components/ui/concept-intro';
 import { AgentAssistantPanel } from '@/components/agents/agent-assistant-panel';
+import { AGENT_ASSISTANT_WIDTH_KEY, AssistantResizeHandle, useAssistantWidth } from '@/components/assistant/assistant-width';
 import { VALIDATION_STATUS } from '@/components/evaluation/validation-status';
 import { useStepQualification } from '@/hooks/use-step-evaluation';
 import { routes } from '@/lib/routes';
@@ -361,7 +362,8 @@ function AgentCatalog({ handle, scanningId, matchedId, refreshKey, query }: { ha
 export default function AgentsPage() {
   const { handle } = useParams<{ handle: string }>();
   const [assistantOpen, setAssistantOpen] = useState(true);
-  const [assistantWide, setAssistantWide] = useState(false);
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const assistantWidth = useAssistantWidth(layoutRef, { storageKey: AGENT_ASSISTANT_WIDTH_KEY, defaultWidth: 320 });
   const [assistantActivity, setAssistantActivity] = useState<{ scanningId: string | null; matchedId: string | null }>({ scanningId: null, matchedId: null });
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const [query, setQuery] = useState('');
@@ -411,24 +413,23 @@ export default function AgentsPage() {
         />
       </div>
 
-      <div className="flex flex-1 min-h-0 flex-col gap-4 lg:flex-row lg:items-stretch">
+      <div ref={layoutRef} className="flex flex-1 min-h-0 flex-col gap-4 lg:flex-row lg:items-stretch">
         <div className="flex-1 min-w-0 overflow-y-auto">
           <AgentCatalog handle={handle} scanningId={assistantActivity.scanningId} matchedId={assistantActivity.matchedId} refreshKey={catalogRefreshKey} query={query} />
         </div>
 
         <div
           className={cn(
-            'shrink-0',
-            assistantOpen ? 'h-[32rem] lg:h-auto' : 'h-auto',
-            !assistantOpen ? 'lg:w-10' : assistantWide ? 'lg:w-[640px]' : 'lg:w-80',
+            'relative shrink-0',
+            assistantOpen ? 'h-[32rem] lg:h-auto lg:w-[var(--assistant-width)]' : 'h-auto lg:w-10',
           )}
+          style={{ '--assistant-width': assistantWidth.cssWidth } as CSSProperties}
         >
+          {assistantOpen && <AssistantResizeHandle {...assistantWidth} label="Resize Agent Assistant" testId="agent-assistant-resize" />}
           <AgentAssistantPanel
             namespace={handle}
             open={assistantOpen}
             onToggleOpen={() => setAssistantOpen((current) => !current)}
-            wide={assistantWide}
-            onToggleWide={() => setAssistantWide((current) => !current)}
             onActivityChange={setAssistantActivity}
             onAccepted={() => setCatalogRefreshKey((current) => current + 1)}
           />

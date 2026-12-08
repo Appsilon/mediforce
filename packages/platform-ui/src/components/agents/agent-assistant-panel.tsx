@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Maximize2, Minimize2, Send, Settings, Sparkles, Square, User, X } from 'lucide-react';
+import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Send, Settings, Sparkles, Square, User, X } from 'lucide-react';
 import Link from 'next/link';
 import type { AgentAssistantPlatformToolName, AgentAssistantProposalToolName, WorkflowDefinition } from '@mediforce/platform-core';
 import type { AgentAssistantProgress, AgentProposalEvidence, AskAgentAssistantOutput } from '@mediforce/platform-api/contract';
@@ -216,14 +216,11 @@ function matchedAgentId(proposals: Proposal[]): string | null {
  * searches on its own; everything it would change arrives as a proposal card
  * the person accepts — the same create/update a person's own form makes.
  */
-export function AgentAssistantPanel({ namespace, open, onToggleOpen, wide, onToggleWide, onActivityChange, onAccepted }: {
+export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityChange, onAccepted }: {
   namespace: string;
   /** Whether the pane is expanded — collapsed, it shows as a thin rail, same as the Workflow Assistant. */
   open: boolean;
   onToggleOpen: () => void;
-  /** Whether the open pane takes the wider column width — irrelevant while collapsed. */
-  wide: boolean;
-  onToggleWide: () => void;
   /** Which agent card to glow as "scanning", and which to keep highlighted as the match, while this turn runs. */
   onActivityChange?: (activity: { scanningId: string | null; matchedId: string | null }) => void;
   onAccepted?: () => void;
@@ -429,15 +426,6 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, wide, onTog
             aria-expanded={settingsOpen}
           >
             <Settings className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleWide}
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            title={wide ? 'Narrow the panel' : 'Widen the panel'}
-            aria-label={wide ? 'Narrow the panel' : 'Widen the panel'}
-          >
-            {wide ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
           <button
             type="button"

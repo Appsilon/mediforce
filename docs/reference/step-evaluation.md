@@ -215,7 +215,11 @@ conversation. While it works, the pane lists each step it takes (reading a run,
 previewing a check, drafting a card) as it happens, and keeps that list folded
 under the reply; `mediforce eval ask` prints the same steps to stderr. The pane
 widens by dragging its left edge, on the tabs and in the guided setup alike,
-and the width is remembered per browser.
+and the width is remembered per browser — the Agent Assistant and the workflow
+editor's assistant resize the same way, each remembering its own width. On wide
+screens the pane fills the visible page height below where it starts, and once
+the page scrolls far enough to pin it, the whole height of the page's scrolling
+area.
 
 Each request allows 32 model/tool rounds and up to 8,000 output tokens per
 model call at the default output budget (see below). These application limits are separate from the model's context

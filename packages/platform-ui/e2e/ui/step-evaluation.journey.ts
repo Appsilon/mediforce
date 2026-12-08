@@ -14,7 +14,8 @@ import { scriptOpenRouter } from '../helpers/mock-openrouter-server';
  * draft leaves the Brief, opened from the assistant's header, unwritten; a plan's risk asks the assistant to draft
  * its check; a person reads a judge's rationale in a run's report and accepts
  * the verdict it was unsure of, so it counts. The steps the assistant took stay listed under its reply, and the
- * panel widens from its left edge. Acceptance Criteria the assistant proposes
+ * panel widens from its left edge and, once a long tab scrolls it into place,
+ * grows to keep its input in view. Acceptance Criteria the assistant proposes
  * are set on accepting them, and a person confirms or overwrites a run's verdict from a
  * finished run's report. A step opens on its Eval Runs once it has any, else
  * on its cases; a banner over the tabs leads to Code Evaluators nobody
@@ -106,6 +107,19 @@ test.describe('Step Evaluation tab', () => {
     await page.mouse.move(handle.x - 150, handle.y + handle.height / 2, { steps: 5 });
     await page.mouse.up();
     await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(narrow + 100);
+
+    // With the brief open the tab scrolls at 1286x858: the panel starts with the space left below it, then pins and grows, its input in view.
+    const viewportHeight = 858;
+    await page.setViewportSize({ width: 1286, height: viewportHeight });
+    await expect(briefField).toBeVisible();
+    const before = (await panel.boundingBox())!.height;
+    await page.getByTestId('evaluator-row').first().hover();
+    await expect(async () => {
+      await page.mouse.wheel(0, 400);
+      expect((await panel.boundingBox())!.height).toBeGreaterThan(before + 40);
+    }).toPass({ timeout: 10_000 });
+    const input = (await page.getByTestId('evaluation-assistant-input').boundingBox())!;
+    expect(input.y + input.height).toBeLessThanOrEqual(viewportHeight);
   });
 
   test('a plan drafts its checks one risk at a time', async ({ page, request }) => {

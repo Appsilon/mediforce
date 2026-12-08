@@ -12,7 +12,7 @@ import { useWorkflowVersion, useWorkflowVersions } from '@/hooks/use-workflow-ve
 import { VALIDATION_STATUS } from './validation-status';
 import { buttonClass, primaryButtonClass, tabTriggerClass } from './evaluation-styles';
 import { EvaluationAssistantPanel } from './evaluation-assistant-panel';
-import { AssistantResizeHandle, assistantColumns, useAssistantHeight, useAssistantWidth } from './assistant-width';
+import { AssistantResizeHandle, EVALUATION_ASSISTANT_WIDTH_KEY, assistantColumns, useAssistantHeight, useAssistantWidth } from '@/components/assistant/assistant-width';
 import { GuidedSetup, SETUP_STAGES, SetupChoice, type SetupStage } from './guided-setup';
 import { OptimizationSection } from './optimization-section';
 import {
@@ -128,7 +128,7 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
   const [savedSetup, setSavedSetup] = React.useState<string | null>(null);
   const empty = isEmptySubject(evaluation);
   const layoutRef = React.useRef<HTMLDivElement>(null);
-  const assistantWidth = useAssistantWidth(layoutRef);
+  const assistantWidth = useAssistantWidth(layoutRef, { storageKey: EVALUATION_ASSISTANT_WIDTH_KEY });
   const assistantHeight = useAssistantHeight();
   const { section, select } = useSectionTab(evaluation.runs.isLoading ? undefined : (evaluation.runs.data?.evalRuns.length ?? 0) > 0);
   const evaluators = evaluation.evaluators.data?.evaluators ?? [];
@@ -236,8 +236,8 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
             />
           </Tabs.Content>
         </Tabs.Root>
-        <div ref={assistantHeight.ref} className="relative lg:sticky lg:top-6 lg:h-[var(--assistant-height,calc(100dvh-10rem))]" style={{ '--assistant-height': assistantHeight.height === undefined ? undefined : `${assistantHeight.height}px` } as React.CSSProperties}>
-          <AssistantResizeHandle {...assistantWidth} />
+        <div ref={assistantHeight.ref} className="relative lg:sticky lg:top-6 lg:h-[var(--assistant-height,calc(100dvh-10rem))]">
+          <AssistantResizeHandle {...assistantWidth} label="Resize Evaluation Assistant" testId="evaluation-assistant-resize" />
           <EvaluationAssistantPanel step={step} definitionVersion={definitionVersion} outputSchema={outputSchema} brief={evaluation.brief} mayEdit={mayEdit} editReason={editReason} mayRun={mayRun} runReason={runReason} />
         </div>
       </div>

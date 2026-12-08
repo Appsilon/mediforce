@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { X, HelpCircle, Save, KeyRound, Code2, FileCode, GitBranch, Sparkles, ChevronRight, Send, Loader2, Bot, User, Settings, SlidersHorizontal, Bell, Check, AlertTriangle, Square } from 'lucide-react';
 import { WorkflowDiagram, type StepEvaluationMark } from '@/components/workflows/workflow-diagram';
 import { cn } from '@/lib/utils';
@@ -42,6 +42,7 @@ import { CodeEditor } from './workflow-editor/code-editor';
 import { WorkflowFilesPanel } from './workflow-files-panel';
 import { WorkflowRepoPanel } from './workflow-repo-panel';
 import { AssistantPlan, answersMessage } from './assistant-plan';
+import { AssistantResizeHandle, WORKFLOW_ASSISTANT_WIDTH_KEY, useAssistantWidth } from '@/components/assistant/assistant-width';
 import { MarkdownPresentation } from '@/components/tasks/markdown-presentation';
 import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import type { PlanWorkflowBuildOutput } from '@mediforce/platform-api/contract';
@@ -118,6 +119,7 @@ export function WorkflowEditorCanvas({
   const [rightPanelView, setRightPanelView] = useState<'json' | 'secrets' | 'settings' | 'notifications' | 'files' | 'repo' | 'add-block' | null>(null);
   const [addBlockContext, setAddBlockContext] = useState<{ fromId: string; toId: string } | null>(null);
   const [aiPaneOpen, setAiPaneOpen] = useState(true);
+  const paneRowRef = useRef<HTMLDivElement>(null);
   const [editedTransitions, setEditedTransitions] = useState<WorkflowDefinition['transitions']>(() => structuredClone(initialTransitions));
   const [editedInputForNextRun, setEditedInputForNextRun] = useState<WorkflowDefinition['inputForNextRun']>(() => structuredClone(initialInputForNextRun));
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
@@ -128,6 +130,10 @@ export function WorkflowEditorCanvas({
   const lastSyncedJsonRef = useRef('');
 
   const selectedStep = editedSteps.find((s) => s.id === selectedStepId) ?? null;
+  // The diagram keeps its room beside the assistant's own mr-3 and any open StepEditor / BlockPicker (w-80 mr-3 each).
+  const sidePanelWidth = 332;
+  const assistantReserve = 12 + (selectedStep !== null ? sidePanelWidth : 0) + (rightPanelView === 'add-block' ? sidePanelWidth : 0);
+  const assistantWidth = useAssistantWidth(paneRowRef, { storageKey: WORKFLOW_ASSISTANT_WIDTH_KEY, defaultWidth: 320, reserve: assistantReserve });
 
   const { canMoveUp: canMoveUpSet, canMoveDown: canMoveDownSet } = computeMoveEligibility(editedSteps, editedTransitions);
 
@@ -1054,7 +1060,7 @@ export function WorkflowEditorCanvas({
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
+      <div ref={paneRowRef} className="flex flex-1 min-h-0">
 
         <div className="flex-1 min-h-0">
           <WorkflowDiagram
@@ -1120,8 +1126,10 @@ export function WorkflowEditorCanvas({
         {aiPaneOpen && (
           <div
             data-tour="assistant-pane"
-            className="w-80 shrink-0 my-3 mr-3 rounded-xl border shadow-lg bg-white dark:bg-background flex flex-col min-h-0"
+            className="relative w-80 lg:w-[var(--assistant-width)] shrink-0 my-3 mr-3 rounded-xl border shadow-lg bg-white dark:bg-background flex flex-col min-h-0"
+            style={{ '--assistant-width': assistantWidth.cssWidth } as CSSProperties}
           >
+            <AssistantResizeHandle {...assistantWidth} label="Resize AI Assistant" testId="workflow-assistant-resize" />
             <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="h-4 w-4 text-primary shrink-0" />
