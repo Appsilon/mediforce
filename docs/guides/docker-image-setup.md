@@ -1,7 +1,7 @@
 ---
 status: living
 audience: workflow-authors
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-07
 ---
 
 # Creating and registering Docker images
@@ -124,8 +124,8 @@ CLI ([details](#uploading-a-local-folder)).
 
 ### D. An image already on the daemon
 
-1. **Workspace → Images → Add image → Existing image** (or the `+` on the image's
-   row in **Admin → Infrastructure**).
+1. **Workspace → Images → Add image → Existing image** (or, for a deployment
+   admin, the `+` on the image's row in **Admin → Infrastructure**).
 2. Pick the repository, give it a name and the **Description**, then **Add to the
    catalog**. Nothing is built; every tag of that repository becomes a version
    of the entry.
@@ -466,7 +466,8 @@ has — now or added later — resolves as one of its versions, the same as an
 uploaded image. A repository holding any image the platform built (a repo or
 carried build, `mediforce-built`, `mediforce-artifacts`) is not offered: those
 images are already offered as discovered entries, and the shared repositories
-hold every workspace's builds. **Admin → Infrastructure** offers the same
+hold every workspace's builds. **Admin → Infrastructure** (deployment admins
+only — see [below](#who-removes-images-from-the-daemon)) offers the same
 action as a `+` on any other row with no catalog match, next to the `Layers`
 icon a matched row links to its entry with; it opens the same dialog on that
 row's repository, and still catalogues every tag of it. Both call the same
@@ -582,6 +583,28 @@ the live-pin check above is blind to every `runtime: python` step on the
 deployment — and the daemon is shared, so removing `python` from a workspace
 minutes old would break all of them
 ([ADR-0022](../adr/0022-image-catalog.md) decision 8).
+
+### Who removes images from the daemon
+
+`mediforce system rmi` and **Admin → Infrastructure** act on the daemon every
+workspace shares, so they are open to **deployment admins** only — not to a
+workspace owner or admin, which every user is of their personal workspace
+([ADR-0036](../adr/0036-deployment-admin.md)). Anyone else is refused with the
+admins' names; a workspace admin removes their own images by deleting the
+catalog entry with its images (`mediforce images delete`), whose gate is the
+entry's workspace.
+
+The operator grants and revokes with the system API key:
+
+```bash
+MEDIFORCE_API_KEY=$PLATFORM_API_KEY pnpm exec mediforce system deployment-admin grant ops@example.com
+MEDIFORCE_API_KEY=$PLATFORM_API_KEY pnpm exec mediforce system deployment-admin revoke ops@example.com
+```
+
+**Upgrading.** The release that introduces the flag makes nobody a deployment
+admin: until the operator runs `grant`, Infrastructure is offered to no one and
+`system rmi` refuses every user (the system key still works).
+`mediforce system status` prints the count and warns while it is zero.
 
 ## Pruning images nothing needs
 

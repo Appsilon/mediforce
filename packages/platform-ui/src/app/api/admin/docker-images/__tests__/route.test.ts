@@ -20,6 +20,8 @@ vi.mock('@/lib/platform-services', () => ({
     processRepo: { listAllWorkflowDefinitions: async () => ({ definitions: [] }) },
     // Same scan also checks Agents naming the image as their own (#1592).
     agentDefinitionRepo: { listAll: async () => [] },
+    // A refused caller is told who the deployment admins are (#1389).
+    userProfileRepo: { listDeploymentAdminUids: async () => [] },
   }),
   getAppBaseUrl: () => 'http://localhost:3000',
 }));
@@ -46,6 +48,10 @@ function adminCaller(handle = 'appsilon') {
   };
 }
 
+function deploymentAdminCaller(handle = 'appsilon') {
+  return { ...memberCaller(handle), uid: 'uid-ops', deploymentAdmin: true };
+}
+
 function memberCaller(handle = 'appsilon') {
   return {
     kind: 'user' as const,
@@ -69,12 +75,12 @@ function makeRequest(body: unknown): NextRequest {
 describe('DELETE /api/admin/docker-images', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveCallerIdentity.mockResolvedValue(adminCaller());
+    mockResolveCallerIdentity.mockResolvedValue(deploymentAdminCaller());
     mockAuditAppend.mockResolvedValue(undefined);
     mockDeleterDelete.mockResolvedValue({ deleted: 'sha256:abc' });
   });
 
-  it('[DATA] deletes the image for an admin caller', async () => {
+  it('[DATA] deletes the image for a deployment admin caller', async () => {
     const res = await DELETE(makeRequest({ imageId: 'sha256:abc' }));
     const json = await res.json();
 
@@ -92,6 +98,16 @@ describe('DELETE /api/admin/docker-images', () => {
     const res = await DELETE(makeRequest({ imageId: 'sha256:abc' }));
     expect(res.status).toBe(200);
     expect(mockDeleterDelete).toHaveBeenCalled();
+  });
+
+  it('[AUTHZ] a workspace admin who is not a deployment admin gets 403 that says why (#1389)', async () => {
+    mockResolveCallerIdentity.mockResolvedValue(adminCaller());
+
+    const res = await DELETE(makeRequest({ imageId: 'sha256:abc' }));
+
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(await res.json())).toContain('needs a deployment admin');
+    expect(mockDeleterDelete).not.toHaveBeenCalled();
   });
 
   it('[AUTHZ] plain member gets 403', async () => {

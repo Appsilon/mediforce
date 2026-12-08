@@ -23,6 +23,7 @@ import { routes } from '@/lib/routes';
 import { ConceptPopover } from '@/components/ui/concept-intro';
 import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import { useNamespaceRole } from '@/hooks/use-namespace-role';
+import { useIsDeploymentAdmin } from '@/hooks/use-deployment-admin';
 import { useImageCatalogEntries, useImageCatalogEntry } from '@/hooks/use-image-catalog';
 import { AddImageDialog } from '@/components/images/add-image-dialog';
 import { BuildImageDialog } from '@/components/images/build-image-dialog';
@@ -636,6 +637,7 @@ export default function ImagesPage() {
   const handle = Array.isArray(rawHandle) ? rawHandle[0] : (rawHandle ?? '');
   const search = useSearchParams();
   const { canAdmin } = useNamespaceRole(handle);
+  const { isDeploymentAdmin } = useIsDeploymentAdmin();
 
   const { entries, loading, error } = useImageCatalogEntries(handle);
   const [query, setQuery] = useState('');
@@ -692,9 +694,14 @@ export default function ImagesPage() {
           <p className="mt-0.5 text-sm text-muted-foreground">
             Images @{handle} offers for workflow steps, grouped by what each was built on.
           </p>
+          {canAdmin && isDeploymentAdmin === false && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Removing images from the shared daemon is done by a deployment admin.
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
-          {canAdmin && (
+          {isDeploymentAdmin && (
             <Link
               href={routes.adminInfrastructure(handle)}
               className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"

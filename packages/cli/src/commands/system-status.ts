@@ -1,6 +1,10 @@
-import { DEFAULT_IMAGE_PRUNE_MIN_AGE_DAYS, type DockerInfoResponse } from '@mediforce/platform-api/contract';
+import {
+  DEFAULT_IMAGE_PRUNE_MIN_AGE_DAYS,
+  GRANT_DEPLOYMENT_ADMIN_COMMAND,
+  type DockerInfoResponse,
+} from '@mediforce/platform-api/contract';
 import { defineCommand } from '../define-command';
-import { printJson, type OutputSink } from '../output';
+import { printError, printJson, type OutputSink } from '../output';
 
 function padRight(str: string, len: number): string {
   return str.length >= len ? str : str + ' '.repeat(len - str.length);
@@ -33,11 +37,21 @@ export const systemStatusCommand = defineCommand({
   description: 'Show Docker infrastructure status: images, disk usage, and connectivity.',
   args: {},
   async run({ output, mediforce, jsonMode }) {
-    const data = await mediforce.system.dockerInfo();
+    // The admin count is a hint on top of the Docker status: a failed read of
+    // it must not fail the command.
+    const [dockerInfo, deploymentAdmins] = await Promise.allSettled([
+      mediforce.system.dockerInfo(),
+      mediforce.system.deploymentAdmins(),
+    ]);
+    if (dockerInfo.status === 'rejected') throw dockerInfo.reason;
+    const data = dockerInfo.value;
+    const adminCount =
+      deploymentAdmins.status === 'fulfilled' ? deploymentAdmins.value.admins.length : null;
     if (jsonMode) {
-      printJson(output, data);
+      printJson(output, adminCount === null ? data : { ...data, deploymentAdmins: adminCount });
       return 0;
     }
+    if (adminCount !== null) printDeploymentAdminCount(output, adminCount);
     if (data.available === false) {
       output.stdout('Docker: unavailable (container-worker not reachable)');
       return 0;
@@ -46,6 +60,46 @@ export const systemStatusCommand = defineCommand({
     printImages(output, data);
     output.stdout('');
     printDisk(output, data);
+    return 0;
+  },
+});
+
+/** After an upgrade nobody is a deployment admin until the operator grants one (ADR-0036). */
+function printDeploymentAdminCount(output: OutputSink, count: number): void {
+  output.stdout(`Deployment admins: ${String(count)}`);
+  if (count === 0) {
+    output.stdout(
+      `Warning: nobody can remove images from the shared daemon or read the email status in the UI. Grant one with \`${GRANT_DEPLOYMENT_ADMIN_COMMAND}\` (needs the system API key).`,
+    );
+  }
+  output.stdout('');
+}
+
+export const systemDeploymentAdminCommand = defineCommand({
+  name: 'mediforce system deployment-admin',
+  description:
+    'Grant or revoke deployment admin — who may remove images from the shared Docker daemon and read the email status (ADR-0036). Requires the system API key.',
+  args: {
+    action: { type: 'positional', required: true, description: 'grant | revoke' },
+    email: { type: 'positional', required: true, description: 'Email the user signed up with' },
+  },
+  async run({ args, output, mediforce, jsonMode }) {
+    if (args.action !== 'grant' && args.action !== 'revoke') {
+      printError(output, { error: `action must be grant or revoke, got '${args.action}'` }, jsonMode);
+      return 2;
+    }
+    const result = args.action === 'grant'
+      ? await mediforce.system.grantDeploymentAdmin({ email: args.email })
+      : await mediforce.system.revokeDeploymentAdmin({ email: args.email });
+    if (jsonMode) {
+      printJson(output, result);
+      return 0;
+    }
+    output.stdout(
+      result.user.deploymentAdmin
+        ? `${result.user.email} is now a deployment admin`
+        : `${result.user.email} is no longer a deployment admin`,
+    );
     return 0;
   },
 });

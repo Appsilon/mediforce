@@ -646,6 +646,30 @@ export async function seedPostgresUserProfile(
 }
 
 /**
+ * Flag `uid` deployment admin (ADR-0036). The dev seed makes its demo user one,
+ * so Admin → Infrastructure is there on a fresh `dev:mock` the way it was
+ * before the flag existed. Upserts, leaving `must_change_password` alone.
+ */
+export async function seedPostgresDeploymentAdmin(uid: string): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL must be set to seed Postgres for E2E.');
+  }
+  const sql = postgres(url, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      INSERT INTO user_profiles (uid, deployment_admin)
+      VALUES (${uid}, true)
+      ON CONFLICT (uid) DO UPDATE SET
+        deployment_admin = true,
+        updated_at = now()
+    `;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/**
  * Seed a personal `workspaces` row + its owner `workspace_members` row, and
  * the owner's workspace-wide `workflow-manager` grant.
  * Replaces the former Firestore `namespaces/{handle}` +

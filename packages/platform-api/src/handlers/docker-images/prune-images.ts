@@ -13,7 +13,8 @@ import type {
   PruneDockerImagesOutput,
 } from '../../contract/docker-images';
 import type { DockerImageInfo } from '../../contract/system';
-import { ForbiddenError, PreconditionFailedError } from '../../errors';
+import { assertCallerIsSystemActor } from '../../auth';
+import { PreconditionFailedError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import { resolveEntryVersions } from '../image-catalog/_versions';
 import { fetchDaemonImages } from '../system/_docker';
@@ -210,9 +211,7 @@ export async function pruneDockerImages(
   input: PruneDockerImagesInput,
   scope: CallerScope,
 ): Promise<PruneDockerImagesOutput> {
-  if (scope.caller.isSystemActor === false) {
-    throw new ForbiddenError('Pruning images requires system-actor credentials (X-Api-Key)');
-  }
+  assertCallerIsSystemActor(scope.caller, 'Pruning images requires system-actor credentials (X-Api-Key)');
   const deleter = scope.system.dockerImages;
   if (input.dryRun === false && deleter === null) {
     throw new PreconditionFailedError('Docker image deletion is not configured in this deployment');

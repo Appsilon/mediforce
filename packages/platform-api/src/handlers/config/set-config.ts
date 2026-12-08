@@ -1,4 +1,4 @@
-import { ForbiddenError } from '../../errors';
+import { assertCallerIsSystemActor } from '../../auth';
 import type { CallerScope } from '../../repositories/index';
 import type { SetConfigInput, SetConfigOutput } from '../../contract/config';
 
@@ -9,7 +9,7 @@ import type { SetConfigInput, SetConfigOutput } from '../../contract/config';
  * authenticated end user must not be able to repoint deployment-wide config.
  */
 export async function setConfig(input: SetConfigInput, scope: CallerScope): Promise<SetConfigOutput> {
-  if (!scope.caller.isSystemActor) throw new ForbiddenError();
+  assertCallerIsSystemActor(scope.caller);
   await scope.system.platformSettings.set(input.key, input.value);
   return { ok: true };
 }

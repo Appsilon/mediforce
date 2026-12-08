@@ -111,6 +111,13 @@ vi.mock('@mediforce/platform-infra', () => ({
   // their memberships (ADR-0019). No route under test reads them, so an
   // empty map is the honest stub.
   getWorkspaceProcessRoles: async () => new Map(),
+  // …and their profile, for the deployment-admin flag (ADR-0036). No profile
+  // row is the state of every user nobody granted.
+  PostgresUserProfileRepository: class {
+    async getProfile() {
+      return null;
+    }
+  },
 }));
 
 // Route handlers imported AFTER vi.mock declarations so they resolve the

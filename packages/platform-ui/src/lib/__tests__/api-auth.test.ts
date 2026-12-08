@@ -6,11 +6,17 @@ const mockGetMembershipsForUser = vi.fn();
 const mockGetWorkspaceProcessRoles = vi.fn();
 const mockFindByHash = vi.fn();
 const mockRecordUse = vi.fn();
+const mockGetProfile = vi.fn();
 
 vi.mock('@mediforce/platform-infra', () => ({
   getSharedPostgresClient: () => ({ db: {} }),
   resolveSessionUserId: (...args: unknown[]) => mockResolveSessionUserId(...args),
   getWorkspaceProcessRoles: (...args: unknown[]) => mockGetWorkspaceProcessRoles(...args),
+  PostgresUserProfileRepository: class {
+    getProfile(...args: unknown[]) {
+      return mockGetProfile(...args);
+    }
+  },
   PostgresPersonalAccessTokenRepository: class {
     findByHash(...args: unknown[]) {
       return mockFindByHash(...args);
@@ -45,6 +51,7 @@ describe('resolveCallerIdentity', () => {
     // Holding no process roles is the default state; the tests that care
     // override it.
     mockGetWorkspaceProcessRoles.mockResolvedValue(new Map());
+    mockGetProfile.mockResolvedValue(null);
     process.env.PLATFORM_API_KEY = 'test-api-key';
   });
 
@@ -108,10 +115,22 @@ describe('resolveCallerIdentity', () => {
         ['org-c', 'member'],
       ]),
       namespaceProcessRoles: new Map(),
+      deploymentAdmin: false,
       isSystemActor: false,
       // Carried so a password change can revoke every session except this one.
       sessionToken: 'session-token-abc',
     });
+  });
+
+  it('carries the deployment-admin flag from the profile (ADR-0036)', async () => {
+    mockResolveSessionUserId.mockResolvedValue('user-1');
+    mockGetMembershipsForUser.mockResolvedValue([{ handle: 'solo', role: 'owner' }]);
+    mockGetProfile.mockResolvedValue({ mustChangePassword: false, deploymentAdmin: true });
+
+    const result = await resolveCallerIdentity(makeRequest(SESSION_COOKIE), fakeNamespaceRepo);
+
+    expect(result).toMatchObject({ kind: 'user', uid: 'user-1', deploymentAdmin: true });
+    expect(mockGetProfile).toHaveBeenCalledWith('user-1');
   });
 
   it('carries the caller’s process roles per namespace, omitting the empty ones', async () => {
@@ -194,7 +213,18 @@ describe('resolveCallerIdentity — personal access tokens (ADR-0032)', () => {
       { handle: 'org-b', role: 'admin' },
     ]);
     mockRecordUse.mockResolvedValue(undefined);
+    mockGetProfile.mockResolvedValue({ mustChangePassword: false, deploymentAdmin: true });
     process.env.PLATFORM_API_KEY = 'test-api-key';
+  });
+
+  it('carries deployment admin through an unrestricted token, never a restricted one', async () => {
+    mockFindByHash.mockResolvedValue(storedToken());
+    const unrestricted = await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+    expect(unrestricted).toMatchObject({ deploymentAdmin: true });
+
+    mockFindByHash.mockResolvedValue(storedToken({ namespace: 'org-a' }));
+    const restricted = await resolveCallerIdentity(makeRequest({ Authorization: `Bearer ${PAT}` }), fakeNamespaceRepo);
+    expect(restricted).toMatchObject({ deploymentAdmin: false });
   });
 
   it('resolves a Bearer token to its user, carrying the token id and no session', async () => {

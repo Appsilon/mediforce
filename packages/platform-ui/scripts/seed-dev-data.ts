@@ -14,7 +14,7 @@
  */
 
 import { createTestUser } from '../e2e/helpers/emulator';
-import { seedPostgresNamespace } from '../e2e/helpers/postgres-seed';
+import { seedPostgresDeploymentAdmin, seedPostgresNamespace } from '../e2e/helpers/postgres-seed';
 import {
   TEST_USER_DISPLAY_NAME,
   TEST_USER_EMAIL,
@@ -41,6 +41,9 @@ async function main() {
     // 2. Seed the full fixture into Postgres (the server-side data layer).
     console.log('Seeding Postgres:');
     await seedPostgresNamespace(testUserId);
+    // A dev deployment has one operator — the demo user — so it gets the
+    // Infrastructure page a fresh production deployment only gets on `grant`.
+    await seedPostgresDeploymentAdmin(testUserId);
     console.log('  Postgres seed complete');
 
     console.log('\nDevelopment data seeded successfully!\n');

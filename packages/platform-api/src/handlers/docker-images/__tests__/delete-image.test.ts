@@ -4,11 +4,14 @@ import {
   InMemoryAgentDefinitionRepository,
   InMemoryAuditRepository,
   InMemoryProcessRepository,
+  InMemoryUserDirectoryService,
+  InMemoryUserProfileRepository,
 } from '@mediforce/platform-core/testing';
 import type { CreateAgentDefinitionInput, WorkflowDefinition } from '@mediforce/platform-core';
 import { ConflictError, ForbiddenError, PreconditionFailedError } from '../../../errors';
 import {
   createTestScope,
+  deploymentAdminCaller,
   userCaller,
 } from '../../../repositories/__tests__/create-test-scope';
 import type { DockerImagesService } from '../../../services/docker-images-service';
@@ -116,13 +119,17 @@ describe('deleteDockerImage handler', () => {
     return createTestScope({ auditRepo, processRepo, dockerImages: deleter, caller });
   };
 
-  /** Owner of their own personal workspace and nothing else — the caller the
-   *  loose gate lets through, which is nearly every user. */
-  const personalWorkspaceCaller = userCaller(
+  /** A deployment admin (#1389) who owns their personal workspace and is a
+   *  member of nothing else — passes the gate, so only the pin scan stands
+   *  between them and every step in `alpha` (#1375). */
+  const personalWorkspaceCaller = deploymentAdminCaller(
     'u-personal',
     ['solo'],
     new Map([['solo', 'owner']]),
   );
+
+  /** A deployment admin who is also an admin of `alpha`, so pins there are named. */
+  const alphaAdmin = deploymentAdminCaller('u-admin', ['alpha'], new Map([['alpha', 'admin']]));
 
   it('[AUTHZ] apiKey caller passes through, audit emitted', async () => {
     const scope = createTestScope({
@@ -142,15 +149,11 @@ describe('deleteDockerImage handler', () => {
     expect(events).toHaveLength(0);
   });
 
-  it('[AUTHZ] user with owner role in some namespace passes', async () => {
+  it('[AUTHZ] a deployment admin passes, whatever their workspace roles', async () => {
     const scope = createTestScope({
       auditRepo,
       dockerImages: deleter,
-      caller: userCaller(
-        'u-owner',
-        ['alpha'],
-        new Map([['alpha', 'owner']]),
-      ),
+      caller: deploymentAdminCaller('u-ops', ['alpha']),
     });
 
     const result = await deleteDockerImage({ imageId: 'img-1' }, scope);
@@ -158,31 +161,24 @@ describe('deleteDockerImage handler', () => {
     expect(deleter.calls).toEqual(['img-1']);
   });
 
-  it('[AUTHZ] user with admin role in some namespace passes', async () => {
+  it('[AUTHZ] the owner of a personal workspace is forbidden (#1389)', async () => {
     const scope = createTestScope({
       auditRepo,
       dockerImages: deleter,
-      caller: userCaller(
-        'u-admin',
-        ['alpha'],
-        new Map([['alpha', 'admin']]),
-      ),
+      caller: userCaller('u-owner', ['solo'], new Map([['solo', 'owner']])),
     });
 
     await expect(
       deleteDockerImage({ imageId: 'img-1' }, scope),
-    ).resolves.toBeTruthy();
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(deleter.calls).toEqual([]);
   });
 
-  it('[AUTHZ] user with only member role is forbidden', async () => {
+  it('[AUTHZ] a workspace admin who is not a deployment admin is forbidden', async () => {
     const scope = createTestScope({
       auditRepo,
       dockerImages: deleter,
-      caller: userCaller(
-        'u-member',
-        ['alpha'],
-        new Map([['alpha', 'member']]),
-      ),
+      caller: userCaller('u-admin', ['alpha'], new Map([['alpha', 'admin']])),
     });
 
     await expect(
@@ -201,6 +197,40 @@ describe('deleteDockerImage handler', () => {
     await expect(
       deleteDockerImage({ imageId: 'img-1' }, scope),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('[AUTHZ] the refusal names the deployment admins and the catalog way out', async () => {
+    const userDirectory = new InMemoryUserDirectoryService();
+    userDirectory.addUser({ uid: 'u-ann', email: 'ann@example.com', displayName: 'Ann Ops' });
+    const userProfileRepo = new InMemoryUserProfileRepository();
+    await userProfileRepo.setDeploymentAdmin('u-ann', true);
+    const scope = createTestScope({
+      auditRepo,
+      dockerImages: deleter,
+      userDirectory,
+      userProfileRepo,
+      caller: userCaller('u-owner', ['solo'], new Map([['solo', 'owner']])),
+    });
+
+    const refusal = deleteDockerImage({ imageId: 'img-1' }, scope);
+    await expect(refusal).rejects.toThrow(
+      'Removing images from the shared daemon needs a deployment admin: Ann Ops (ann@example.com).',
+    );
+    await expect(deleteDockerImage({ imageId: 'img-1' }, scope)).rejects.toThrow(
+      "To remove your workspace's own images, delete the catalog entry with images.",
+    );
+  });
+
+  it('[AUTHZ] with no deployment admin yet, the refusal says how one is granted', async () => {
+    const scope = createTestScope({
+      auditRepo,
+      dockerImages: deleter,
+      caller: userCaller('u-owner', ['solo'], new Map([['solo', 'owner']])),
+    });
+
+    await expect(deleteDockerImage({ imageId: 'img-1' }, scope)).rejects.toThrow(
+      "none yet — whoever runs this deployment grants one with `mediforce system deployment-admin grant <email>`",
+    );
   });
 
   it('[ERROR] PreconditionFailedError when deleter is not configured', async () => {
@@ -237,8 +267,8 @@ describe('deleteDockerImage handler', () => {
     await expect(
       deleteDockerImage({ imageId: 'shared-r:4.4' }, scope),
     ).rejects.toBeInstanceOf(ConflictError);
-    // The gate passes this caller, so nothing but the scan stands between a
-    // personal-workspace owner and every step in `alpha` (#1375).
+    // The gate passes this deployment admin, so nothing but the scan stands
+    // between them and every step in `alpha` (#1375).
     expect(deleter.calls).toEqual([]);
   });
 
@@ -255,7 +285,7 @@ describe('deleteDockerImage handler', () => {
 
   it('[PINS] names the workflow for a caller who is a member of its workspace', async () => {
     const scope = await scopeWith(
-      userCaller('u-admin', ['alpha'], new Map([['alpha', 'admin']])),
+      alphaAdmin,
       [pinning('shared-r:4.4', { version: 4 })],
     );
 
@@ -286,7 +316,7 @@ describe('deleteDockerImage handler', () => {
 
   it('[PINS] names the agent for a caller who is a member of its workspace', async () => {
     const scope = await scopeWithAgent(
-      userCaller('u-admin', ['alpha'], new Map([['alpha', 'admin']])),
+      alphaAdmin,
       agentPinning('shared-r:4.4'),
     );
 

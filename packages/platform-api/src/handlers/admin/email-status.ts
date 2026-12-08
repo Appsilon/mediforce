@@ -1,12 +1,12 @@
 import type { GetEmailStatusInput, GetEmailStatusOutput } from '../../contract/email-status';
 import type { CallerScope } from '../../repositories/caller-scope';
-import { assertCallerCanAdminDockerImages } from '../../auth';
+import { assertDeploymentAdmin } from '../system/_deployment-admins';
 
 export async function getEmailStatus(
   _input: GetEmailStatusInput,
   scope: CallerScope,
 ): Promise<GetEmailStatusOutput> {
-  assertCallerCanAdminDockerImages(scope.caller);
+  await assertDeploymentAdmin(scope, 'Email status');
   const info = scope.system.emailProviderInfo;
   return {
     provider: info?.provider ?? null,

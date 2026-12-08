@@ -149,6 +149,9 @@ export const queryKeys = {
   users: {
     me: () => ['users', 'me'] as const,
   },
+  /** Who the deployment admins are (ADR-0036) — read by the note that stands
+   *  where an Infrastructure link would be for anyone who is not one. */
+  deploymentAdmins: () => ['deployment-admins'] as const,
   /** Single-namespace detail (members + metadata). */
   namespace: (handle: string) => ['namespace', handle] as const,
   namespaceMembers: (handle: string) => ['namespace-members', handle] as const,

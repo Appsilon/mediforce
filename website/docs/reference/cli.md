@@ -130,11 +130,12 @@ See [Container images](../images/) for which path to take.
 |---|---|
 | `cowork list` / `cowork get <id>` / `cowork get-by-instance <run-id>` | Cowork sessions |
 | `cowork chat <id>` | Talk in a session |
-| `system status` | Docker health, images and disk |
-| `system images` / `system rmi <id>` / `system disk` | Inspect and prune step images |
+| `system status` | Docker health, images and disk; the deployment-admin count, with a warning at zero |
+| `system images` / `system rmi <id>` / `system disk` | Inspect and prune step images (`rmi` needs a deployment admin's token or the system API key) |
+| `system deployment-admin grant\|revoke <email>` | Make a user a deployment admin, or stop them being one (needs the system API key) |
 | `system prune-images [--dry-run]` | Delete workflow-built images nothing needs any more (also run daily by the heartbeat) |
 | `system credits --namespace` | Model credit remaining |
-| `email status` | Which mail transport is configured, and its from address |
+| `email status` | Which mail transport is configured, and its from address (needs a deployment admin's token or the system API key) |
 | `assistant ask <message> --definition` | Ask the workflow assistant about a canvas |
 | `processes agent-events <run-id>` | Agent events for a run |
 

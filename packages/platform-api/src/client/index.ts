@@ -612,6 +612,12 @@ import {
   type TestWebhookOutput,
   GetEmailStatusOutputSchema,
   type GetEmailStatusOutput,
+  DeploymentAdminEmailBodySchema,
+  ListDeploymentAdminsOutputSchema,
+  SetDeploymentAdminOutputSchema,
+  type DeploymentAdminEmailBody,
+  type ListDeploymentAdminsOutput,
+  type SetDeploymentAdminOutput,
   CreateJoinLinkInputSchema,
   CreateJoinLinkOutputSchema,
   ListJoinLinksInputSchema,
@@ -1124,6 +1130,12 @@ export class Mediforce {
     dockerInfo: () => Promise<DockerInfoResponse>;
     credits: (input: OpenRouterCreditsInput) => Promise<OpenRouterCreditsOutput>;
     emailStatus: () => Promise<GetEmailStatusOutput>;
+    /** Who the deployment admins are (ADR-0036) — any signed-in caller. */
+    deploymentAdmins: () => Promise<ListDeploymentAdminsOutput>;
+    /** Grant deployment admin by email — the system API key only. */
+    grantDeploymentAdmin: (input: DeploymentAdminEmailBody) => Promise<SetDeploymentAdminOutput>;
+    /** Revoke deployment admin by email — the system API key only. */
+    revokeDeploymentAdmin: (input: DeploymentAdminEmailBody) => Promise<SetDeploymentAdminOutput>;
   };
 
   readonly cron: {
@@ -2467,6 +2479,27 @@ export class Mediforce {
         const body = await parseJsonOrThrow(res, 'mediforce.system.emailStatus');
         return GetEmailStatusOutputSchema.parse(body);
       },
+      deploymentAdmins: async () => {
+        const res = await this.request('/api/system/deployment-admins');
+        const body = await parseJsonOrThrow(res, 'mediforce.system.deploymentAdmins');
+        return ListDeploymentAdminsOutputSchema.parse(body);
+      },
+      grantDeploymentAdmin: async (input) =>
+        this.sendJson(
+          'POST',
+          '/api/system/deployment-admins',
+          DeploymentAdminEmailBodySchema.parse(input),
+          SetDeploymentAdminOutputSchema,
+          'mediforce.system.grantDeploymentAdmin',
+        ),
+      revokeDeploymentAdmin: async (input) =>
+        this.sendJson(
+          'DELETE',
+          '/api/system/deployment-admins',
+          DeploymentAdminEmailBodySchema.parse(input),
+          SetDeploymentAdminOutputSchema,
+          'mediforce.system.revokeDeploymentAdmin',
+        ),
     };
 
     this.cron = {

@@ -353,6 +353,30 @@ export function userCaller(
 }
 
 /**
+ * A user caller flagged deployment admin (ADR-0036) — `userCaller` plus the
+ * one flag that opens the deployment-wide surfaces.
+ */
+export function deploymentAdminCaller(
+  uid: string,
+  namespaces: readonly string[],
+  roles?: ReadonlyMap<string, 'owner' | 'admin' | 'member'>,
+): CallerIdentity {
+  const namespaceRoles = new Map<string, 'owner' | 'admin' | 'member'>();
+  for (const handle of namespaces) {
+    namespaceRoles.set(handle, roles?.get(handle) ?? 'member');
+  }
+  return {
+    kind: 'user',
+    uid,
+    namespaces: new Set(namespaces),
+    namespaceRoles,
+    namespaceProcessRoles: new Map(),
+    deploymentAdmin: true,
+    isSystemActor: false,
+  };
+}
+
+/**
  * A user caller authenticated with a personal access token (ADR-0032): the
  * same identity as `userCaller`, plus the token id that audit attribution and
  * the token-management handlers read.

@@ -9,7 +9,7 @@ import { AddImageDialog } from '@/components/images/add-image-dialog';
 import { isPlatformBuilt } from '@/components/images/catalogue-existing-image-form';
 import { useDockerImages } from '@/hooks/use-docker-images';
 import { useImageCatalogEntries } from '@/hooks/use-image-catalog';
-import { useNamespaceRole } from '@/hooks/use-namespace-role';
+import { useIsDeploymentAdmin } from '@/hooks/use-deployment-admin';
 import { useWorkflowsByImage } from '@/hooks/use-workflows-by-image';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -59,7 +59,8 @@ export default function AdminInfrastructurePage() {
   const rawHandle = params.handle;
   const handle = Array.isArray(rawHandle) ? rawHandle[0] : (rawHandle ?? '');
   const router = useRouter();
-  const { canAdmin, loading: roleLoading } = useNamespaceRole(handle);
+  // The daemon is deployment-wide, so a workspace role opens nothing here (ADR-0036).
+  const { isDeploymentAdmin, loading: roleLoading } = useIsDeploymentAdmin();
   const { images, disk, isAvailable, isLoading, refresh } = useDockerImages();
   // The only change this ops view takes from the Image Catalog (#1297): a row
   // that some entry describes gets a link to it. Every raw daemon row still
@@ -91,10 +92,10 @@ export default function AdminInfrastructurePage() {
   }
 
   useEffect(() => {
-    if (!roleLoading && !canAdmin) {
+    if (roleLoading === false && isDeploymentAdmin === false) {
       router.replace(`/${handle}`);
     }
-  }, [roleLoading, canAdmin, handle, router]);
+  }, [roleLoading, isDeploymentAdmin, handle, router]);
 
   const sortedImages = useMemo(
     () => sortImages(images, sortField, sortDir),
@@ -123,7 +124,7 @@ export default function AdminInfrastructurePage() {
     }
   }
 
-  if (roleLoading || isLoading) {
+  if (roleLoading || isLoading || isDeploymentAdmin === false) {
     return (
       <div className="p-6">
         <p className="text-sm text-muted-foreground">Loading...</p>

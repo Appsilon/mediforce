@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   PostgresPersonalAccessTokenRepository,
+  PostgresUserProfileRepository,
   getSharedPostgresClient,
   type Database,
   getWorkspaceProcessRoles,
@@ -110,10 +111,14 @@ async function buildUserCaller(
   const memberships = credential.restrictTo === null
     ? allMemberships
     : allMemberships.filter((membership) => membership.handle === credential.restrictTo);
-  // Membership and process roles are independent reads, so resolve them
+  // Process roles and the profile are independent reads, so resolve them
   // together: ADR-0019 wants the caller's roles on hand without the role gate
-  // paying a second round-trip per request.
-  const processRoles = await getWorkspaceProcessRoles(db, uid);
+  // paying a second round-trip per request, and the deployment-admin gate
+  // (ADR-0036) likewise reads a flag already on the caller.
+  const [processRoles, profile] = await Promise.all([
+    getWorkspaceProcessRoles(db, uid),
+    new PostgresUserProfileRepository(db).getProfile(uid),
+  ]);
   return {
     kind: 'user',
     uid,
@@ -132,6 +137,8 @@ async function buildUserCaller(
       ? { sessionToken: credential.sessionToken }
       : { tokenId: credential.tokenId }),
     ...(credential.restrictTo !== null ? { restrictedTo: credential.restrictTo } : {}),
+    // A token restricted to one workspace reaches nothing deployment-wide.
+    deploymentAdmin: credential.restrictTo === null && profile?.deploymentAdmin === true,
     isSystemActor: false,
   };
 }

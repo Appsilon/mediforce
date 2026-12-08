@@ -46,11 +46,13 @@ export async function getMe(input: GetMeInput, scope: CallerScope): Promise<GetM
     scope.system.passwordAuthEnabled === true && profile?.mustChangePassword === true;
   const hasPassword = passwordHash !== null;
 
-  let namespaces = await scope.workspaces.getNamespacesByUser(uid);
-
   // A token restricted to one workspace sees that workspace alone (ADR-0032
   // §2), and its read must not bootstrap or auto-join anything outside it.
   const restrictedTo = scope.caller.kind === 'user' ? scope.caller.restrictedTo : undefined;
+  const deploymentAdmin = restrictedTo === undefined && profile?.deploymentAdmin === true;
+
+  let namespaces = await scope.workspaces.getNamespacesByUser(uid);
+
   if (restrictedTo !== undefined) {
     namespaces = namespaces.filter((n) => n.handle === restrictedTo);
   } else {
@@ -82,7 +84,7 @@ export async function getMe(input: GetMeInput, scope: CallerScope): Promise<GetM
   }));
 
   return {
-    user: { uid, email, displayName, mustChangePassword, hasPassword },
+    user: { uid, email, displayName, mustChangePassword, hasPassword, deploymentAdmin },
     namespaces: responseNamespaces,
   };
 }

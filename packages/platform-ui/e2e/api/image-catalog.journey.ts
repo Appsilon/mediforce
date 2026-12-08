@@ -16,6 +16,7 @@ import {
 import { test, expect } from '../helpers/test-fixtures';
 import {
   apiKeyHeaders,
+  OUTSIDER_EMAIL,
   OUTSIDER_NAMESPACE,
   sessionCookieHeaders,
   setupMultiNamespaceCallers,
@@ -897,16 +898,34 @@ test.describe('image catalog API journey', () => {
       );
       expect(workflowRes.status(), await workflowRes.text()).toBe(201);
 
-      // The outsider owns their personal workspace and nothing else, which is
-      // all the endpoint's own gate asks for — so before this check they could
-      // destroy an image every step in `test` runs on.
-      const outsiderRes = await rmi(sessionCookieHeaders(callers.outsider));
-      expect(outsiderRes.status(), await outsiderRes.text()).toBe(409);
-      const outsiderBody = await outsiderRes.text();
-      // Blocked and told why, without being told whose private workflow it is.
-      expect(outsiderBody).not.toContain(workflowName);
-      expect(outsiderBody).toContain('cannot see');
+      // The outsider owns their personal workspace and nothing else, which no
+      // longer opens the deployment-wide daemon (#1389).
+      const outsiderRefused = await rmi(sessionCookieHeaders(callers.outsider));
+      expect(outsiderRefused.status(), await outsiderRefused.text()).toBe(403);
+      expect(await outsiderRefused.text()).toContain('needs a deployment admin');
       docker('image', 'inspect', tag);
+
+      // A deployment admin who cannot see `test` passes the gate, so the pin
+      // scan is what stops them — told why, without being told whose private
+      // workflow it is.
+      const granted = await request.post('/api/system/deployment-admins', {
+        headers: apiKeyHeaders(),
+        data: { email: OUTSIDER_EMAIL },
+      });
+      expect(granted.ok(), await granted.text()).toBe(true);
+      try {
+        const outsiderRes = await rmi(sessionCookieHeaders(callers.outsider));
+        expect(outsiderRes.status(), await outsiderRes.text()).toBe(409);
+        const outsiderBody = await outsiderRes.text();
+        expect(outsiderBody).not.toContain(workflowName);
+        expect(outsiderBody).toContain('cannot see');
+        docker('image', 'inspect', tag);
+      } finally {
+        await request.delete('/api/system/deployment-admins', {
+          headers: apiKeyHeaders(),
+          data: { email: OUTSIDER_EMAIL },
+        });
+      }
 
       // A caller who may read the workflow gets it named, so the refusal is
       // actionable rather than a bare no.

@@ -60,3 +60,6 @@ past the part that mattered.
 **`images` is not `system images`.** `images` is a workspace's Image Catalog;
 `system images` is the deployment-wide Docker daemon listing. Both are explained
 in [`docs/guides/docker-image-setup.md`](../../docs/guides/docker-image-setup.md).
+`system rmi` and `email status` need a deployment admin's token or the system
+key; only the system key runs `system deployment-admin grant|revoke`
+([ADR-0036](../../docs/adr/0036-deployment-admin.md)).

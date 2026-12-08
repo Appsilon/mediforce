@@ -144,6 +144,10 @@ _Avoid_: "webhook" alone — a **webhook trigger** is inbound and starts a Run.
 **Membership**:
 The governance seat — `owner`, `admin` or `member` — a User holds in one Workspace.
 
+**Deployment admin**:
+A User who may act on what every Workspace shares — the Docker daemon, the email status; granted only with the deployment-wide API key.
+_Avoid_: "platform admin", "admin" alone — owning or administering a Workspace, even every one, does not make a User a deployment admin.
+
 **Join Link**:
 A shared, expiring secret that lets whoever holds it join an organization Workspace as a plain `member`.
 _Avoid_: "invite link" — an **Invite** names one known address; a Join Link names nobody.

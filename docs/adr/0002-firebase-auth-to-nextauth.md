@@ -1,5 +1,5 @@
 ---
-status: partially superseded by 0019
+status: partially superseded by 0036
 audience: engineers
 last_reviewed: 2026-07-28
 ---
