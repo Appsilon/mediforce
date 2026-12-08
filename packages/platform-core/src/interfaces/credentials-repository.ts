@@ -18,6 +18,13 @@ export interface CredentialsRepository {
   getPasswordHash(uid: string): Promise<string | null>;
 
   /**
+   * Whether the user has linked a federated identity (an OAuth/OIDC
+   * `auth_accounts` row, e.g. Google or customer SSO). Email (magic-link)
+   * sign-in writes no such row, so it does not count.
+   */
+  hasFederatedAccount(uid: string): Promise<boolean>;
+
+  /**
    * Replace the user's password hash. Returns `false` when no user with that
    * uid exists.
    */

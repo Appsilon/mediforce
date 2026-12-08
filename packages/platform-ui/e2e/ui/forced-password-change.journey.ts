@@ -1,6 +1,10 @@
 import { test, expect } from '../helpers/test-fixtures';
 import { createTestUser, deleteAuthUser } from '../helpers/emulator';
-import { seedPostgresPersonalNamespace, seedPostgresUserProfile } from '../helpers/postgres-seed';
+import {
+  seedPostgresOrganizationNamespace,
+  seedPostgresPersonalNamespace,
+  seedPostgresUserProfile,
+} from '../helpers/postgres-seed';
 import { trackPageErrors } from '../helpers/page-errors';
 
 const INVITED_EMAIL = 'invited-user@mediforce.dev';
@@ -26,6 +30,10 @@ test.describe('Forced Password Change Journey', () => {
     // instead of the lazily-bootstrapped one.
     await seedPostgresUserProfile(uid, true);
     await seedPostgresPersonalNamespace('invited-personal', uid, 'Invited User');
+    // A second workspace keeps /workspace-selection on its picker instead of
+    // forwarding into the (app) group — the page a gated user used to reach
+    // ungated (#1048).
+    await seedPostgresOrganizationNamespace('invited-second-org', uid, 'Invited Second Org');
   });
 
   test('invited user is forced to set a permanent password on first sign-in', async ({ page }) => {
@@ -45,6 +53,12 @@ test.describe('Forced Password Change Journey', () => {
     // This account has an existing (temp) password, so the page frames it as a
     // replacement — "Change your password" — not the first-time "Create your new
     // password". See change-password/page.tsx (branches on hasPassword).
+    await expect(page.getByRole('heading', { name: 'Change your password' })).toBeVisible({ timeout: 10_000 });
+
+    // The gate covers every page, not only the (app) routes (#1048): magic link
+    // lands on /workspace-selection and Google sign-in on /, both outside (app).
+    await page.goto('/workspace-selection');
+    await page.waitForURL('**/change-password', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Change your password' })).toBeVisible({ timeout: 10_000 });
 
     // This account was seeded WITH a temp password, so the change is a

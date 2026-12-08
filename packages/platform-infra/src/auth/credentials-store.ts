@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../postgres/client';
 import { authUsers } from '../postgres/schema/auth-user';
+import { authAccounts } from '../postgres/schema/auth-account';
 
 /**
  * Set (or replace) a user's bcrypt password hash on `auth_users` (ADR-0002 §4).
@@ -37,6 +38,20 @@ export async function getUserPasswordHash(db: Database, uid: string): Promise<st
     .where(eq(authUsers.id, uid))
     .limit(1);
   return user?.passwordHash ?? null;
+}
+
+/**
+ * Whether the user has an `auth_accounts` row — a linked OAuth/OIDC identity
+ * (Google, customer SSO). Auth.js email sign-in never writes one, so a
+ * magic-link-only user reads `false`.
+ */
+export async function userHasFederatedAccount(db: Database, uid: string): Promise<boolean> {
+  const rows = await db
+    .select({ provider: authAccounts.provider })
+    .from(authAccounts)
+    .where(eq(authAccounts.userId, uid))
+    .limit(1);
+  return rows.length > 0;
 }
 
 export type PasswordCredentialRecord = {

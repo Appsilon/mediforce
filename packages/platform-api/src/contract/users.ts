@@ -42,7 +42,9 @@ export const GetMeOutputSchema = z.object({
      * `true` when the user must change their password before continuing.
      * Defaults to `false` when no `users/{uid}` profile doc exists yet — see
      * `UserProfileRepository.getProfile`. Cleared via
-     * `POST /api/users/me/clear-must-change-password`.
+     * `POST /api/users/me/clear-must-change-password`. Projected `false` when
+     * password auth is off or the user has a linked Google/OIDC account; the
+     * stored flag is not cleared.
      */
     mustChangePassword: z.boolean(),
     /**

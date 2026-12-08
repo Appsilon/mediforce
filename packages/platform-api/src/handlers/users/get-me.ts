@@ -32,18 +32,23 @@ export async function getMe(input: GetMeInput, scope: CallerScope): Promise<GetM
   const uid = resolveTargetUid(input, scope, '`me` view', 'GET /api/users/me');
 
   const directory = scope.system.userDirectory;
-  const [metadata, profile, passwordHash] = await Promise.all([
+  const [metadata, profile, passwordHash, hasFederatedAccount] = await Promise.all([
     directory === null ? Promise.resolve(null) : directory.getUserMetadata(uid).catch(() => null),
     scope.userProfiles.getProfile(uid),
     scope.credentials.getPasswordHash(uid),
+    scope.credentials.hasFederatedAccount(uid),
   ]);
   const email = metadata?.email ?? null;
   const displayName = metadata?.displayName ?? null;
   // A gate nobody can satisfy traps the user on `/change-password` forever, so
   // with password auth off the flag is projected away — not cleared, so
-  // re-enabling password auth restores the gate.
+  // re-enabling password auth restores the gate. A user with a linked Google /
+  // OIDC identity has no use for a password either (#1048); projecting needs no
+  // hook into the Auth.js linkAccount event, the same pattern as above (#1109).
   const mustChangePassword =
-    scope.system.passwordAuthEnabled === true && profile?.mustChangePassword === true;
+    scope.system.passwordAuthEnabled === true &&
+    hasFederatedAccount === false &&
+    profile?.mustChangePassword === true;
   const hasPassword = passwordHash !== null;
 
   // A token restricted to one workspace sees that workspace alone (ADR-0032

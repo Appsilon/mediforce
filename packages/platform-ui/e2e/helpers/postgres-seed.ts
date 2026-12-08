@@ -646,6 +646,30 @@ export async function seedPostgresUserProfile(
 }
 
 /**
+ * Link a federated (OAuth/OIDC) identity to `uid` — the `auth_accounts` row
+ * `@auth/drizzle-adapter` writes on a Google or customer-SSO sign-in. Lets a
+ * journey model a linked user without driving a real provider (#1048).
+ *
+ * Idempotent via the (provider, provider_account_id) primary key.
+ */
+export async function seedPostgresFederatedAccount(uid: string, provider: string): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL must be set to seed Postgres for E2E.');
+  }
+  const sql = postgres(url, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      INSERT INTO auth_accounts (user_id, type, provider, provider_account_id)
+      VALUES (${uid}, ${provider === 'google' ? 'oauth' : 'oidc'}, ${provider}, ${`e2e-${provider}-${uid}`})
+      ON CONFLICT (provider, provider_account_id) DO NOTHING
+    `;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/**
  * Flag `uid` deployment admin (ADR-0036). The dev seed makes its demo user one,
  * so Admin → Infrastructure is there on a fresh `dev:mock` the way it was
  * before the flag existed. Upserts, leaving `must_change_password` alone.
