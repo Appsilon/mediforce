@@ -24,8 +24,8 @@ export interface StepExecutorServices {
   engine: StepExecutorEngine;
   humanTaskRepo: StepExecutorHumanTaskRepo;
   modelRegistryRepo: StepExecutorModelRegistryRepo;
-  /** Resolves a step's `assignedTo` to a user. Absent: the value names nobody. */
-  userDirectory?: Pick<UserDirectoryService, 'resolveUser'>;
+  /** Resolves a step's `assignedTo` to a workspace member. Absent: the value names nobody. */
+  userDirectory?: Pick<UserDirectoryService, 'resolveUser' | 'isMember'>;
 }
 
 export interface StepExecutorAuditRepo {
@@ -33,7 +33,7 @@ export interface StepExecutorAuditRepo {
 }
 
 export interface StepExecutorInstanceRepo {
-  getById(id: string): Promise<{ status: string; currentStepId: string | null; definitionVersion: string; variables: Record<string, unknown>; triggerPayload?: unknown; triggerContext?: unknown; totalCostUsd?: number; evalRunId?: string } | null>;
+  getById(id: string): Promise<{ status: string; currentStepId: string | null; definitionVersion: string; variables: Record<string, unknown>; triggerPayload?: unknown; triggerContext?: unknown; totalCostUsd?: number; evalRunId?: string; namespace?: string } | null>;
   update(id: string, data: Record<string, unknown>): Promise<unknown>;
   updateStepExecution(instanceId: string, executionId: string, data: Record<string, unknown>): Promise<unknown>;
   getStepExecutions(instanceId: string): Promise<Array<{ stepId: string; output: unknown }>>;

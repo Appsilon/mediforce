@@ -161,6 +161,15 @@ export class PostgresUserDirectoryService implements UserDirectoryService {
     return row ? toDirectoryUser(row) : null;
   }
 
+  async isMember(uid: string, namespace: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ uid: workspaceMembers.uid })
+      .from(workspaceMembers)
+      .where(and(eq(workspaceMembers.workspace, namespace), eq(workspaceMembers.uid, uid)))
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async getUserMetadata(uid: string): Promise<UserAuthMetadata | null> {
     const rows = await this.db
       .select({

@@ -247,11 +247,14 @@ if they aren't, `notify-gate` logs a misconfig warning and `assignedTo` would
 fall back to the cron phantom.
 
 Values in the map may be emails or a Mediforce uid directly. `notify-gate`
-emits the raw value as `reviewerId`; the platform run route resolves an
-email-shaped `assignedTo` to its uid (via the user directory) before persisting
-it as the task's `assignedUserId`, so the gate task lands in the approver's
-queue — an email that matches no user hard-fails the run instead of stranding.
-Being in the map == has a Mediforce account and is an eligible approver.
+emits the raw value as `reviewerId`; when the engine creates the
+`clarify-approve` task, `resolveInstanceAssignee` resolves an email-shaped
+`assignedTo` to its uid (via the user directory) and checks that the user is a
+member of the run's workspace, so the gate task lands in the approver's queue.
+An email that matches no user, or a user who is not a member, leaves the task
+`pending` for the step's role with a `task.assignee_unresolved` audit event —
+the run does not fail. Being in the map == has a Mediforce account, is a member
+of the workspace the pipeline runs in, and is an eligible approver.
 
 **Two platform limitations this works around** (file/track separately):
 - The platform does **not** dispatch `task_assigned` notifications — the GitHub

@@ -282,7 +282,12 @@ export class WorkflowEngine {
           let unresolvedAssignee: string | null = null;
           if (nextStep.assignedTo) {
             // An address that resolves to nobody is not an assignee.
-            const assignee = await resolveInstanceAssignee(nextStep.assignedTo, updatedInstance, this.userDirectoryService);
+            const assignee = await resolveInstanceAssignee(
+              nextStep.assignedTo,
+              updatedInstance,
+              updatedInstance.namespace,
+              this.userDirectoryService,
+            );
             preAssignedUserId = assignee?.userId ?? null;
             preAssignedEmail = assignee?.email ?? null;
             unresolvedAssignee = assignee?.unresolved ?? null;

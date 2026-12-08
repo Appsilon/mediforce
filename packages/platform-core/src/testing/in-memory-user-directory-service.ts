@@ -147,6 +147,10 @@ export class InMemoryUserDirectoryService implements UserDirectoryService {
     return match ? toDirectoryUser(match) : null;
   }
 
+  async isMember(uid: string, namespace: string): Promise<boolean> {
+    return this.members.has(memberKey(uid, namespace));
+  }
+
   async getUserMetadata(uid: string): Promise<UserAuthMetadata | null> {
     const user = this.users.get(uid);
     if (!user) return null;
