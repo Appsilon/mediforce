@@ -23,12 +23,18 @@ export async function resolveStepAssignee(
 }
 
 // Interpolates a step's `assignedTo` against the run, then resolves it. Null when the template renders empty.
+// A user outside the run's workspace is unresolved too (#1481); a directory or run that cannot say keeps the user.
 export async function resolveInstanceAssignee(
   assignedTo: string,
   instance: RunInterpolationContext | null,
-  directory: Pick<UserDirectoryService, 'resolveUser'> | undefined,
+  namespace: string | undefined,
+  directory: Pick<UserDirectoryService, 'resolveUser' | 'isMember'> | undefined,
 ): Promise<ResolvedStepAssignee | null> {
   const resolved = interpolate(assignedTo, runInterpolationSources(instance));
   if (typeof resolved !== 'string' || resolved.length === 0) return null;
-  return resolveStepAssignee(resolved, directory);
+  const assignee = await resolveStepAssignee(resolved, directory);
+  if (assignee.userId === null || directory?.isMember === undefined) return assignee;
+  if (namespace === undefined || namespace.length === 0) return assignee;
+  const member = await directory.isMember(assignee.userId, namespace);
+  return member === true ? assignee : { userId: null, email: null, unresolved: resolved };
 }

@@ -347,6 +347,7 @@ describe('AgentStepExecutor', () => {
         variables: {},
         triggerPayload: { reviewerId: 'user-42' },
         triggerContext: {},
+        namespace: 'acme',
       });
     });
 
@@ -371,6 +372,33 @@ describe('AgentStepExecutor', () => {
       );
       expect(mockAuditRepo.append).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'task.assignee_unresolved' }),
+      );
+    });
+
+    // #1481: a real user outside the run's workspace must not be pinned.
+    it('leaves the task pending for the role and audits it when the assignee is not a workspace member', async () => {
+      resolveUser.mockResolvedValue({ uid: 'user-42', email: 'rev@other.test' });
+      const isMember = vi.fn().mockResolvedValue(false);
+
+      await executor.execute(mockPlugin, l3Context, { ...services, userDirectory: { resolveUser, isMember } }, meta);
+
+      expect(isMember).toHaveBeenCalledWith('user-42', 'acme');
+      expect(mockHumanTaskRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ assignedRole: 'reviewer', assignedUserId: null, status: 'pending' }),
+      );
+      expect(mockAuditRepo.append).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'task.assignee_unresolved' }),
+      );
+    });
+
+    it('still pins a workspace member', async () => {
+      resolveUser.mockResolvedValue({ uid: 'user-42', email: 'rev@acme.test' });
+      const isMember = vi.fn().mockResolvedValue(true);
+
+      await executor.execute(mockPlugin, l3Context, { ...services, userDirectory: { resolveUser, isMember } }, meta);
+
+      expect(mockHumanTaskRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ assignedUserId: 'user-42', status: 'claimed' }),
       );
     });
   });

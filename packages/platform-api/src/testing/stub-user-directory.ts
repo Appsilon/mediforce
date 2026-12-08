@@ -36,6 +36,9 @@ export function stubUserDirectory(
     async getRolesInNamespace() {
       return [];
     },
+    async isMember() {
+      return false;
+    },
     async getUserMetadata() {
       return null;
     },

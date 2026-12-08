@@ -112,5 +112,10 @@ export interface UserDirectoryService {
   /** Every role held in `namespace`, de-duplicated — the workspace's role vocabulary. */
   getRolesInNamespace(namespace: string): Promise<string[]>;
   resolveUser?(identifier: string): Promise<DirectoryUser | null>;
+  /**
+   * Whether `uid` is a member of `namespace`. Optional: a step assignee is
+   * checked against it when present, and taken as a member when absent.
+   */
+  isMember?(uid: string, namespace: string): Promise<boolean>;
   getUserMetadata(uid: string): Promise<UserAuthMetadata | null>;
 }

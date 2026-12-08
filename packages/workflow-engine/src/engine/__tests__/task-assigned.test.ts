@@ -26,6 +26,7 @@ function directoryWith(
   const directory = new InMemoryUserDirectoryService();
   for (const [role, uid, email] of grants) {
     directory.addUser({ uid, email });
+    directory.addMember(uid, WORKFLOW_NAMESPACE);
     directory.addRole(uid, WORKFLOW_NAMESPACE, role);
   }
   return directory;
@@ -375,6 +376,31 @@ describe('WorkflowEngine — task_assigned notification dispatch', () => {
 
     expect(tasks[0].assignedUserId).toBe('uid-dm');
     expect(tasks[0].status).toBe('claimed');
+  });
+
+  // #1481: a real user from another workspace is no more an assignee than an address nobody holds.
+  describe('when the address names a user outside the run\'s workspace', () => {
+    function directoryWithOutsider(): InMemoryUserDirectoryService {
+      const directory = directoryWith(['reviewer', 'uid-r1', 'reviewer@example.com']);
+      directory.addUser({ uid: 'uid-dm', email: 'data-manager@company.com' });
+      directory.addMember('uid-dm', 'other-workspace');
+      return directory;
+    }
+
+    it('leaves the task claimable by the role instead of pinning it to the outsider', async () => {
+      const tasks = await runTo(directoryWithOutsider());
+
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].assignedUserId).toBeNull();
+      expect(tasks[0].status).toBe('pending');
+    });
+
+    it('records the assignee as unresolved', async () => {
+      await runTo(directoryWithOutsider());
+
+      const entry = auditRepo.getAll().find((e) => e.action === 'task.assignee_unresolved');
+      expect(entry?.description).toContain('data-manager@company.com');
+    });
   });
 });
 

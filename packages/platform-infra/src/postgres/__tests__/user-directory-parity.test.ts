@@ -242,6 +242,13 @@ function contract(name: string, build: () => Promise<UserDirectoryService>) {
       expect(await dir.resolveUser?.('missing@x.com')).toBeNull();
     });
 
+    it('isMember answers workspace membership, not account existence', async () => {
+      expect(await dir.isMember?.('u3', WS_A)).toBe(true);
+      expect(await dir.isMember?.('u4', WS_A)).toBe(false);
+      expect(await dir.isMember?.('u1', 'ws-elsewhere')).toBe(false);
+      expect(await dir.isMember?.('missing', WS_A)).toBe(false);
+    });
+
     it('getUserMetadata maps fields, with lastSignInTime null and photoURL from image', async () => {
       expect(await dir.getUserMetadata('u1')).toEqual({
         email: 'alice@x.com',

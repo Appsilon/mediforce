@@ -193,7 +193,7 @@ export class AgentStepExecutor implements StepExecutor {
       let unresolvedAssignee: string | null = null;
       if (workflowStep.assignedTo) {
         const instance = await instanceRepo.getById(instanceId);
-        const assignee = await resolveInstanceAssignee(workflowStep.assignedTo, instance, userDirectory);
+        const assignee = await resolveInstanceAssignee(workflowStep.assignedTo, instance, instance?.namespace, userDirectory);
         assignedUserId = assignee?.userId ?? null;
         unresolvedAssignee = assignee?.unresolved ?? null;
       }

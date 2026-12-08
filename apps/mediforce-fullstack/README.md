@@ -15,8 +15,10 @@ env/secret table, gate-reviewer resolution and accepted gaps →
 
 ## Depends on
 
-- Platform: cron triggers, script/agent/human steps, `wait` + resume, the run
-  route's email → uid resolution for `assignedTo`. No MCP, no Agent Definition.
+- Platform: cron triggers, script/agent/human steps, `wait` + resume, the
+  engine's `assignedTo` resolution (email → uid plus a workspace-membership
+  check) — every user in the reviewer map must be a member of the workspace the
+  pipeline runs in. No MCP, no Agent Definition.
 - GitHub: a PAT in `GITHUB_TOKEN` with **`contents:write` + `pull-requests:write`**
   on the target repo. A read-only token makes every `implement` fail and leaves
   the issue `fullstack:in-progress` until a human adds `fullstack:retry`.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveStepAssignee } from '../step-assignee';
+import { resolveInstanceAssignee, resolveStepAssignee } from '../step-assignee';
 import { InMemoryUserDirectoryService } from '../../testing/in-memory-user-directory-service';
 
 function directoryWith(...users: { uid: string; email: string }[]): InMemoryUserDirectoryService {
@@ -37,5 +37,34 @@ describe('resolveStepAssignee', () => {
   it('resolves nothing when there is no directory to ask', async () => {
     expect(await resolveStepAssignee('filip', undefined))
       .toEqual({ userId: null, email: null, unresolved: 'filip' });
+  });
+});
+
+// #1481: a real user who is not a member of the run's workspace is not an assignee — pinning them
+// would hand a workspace task to someone who cannot see the workspace.
+describe('resolveInstanceAssignee — workspace membership', () => {
+  const run = { triggerPayload: { assignee: 'outsider@other.com' }, triggerContext: {}, variables: {} };
+
+  it('reports a real user outside the run\'s workspace as unresolved', async () => {
+    const directory = directoryWith({ uid: 'uid-out', email: 'outsider@other.com' });
+    directory.addMember('uid-out', 'other-workspace');
+
+    expect(await resolveInstanceAssignee('${triggerPayload.assignee}', run, 'acme', directory))
+      .toEqual({ userId: null, email: null, unresolved: 'outsider@other.com' });
+  });
+
+  it('pins a member of the run\'s workspace', async () => {
+    const directory = directoryWith({ uid: 'uid-out', email: 'outsider@other.com' });
+    directory.addMember('uid-out', 'acme');
+
+    expect(await resolveInstanceAssignee('${triggerPayload.assignee}', run, 'acme', directory))
+      .toEqual({ userId: 'uid-out', email: 'outsider@other.com', unresolved: null });
+  });
+
+  it('keeps pinning when the directory cannot answer membership', async () => {
+    const directory = { resolveUser: async () => ({ uid: 'uid-out', email: 'outsider@other.com' }) };
+
+    expect((await resolveInstanceAssignee('${triggerPayload.assignee}', run, 'acme', directory))?.userId)
+      .toBe('uid-out');
   });
 });
