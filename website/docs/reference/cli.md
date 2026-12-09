@@ -102,6 +102,7 @@ prints its real arguments; the tables below name the ones that are required.
 | `namespace remove-member` / `namespace leave --handle` | Membership |
 | `namespace reset --handle` | Empty a workspace |
 | `namespace delete --handle` | Remove it |
+| `audit list --namespace [--limit 1-100] [--cursor]` | A workspace's audit trail, newest first; with the platform API key, also a deleted workspace's |
 | `users me` | Who the current key authenticates as |
 | `users clear-must-change-password --uid` | Release someone stuck in first-password setup |
 | `token list [--uid]` | Personal access tokens, live and spent (`--uid` with the system key) |

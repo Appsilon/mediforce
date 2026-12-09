@@ -80,7 +80,7 @@ without leaving the page. `?` shows the keyboard shortcuts.
 
 Resetting a workspace empties it. Deleting removes it for everyone in it and stops its runs in progress. Both are
 in settings, both ask first. A deleted workspace's audit trail and run history are
-kept, readable with the platform API key, and its handle can't be used again.
+kept, readable with the platform API key (`mediforce audit list --namespace acme`), and its handle can't be used again.
 
 ```bash
 pnpm exec mediforce namespace reset --handle acme
