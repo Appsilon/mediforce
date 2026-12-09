@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
+### Added
+
+- **Personal Access Tokens:** Create a token in workspace settings so a script or another application can act as you, with your roles and nothing more. A token can be limited to one workspace, shows its last use, and can be revoked at any time. Use it as `MEDIFORCE_API_KEY` for the CLI and MCP, list and revoke tokens with `mediforce token list|revoke`, and find everything done with a token marked as such in the audit trail ([#1737](https://github.com/Appsilon/mediforce/pull/1737), [#1759](https://github.com/Appsilon/mediforce/pull/1759)).
+- **Outbound Webhooks:** Workspace owners and admins can subscribe a URL to task and run events (task created or completed, run paused, completed, failed or cancelled), so an outside system hears about them instead of polling. Each event is signed, failed deliveries are retried for up to 24 hours, and subscriptions can be paused, tested and inspected from the new Webhooks section in workspace settings or with `mediforce webhook-subscription` ([#1745](https://github.com/Appsilon/mediforce/pull/1745)).
+- **Task Context:** One read returns everything a reviewer sees on a task (the run, the previous step's output, the agent's result and reasoning, the files) plus the exact shape a valid completion must have. Get it with `mediforce task context <id>` or the MCP `get_task_context` tool ([#1738](https://github.com/Appsilon/mediforce/pull/1738)).
+- **Headless Operation:** A new guide, `docs/guides/headless-operation.md`, with an example receiver and example workflow, shows how another application drives a workflow end to end over HTTP. `mediforce task complete <id> --file a.pdf` completes an upload step from the command line, and `mediforce run retry <runId> --step <stepId>` retries a failed step ([#1740](https://github.com/Appsilon/mediforce/pull/1740), [#1746](https://github.com/Appsilon/mediforce/pull/1746)).
+- **Workspace Sharing:** Share a private Skill or Agent with one specific workspace from its page, or with `mediforce skill share` and `mediforce agent share`, and revoke it again with unshare, without making it public ([#1743](https://github.com/Appsilon/mediforce/pull/1743)).
+
+### Changed
+
+- **Breaking:** **Deployment Admins:** Deleting Docker images, the Infrastructure page and the Email status page are now limited to deployment admins, instead of the owner of any workspace. After upgrading no one is a deployment admin, so run `mediforce system deployment-admin grant <email>` with the platform API key to grant the first one. A refused user is told who the admins are, and `mediforce system status` warns when there are none ([#1815](https://github.com/Appsilon/mediforce/pull/1815)).
+- **Orchestrator Run Cost:** A run's cost in the run header, the runs table, the workflow cards and `mediforce run get` now includes every child run it started, for past runs too, and a step that starts a child workflow shows that child's cost in Execution History ([#1711](https://github.com/Appsilon/mediforce/pull/1711)).
+- **Workspace Deletion:** Deleting a workspace keeps its audit trail, runs and logs instead of erasing them. Its unfinished runs end as failed, its tasks, triggers and webhooks stop, and its name can't be taken again ([#1809](https://github.com/Appsilon/mediforce/pull/1809)).
+- **Resizable Assistants:** The Evaluation assistant fills the page height as you scroll, and the assistants on the Agents page and in the workflow editor can be dragged wider or narrower too. Each remembers its width. On the Agents page, dragging replaces the Widen/Narrow button ([#1819](https://github.com/Appsilon/mediforce/pull/1819)).
+
+### Fixed
+
+- Copying or transferring a workflow to another workspace shows why it was refused, such as a private skill or agent the target can't reach, instead of crashing the page ([#1707](https://github.com/Appsilon/mediforce/pull/1707)).
+- A step's child workflow card in the run diagram shows and links to the run that step started, not a run started by another step of the same workflow ([#1712](https://github.com/Appsilon/mediforce/pull/1712)).
+- A step assigned to someone outside the workspace no longer gets stuck with a person who can't see it. The task stays open to the step's role instead ([#1818](https://github.com/Appsilon/mediforce/pull/1818)).
+- The step page shows the "Submitted" card after the last task of a run is completed, instead of sometimes staying on pending ([#1740](https://github.com/Appsilon/mediforce/pull/1740)).
+- L3 reviews show the "Escalated" badge when the agent escalated ([#1738](https://github.com/Appsilon/mediforce/pull/1738)).
+
+### Security
+
+- Starting a run through a webhook trigger now requires membership of that workspace and the workflow's run role, and the run records who started it ([#1741](https://github.com/Appsilon/mediforce/pull/1741)).
+- Uploading or deleting task attachments and finalizing a cowork session now require the step's role, the same as completing the task, and an upload step only accepts files uploaded to that task ([#1740](https://github.com/Appsilon/mediforce/pull/1740)).
+- Password sign-in is rate-limited per address and per email, and the login page says "Too many attempts. Try again later." when the limit is hit ([#1810](https://github.com/Appsilon/mediforce/pull/1810)).
+- The forced password change applies on every page, including after a magic-link sign-in. Users who sign in with Google or SSO are no longer asked to set a password ([#1820](https://github.com/Appsilon/mediforce/pull/1820)).
+- An API key approving an Evaluator or reviewing a judge verdict can only name a workspace member who may edit the workflow as the approver or reviewer ([#1814](https://github.com/Appsilon/mediforce/pull/1814)).
+- Any signed-in user could overwrite model rankings in the model registry. That endpoint is removed; model sync still refreshes rankings ([#1811](https://github.com/Appsilon/mediforce/pull/1811)).
+
 ## [1.4.6] - 2026-11-30
 
 ### Added
