@@ -58,7 +58,7 @@ export async function finishEvalRun(
 ): Promise<string> {
   const { scope, kicker } = scenario;
   const kicksBefore = kicker.kicks.length;
-  const { evalRun } = await prepareEvalRun({ ...STEP, concurrency: 4, ...prepare }, scope);
+  const { evalRun } = await prepareEvalRun({ ...STEP, concurrency: 4, suiteFromAgent: false, ...prepare }, scope);
   await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: evalRun.budgetUsd }, scope);
   for (let index = kicksBefore; index < kicker.kicks.length; index += 1) {
     const { instanceId } = kicker.kicks[index]!;

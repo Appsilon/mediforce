@@ -252,7 +252,7 @@ Internal operational telemetry emitted during an Agent Run.
 
 - A **Step Execution** has 0..1 **Agent Run**, 0..1 **Cowork Session**, 0..N **Human Tasks** and 0..N **Output Files**.
 - An **Agent Run** may produce 0..N **Handoffs**.
-- An agent **Step** or an **Agent** owns its own **Evaluators**, **Eval Datasets** and 0..1 **Evaluation Brief**, shared with no other subject.
+- An agent **Step** or an **Agent** owns its own **Evaluators**, **Eval Datasets** and 0..1 **Evaluation Brief**, never shared in ownership with another subject — though a Step that changes its Agent may prepare an Eval Run that reads, without owning, the Agent's (ADR-0029 D10).
 - A **Step Qualification** cites one **Eval Run**, one **Step Fingerprint** and the **Evaluator** versions that judged it.
 - Assistants propose; a human accepts, confirms every **Eval Run**, makes every **Judge review** and signs every **Step Qualification**.
 

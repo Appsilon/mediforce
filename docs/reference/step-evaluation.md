@@ -709,6 +709,15 @@ run go by the version it was prepared for.
    A run whose trials the auto-runner would pause on a model — one the
    registry does not list or has retired — is
    refused, at prepare and again at start, naming the model.
+   A Step that changes its Agent (and so gets no use of D8) may instead prepare
+   from the Agent's own Dataset, Evaluators and Acceptance Criteria
+   ([ADR-0029](../adr/0029-agent-evaluation.md) D10): `run-prepare --agent-suite`
+   / `run-estimate --agent-suite`, `suiteFromAgent: true` in the API, or the
+   tab's *Run the Agent's suite* checkbox. The Step Fingerprint, Definition and
+   verdict stay the Step's own — only the suite moves — so this is refused on
+   an Agent subject (already its own suite) and on a Step that is not its
+   workflow's entry step, since an Agent's Eval Case carries only
+   `triggerPayload`, never `previousStepOutputs`.
 2. **Start** (`run-start --confirm-budget <usd>`) needs the budget echoed back —
    the person confirming what the run may spend. Without it the start is
    refused, which is also how an assistant's attempt to start one ends. The

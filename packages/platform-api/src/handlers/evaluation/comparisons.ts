@@ -190,7 +190,7 @@ export async function prepareComparison(
     if (patches.has(key)) throw new ValidationError('Two Variants of a Comparison are the same; each must differ');
     patches.add(key);
   }
-  const owner = { namespace: input.namespace, workflowName: input.workflowName, stepId: input.stepId, agentId: input.agentId };
+  const owner = { namespace: input.namespace, workflowName: input.workflowName, stepId: input.stepId, agentId: input.agentId, suiteFromAgent: false as const };
   const baselinePlan = await planEvalRun({
     ...owner,
     ...(input.definitionVersion === undefined ? {} : { definitionVersion: input.definitionVersion }),

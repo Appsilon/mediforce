@@ -1,7 +1,7 @@
 ---
 status: partially superseded by 0031
 audience: engineers
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-09
 ---
 
 # ADR-0029: An Agent can own an Evaluation, and an Eval Run assesses one Agent version
@@ -36,7 +36,8 @@ point at.
    unique indexes; `<table>_owner_check` enforces exactly one owner. An Agent's
    suite is reusable by living with the Agent: it outlives every edit, and each
    Eval Run of it is read against the Agent version it ran. Reusing it from a
-   Step is not part of this decision.
+   Step is not part of this decision. _Amended 2026-12-09: reversed by decision
+   10 for a Step that changes its Agent._
 
 2. **Agents are versioned.** An Agent version is an immutable snapshot of what
    shapes its behaviour — `kind`, `runtimeId`, `foundationModel`,
@@ -160,6 +161,21 @@ point at.
    another Agent for a Step in the editor drops the image the previous Agent
    gave it — its image now or in any of its versions — so the next save gives
    it the new Agent's.
+
+10. **A Step that changes its Agent may still run the Agent's suite.**
+    _Added 2026-12-09._ Such a Step may prepare an Eval Run whose Evaluators,
+    Eval Cases and Acceptance Criteria are read from the Agent and frozen on
+    the run, exactly as a Step's own are; its `fingerprint` and target stay
+    the Step's own, so the verdict is the Step's own, replacing decision 8's
+    inherited one. No column on `eval_runs` says the suite came from the
+    Agent: every Evaluator and Eval Case row still carries its owner
+    (decision 1), never reassigned or hard-deleted, so a run's `caseIds` and
+    `evaluators` trace back to it without a new field. Refused unless the
+    Step is the workflow's first step: an Agent's Eval Case carries only
+    `triggerPayload` (decision 4), never `previousStepOutputs`. A different
+    Agent, or a new version of it, since prepare invalidates the run, as
+    today (decision 3). (Issue
+    [#1552](https://github.com/Appsilon/mediforce/issues/1552).)
 
 ## Considered options
 

@@ -17,8 +17,10 @@ import {
   type EvalTrial,
   type EvalVariantPatch,
   type EvaluatedStep,
+  type EvaluationSubject,
   type McpEvalServerPolicy,
   type WorkflowDefinition,
+  type WorkflowStep,
 } from '@mediforce/platform-core';
 import type {
   CancelEvalRunInput,
@@ -91,6 +93,22 @@ function defaultBudget(totalUsd: number): number {
 }
 
 /**
+ * The Agent to read the Dataset, Evaluators and Acceptance Criteria from
+ * instead of the Step's own (ADR-0029 D10). Refused for an Agent subject
+ * (it already runs its own suite) and for a Step that is not its workflow's
+ * entry step: an Agent's Eval Case gives only `triggerPayload`, never
+ * `previousStepOutputs`, which only the entry step is run with none of.
+ */
+function agentSuiteSubjectOf(step: EvaluationSubject, definition: WorkflowDefinition, workflowStep: WorkflowStep): EvaluationSubject {
+  if (step.kind === 'agent') throw new ValidationError(`${subjectName(step)} already runs its own suite`);
+  if (workflowStep.agentId === undefined) throw new ValidationError(`${subjectName(step)} names no Agent to read a suite from`);
+  if (definition.steps[0]?.id !== workflowStep.id) {
+    throw new ValidationError(`${subjectName(step)} is not its workflow's entry step, so its Agent's Eval Cases have no previousStepOutputs to give it (ADR-0029 D10)`);
+  }
+  return { kind: 'agent', namespace: step.namespace, agentId: workflowStep.agentId };
+}
+
+/**
  * What an Eval Run of the input would run (ADR-0023 D4, D5, D10): the Step at
  * its runnable Definition version — or the `definitionVersion` given, unless
  * archived — with its Step Fingerprint, a saved Dataset version, the Step's
@@ -110,19 +128,20 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
   if (step.kind === 'step' && definition.archived === true) {
     throw new ValidationError(`'${step.workflowName}' v${definition.version} is archived; evaluate a version still in use`);
   }
+  const suiteSubject = input.suiteFromAgent === true ? agentSuiteSubjectOf(step, definition, workflowStep) : step;
 
   const dataset = input.datasetVersionId === undefined
-    ? (await scope.evaluation.listDatasetVersions(step))[0]
+    ? (await scope.evaluation.listDatasetVersions(suiteSubject))[0]
     : await scope.evaluation.getDatasetVersion(input.datasetVersionId);
   if (dataset === undefined || dataset === null) {
-    throw new ValidationError(`${subjectName(step)} has no saved Eval Dataset — save its cases first`);
+    throw new ValidationError(`${subjectName(suiteSubject)} has no saved Eval Dataset — save its cases first`);
   }
-  if (isOwnedBy(dataset, step) === false) {
-    throw new ValidationError(`Eval Dataset '${dataset.id}' belongs to another ${step.kind}`);
+  if (isOwnedBy(dataset, suiteSubject) === false) {
+    throw new ValidationError(`Eval Dataset '${dataset.id}' belongs to another ${suiteSubject.kind}`);
   }
 
   const frozenEvaluators = [];
-  for (const evaluator of await scope.evaluation.listEvaluators(step)) {
+  for (const evaluator of await scope.evaluation.listEvaluators(suiteSubject)) {
     if (evaluator.archived) continue;
     const versions = await scope.evaluation.listEvaluatorVersions(evaluator.id);
     const version = versions[versions.length - 1]!;
@@ -137,7 +156,7 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
     };
     frozenEvaluators.push({ frozen, version });
   }
-  if (frozenEvaluators.length === 0) throw new ValidationError(`${subjectName(step)} has no Evaluators to run`);
+  if (frozenEvaluators.length === 0) throw new ValidationError(`${subjectName(suiteSubject)} has no Evaluators to run`);
 
   const agent = workflowStep.agentId === undefined ? null : await agents.getById(workflowStep.agentId);
   const model = applyAgentModel(workflowStep, agent?.foundationModel || undefined).agent?.model;
@@ -161,7 +180,7 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
     useHistory: variant?.model === undefined,
   });
   const suggestedBudgetUsd = estimate.totalUsd === null ? null : defaultBudget(estimate.totalUsd);
-  return { step, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env: policy?.env ?? {}, fingerprint, caseIds, estimate, suggestedBudgetUsd };
+  return { step, suiteSubject, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env: policy?.env ?? {}, fingerprint, caseIds, estimate, suggestedBudgetUsd };
 }
 
 /**
@@ -191,8 +210,8 @@ export async function prepareEvalRun(
   scope: CallerScope,
   placement: { readonly evalRunId?: string; readonly comparisonId?: string } = {},
 ): Promise<EvalRunOutput> {
-  const { step, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env, fingerprint, caseIds, estimate, suggestedBudgetUsd } = await planEvalRun(input, scope);
-  const [criteria] = await scope.evaluation.listAcceptanceCriteria(step);
+  const { step, suiteSubject, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env, fingerprint, caseIds, estimate, suggestedBudgetUsd } = await planEvalRun(input, scope);
+  const [criteria] = await scope.evaluation.listAcceptanceCriteria(suiteSubject);
   const trialCount = caseIds.length * input.trialsPerCase;
   const budgetUsd = input.budgetUsd ?? suggestedBudgetUsd;
   if (budgetUsd === null) {

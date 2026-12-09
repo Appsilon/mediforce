@@ -413,6 +413,8 @@ export const PrepareEvalRunInputSchema = EvaluationSubjectRefSchema.extend({
   budgetUsd: z.number().positive().max(10_000).optional(),
   /** Runs the subject with another model or prompt, minting no version (ADR-0024 D2); absent or empty runs it as it is. */
   variant: EvalVariantPatchSchema.optional(),
+  /** A Step reads its Dataset, Evaluators and Acceptance Criteria from its Agent instead of its own (ADR-0029 D10). */
+  suiteFromAgent: z.boolean().default(false),
 });
 
 /** What an Eval Run of the step would cost, before it is prepared. */

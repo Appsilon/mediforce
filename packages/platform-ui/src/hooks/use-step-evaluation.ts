@@ -21,7 +21,7 @@ type Section =
   | 'drift'
   | 'comparisons'
   | `qualification:${number | 'runnable'}`
-  | `estimate:${number}:${number}`
+  | `estimate:${number}:${number}:${boolean}`
   | `comparison:${string}`;
 
 const STEP_AGENT_RUNS_PAGE = 20;
@@ -126,13 +126,14 @@ export function useWorkflowValidation(namespace: string, workflowName: string) {
  * while the trial count is not valid; the last estimate stays shown while the
  * next one loads.
  */
-export function useEvalRunEstimate(step: EvaluationSubject, definitionVersion: number | null, trialsPerCase: number | null) {
+export function useEvalRunEstimate(step: EvaluationSubject, definitionVersion: number | null, trialsPerCase: number | null, suiteFromAgent = false) {
   return useQuery({
-    queryKey: sectionKey(step, `estimate:${definitionVersion ?? 0}:${trialsPerCase ?? 0}`),
+    queryKey: sectionKey(step, `estimate:${definitionVersion ?? 0}:${trialsPerCase ?? 0}:${suiteFromAgent}`),
     queryFn: () => mediforce.evaluation.estimateRun({
       ...step,
       ...(definitionVersion === null ? {} : { definitionVersion }),
       trialsPerCase: trialsPerCase!,
+      ...(suiteFromAgent ? { suiteFromAgent: true } : {}),
     }),
     enabled: trialsPerCase !== null,
     placeholderData: keepPreviousData,
