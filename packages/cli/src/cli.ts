@@ -102,6 +102,7 @@ import { modelValidateCommand } from './commands/model-validate';
 import { secretSetCommand } from './commands/secret-set';
 import { secretListCommand } from './commands/secret-list';
 import { secretDeleteCommand } from './commands/secret-delete';
+import { auditListCommand } from './commands/audit-list';
 import { taskListCommand } from './commands/task-list';
 import { taskGetCommand } from './commands/task-get';
 import { taskContextCommand } from './commands/task-context';
@@ -414,6 +415,12 @@ export const TREE: Record<string, BranchEntry> = {
       set: { description: 'Set a secret', fn: secretSetCommand },
       list: { description: 'List secret keys', fn: secretListCommand },
       delete: { description: 'Delete a secret', fn: secretDeleteCommand },
+    },
+  },
+  audit: {
+    description: 'Workspace audit trail (list) — including a deleted workspace\'s, for a system key',
+    leaves: {
+      list: { description: 'List a workspace\'s audit events, newest first', fn: auditListCommand },
     },
   },
   users: {

@@ -8,7 +8,7 @@ last_reviewed: 2026-12-07
 
 - **Date:** 2026-12-07
 - **Authors:** Krystian Zieliński (@krystianzielinski)
-- **Issue:** #1313 (closes #1763; follow-up #1764)
+- **Issue:** #1313 (closes #1763; CLI read in #1764)
 - **Amends:** [ADR-0032](./0032-personal-access-tokens.md) §4 and
   [ADR-0034](./0034-cross-workspace-resource-sharing.md) storage paragraph —
   both relied on the `ON DELETE CASCADE` from `workspaces.handle`, which no
@@ -43,8 +43,8 @@ Workspace delete stamps `workspaces.deleted_at` instead of deleting the row
    Eval Runs.
 5. **Only the system actor reads it.** The kept trail is readable with
    `PLATFORM_API_KEY` through the existing workspace-audit and run-audit
-   endpoints; no member can see it. A CLI command for the workspace-level read
-   is follow-up #1764.
+   endpoints; no member can see it. `mediforce audit list --namespace <handle>`
+   reads the workspace-level trail from the CLI (#1764).
 
 Every read of `workspaces` filters `deleted_at IS NULL`, except the
 handle-taken check and the system actor's audit read.
