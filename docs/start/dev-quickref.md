@@ -30,7 +30,7 @@ Notes:
   `pnpm db:migrate`. `dev` and `dev:queue` first run
   [`scripts/dev-db-journal.py`](../../scripts/dev-db-journal.py), which
   realigns already-applied migrations whose `_journal.json` `when` changed
-  (rebase, another branch's `db:generate`) so drizzle doesn't replay them.
+  (rebase) so drizzle doesn't replay them.
 - `dev:no-docker` defaults `DATABASE_URL` to the same `localhost:5432` URL but
   does **not** start Postgres — run `pnpm dev` once first, or bring your own DB.
 - `dev:queue` starts Postgres + Redis only. The queue consumer and its UI are
@@ -146,7 +146,8 @@ how to label a var.
 
 ```bash
 # 1. edit a schema file under packages/platform-infra/src/postgres/schema/
-pnpm db:generate    # 2. emit NNNN_*.sql + journal entry (drizzle-kit)
+# 2. hand-write migrations/NNNN_*.sql to match, and append its meta/_journal.json
+#    entry (idx, tag, `when` after the previous one) — db:generate is broken, see Troubleshooting
 pnpm db:migrate     # 3. apply locally (pnpm dev auto-runs this)
 # 4. commit the .sql + meta/_journal.json
 ```
@@ -216,6 +217,7 @@ Run a workflow with an agent step, then open http://localhost:6006 — spans
 | `docker compose` hangs                   | Docker Desktop isn't running — start it.                         |
 | `pnpm dev`: "Docker Compose v2 is not installed" | Engine-only `docker.io` lacks Compose — `sudo apt install docker-compose-v2` (Ubuntu); Docker Desktop bundles it. |
 | `relation "..." does not exist`          | `pnpm db:migrate`.                                               |
+| `pnpm db:generate`: `… are pointing to a parent snapshot … which is a collision` | `meta/` snapshots stop at 0025 and two of them share a parent, so drizzle-kit cannot diff. Write `NNNN_*.sql` by hand (as 0026 onward are) and append its `meta/_journal.json` entry with `when` after the previous one. |
 | `pnpm dev`: `applying migrations...undefined` / `already exists` | A migration's journal `when` drifted from the shared dev DB. `pnpm dev` / `dev:queue` now fix this via `scripts/dev-db-journal.py`; with `dev:no-docker` run `python3 scripts/dev-db-journal.py` before `pnpm db:migrate`. |
 | Stale / corrupt local data               | `docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v && pnpm dev` (wipes the pg volume). |
 | `mediforce: missing API key`             | Set `MEDIFORCE_API_KEY` (see [GETTING-STARTED §3](../../GETTING-STARTED.md#3-run-the-cli)). |

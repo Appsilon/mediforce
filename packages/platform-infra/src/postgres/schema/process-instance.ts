@@ -8,6 +8,7 @@ import {
   timestamp,
   numeric,
   index,
+  uniqueIndex,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -189,7 +190,10 @@ export const stepExecutions = pgTable(
  * Agent event — append-only log of agent emits during a step execution.
  *
  * Written by PostgresAgentEventLog (platform-infra) via
- * PostgresProcessInstanceRepository.addAgentEvent.
+ * PostgresProcessInstanceRepository.appendAgentEvent, which assigns the
+ * per-(instance, step) `sequence` in the database as MAX(sequence)+1. The
+ * `(process_instance_id, step_id, sequence)` index is unique, so two writers
+ * that race for the same slot get a unique violation and retry.
  *
  * `id` is caller-supplied text — PostgresAgentEventLog mints
  * `crypto.randomUUID()`. `sequence` is `bigint` per PLAN §1.2 since
@@ -212,7 +216,7 @@ export const agentEvents = pgTable(
     timestamp: timestamp('timestamp', { withTimezone: true }).notNull(),
   },
   (table) => ({
-    instanceStepSequenceIdx: index('agent_events_instance_step_sequence_idx').on(
+    instanceStepSequenceIdx: uniqueIndex('agent_events_instance_step_sequence_idx').on(
       table.processInstanceId,
       table.stepId,
       table.sequence,

@@ -24,11 +24,14 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v && pnpm d
 `-v` drops the persistent `mediforce-dev-pgdata` volume; `pnpm dev` recreates the
 container and re-applies all migrations.
 
-## Generate a migration
+## Write a migration
 
 Edit a schema file under `packages/platform-infra/src/postgres/schema/`, then
-`pnpm db:generate`. Commit the new `NNNN_description.sql` plus the journal entry,
-and `pnpm db:migrate` to apply locally. Branch-collision rename rule:
+hand-write the matching `NNNN_description.sql` and append its
+`meta/_journal.json` entry (`idx`, `tag`, `when` after the previous entry).
+`pnpm db:generate` fails on the `meta/` snapshot collision, so 0026 onward are
+all hand-written. Commit the `.sql` plus the journal entry, and
+`pnpm db:migrate` to apply locally. Branch-collision rename rule:
 [PLAN-0001 §10.1](../archive/PLAN-0001.md#101-migration-filename-rule).
 
 ## Inspect migration state

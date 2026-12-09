@@ -31,6 +31,7 @@ import {
   type StepMonitoringRun,
   type StepMonitoringRunsOptions,
 } from '@mediforce/platform-core';
+import { z } from 'zod';
 import type { Database } from '../client';
 import {
   processInstances,
@@ -142,10 +143,11 @@ function toUpdateSet(updates: Partial<ProcessInstance>): Record<string, unknown>
  * indexes exclude both — `WHERE deleted_at IS NULL AND archived_at IS NULL`
  * — so the workspace inbox + per-definition feed stay narrow.
  *
- * `addAgentEvent` / `getAgentEvents` are present here to keep the agent-
- * events table colocated with the parent (one FK declaration, one
- * migration). They are not on the ProcessInstanceRepository interface;
- * PostgresAgentEventLog (platform-infra) delegates to these methods.
+ * `addAgentEvent` / `appendAgentEvent` / `getAgentEvents` are present here
+ * to keep the agent-events table colocated with the parent (one FK
+ * declaration, one migration). They are not on the ProcessInstanceRepository
+ * interface; PostgresAgentEventLog (platform-infra) delegates to
+ * `appendAgentEvent`.
  *
  * Validation parses on every read AND every write (ADR-0001 Implementation
  * pattern 2).
@@ -1046,9 +1048,9 @@ export class PostgresProcessInstanceRepository
   }
 
   /**
-   * Append a single agent event under (instanceId, stepId). Caller mints
-   * `id` + `sequence` (PostgresAgentEventLog uses `crypto.randomUUID()` +
-   * the next free position). Not on the ProcessInstanceRepository
+   * Store a single agent event under (instanceId, stepId) at the `sequence`
+   * the caller chose — for seeding exact orderings. Appending at the next
+   * free position is `appendAgentEvent`. Not on the ProcessInstanceRepository
    * interface — see class-level docs.
    */
   async addAgentEvent(instanceId: string, event: AgentEvent): Promise<AgentEvent> {
@@ -1066,6 +1068,40 @@ export class PostgresProcessInstanceRepository
       })
       .returning();
     return AgentEventSchema.parse(toAgentEvent(row, instanceId));
+  }
+
+  /**
+   * Append an agent event at the next free `sequence` of its (instance, step).
+   * The database picks the number in the insert itself, MAX(sequence)+1, so a
+   * restarted process or a second replica continues the numbering. Two writers
+   * that pick the same number collide on the unique index; the loser retries.
+   */
+  async appendAgentEvent(
+    instanceId: string,
+    event: Omit<AgentEvent, 'sequence'>,
+  ): Promise<AgentEvent> {
+    const parsed = AgentEventSchema.omit({ sequence: true }).parse(event);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const [row] = await this.db
+          .insert(agentEvents)
+          .values({
+            id: parsed.id,
+            processInstanceId: instanceId,
+            stepId: parsed.stepId,
+            type: parsed.type,
+            payload: parsed.payload as Record<string, unknown> | null,
+            sequence: sql`(SELECT coalesce(max(${agentEvents.sequence}), -1) + 1 FROM ${agentEvents} WHERE ${agentEvents.processInstanceId} = ${instanceId} AND ${agentEvents.stepId} = ${parsed.stepId})`,
+            timestamp: new Date(parsed.timestamp),
+          })
+          .returning();
+        return AgentEventSchema.parse(toAgentEvent(row, instanceId));
+      } catch (error) {
+        if (attempt >= APPEND_AGENT_EVENT_ATTEMPTS || isSequenceCollision(error) === false) {
+          throw error;
+        }
+      }
+    }
   }
 
   /**
@@ -1087,6 +1123,22 @@ export class PostgresProcessInstanceRepository
       .orderBy(asc(agentEvents.sequence));
     return rows.map((r) => AgentEventSchema.parse(toAgentEvent(r, instanceId)));
   }
+}
+
+// Enough while each process serializes writes per step (agent-event-log.ts);
+// N replicas writing one step could need up to N attempts.
+const APPEND_AGENT_EVENT_ATTEMPTS = 3;
+
+const SequenceCollisionSchema = z.object({
+  code: z.literal('23505'),
+  constraint_name: z.literal('agent_events_instance_step_sequence_idx'),
+});
+
+/** Drizzle wraps the driver error, so check the error and its cause. */
+function isSequenceCollision(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return SequenceCollisionSchema.safeParse(error).success === true
+    || SequenceCollisionSchema.safeParse(cause).success === true;
 }
 
 function toInstance(row: typeof processInstances.$inferSelect): ProcessInstance {

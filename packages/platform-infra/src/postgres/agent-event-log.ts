@@ -12,11 +12,14 @@ interface AgentEventLog {
 
 /**
  * Postgres-backed agent event log. Writes go to the `agent_events` table via
- * PostgresProcessInstanceRepository.addAgentEvent and are also cached in
- * memory so synchronous `getEvents` reads stay free.
+ * PostgresProcessInstanceRepository.appendAgentEvent, which assigns the
+ * per-step `sequence` in the database, so a restarted process continues the
+ * numbering. Stored events are also cached in memory so synchronous
+ * `getEvents` reads stay free; after a restart the cache holds only this
+ * process's events.
  *
- * Per-step writes are serialized through a promise chain so concurrent emits
- * cannot race on `existing.length` and produce duplicate `sequence` values.
+ * Per-step writes are serialized through a promise chain so the overlapping
+ * emits of one process are stored in the order they were made.
  */
 export class PostgresAgentEventLog implements AgentEventLog {
   private cache = new Map<string, AgentEvent[]>();
@@ -39,17 +42,15 @@ export class PostgresAgentEventLog implements AgentEventLog {
     stepId: string,
     event: EmitPayload,
   ): Promise<void> {
-    const existing = this.cache.get(key) ?? [];
-    const agentEvent: AgentEvent = {
+    const stored = await this.instanceRepo.appendAgentEvent(instanceId, {
       id: crypto.randomUUID(),
       processInstanceId: instanceId,
       stepId,
-      sequence: existing.length,
       ...event,
-    };
-    const stored = await this.instanceRepo.addAgentEvent(instanceId, agentEvent);
-    existing.push(stored);
-    this.cache.set(key, existing);
+    });
+    const cached = this.cache.get(key) ?? [];
+    cached.push(stored);
+    this.cache.set(key, cached);
   }
 
   getEvents(instanceId: string, stepId: string): AgentEvent[] {

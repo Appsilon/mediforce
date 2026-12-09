@@ -126,7 +126,7 @@ describe('useAgentEvents', () => {
 
 /**
  * `sequence` is assigned per (instance, step) — `PostgresAgentEventLog.write`
- * numbers from the length of that step's own events — so every step in a run
+ * numbers after the highest sequence of that step's own events — so every step in a run
  * starts again at 0. Treating it as an instance-wide cursor loses events:
  * one step's entries overwrite another's, and a step that starts after an
  * earlier one has climbed past its sequence numbers is never fetched at all.

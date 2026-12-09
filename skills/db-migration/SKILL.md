@@ -1,6 +1,6 @@
 ---
 name: db-migration
-description: Changes the Postgres schema safely — edits the Drizzle schema, generates and applies the migration, and checks it against existing data. Use when adding or changing a table, column, index or constraint.
+description: Changes the Postgres schema safely — edits the Drizzle schema, writes and applies the migration, and checks it against existing data. Use when adding or changing a table, column, index or constraint.
 metadata:
   version: "1.0"
 ---
@@ -15,12 +15,15 @@ that fails in production stops the deploy (`migrate` is an init container in
 
 ```bash
 # 1. edit packages/platform-infra/src/postgres/schema/*.ts
-pnpm db:generate   # 2. writes src/postgres/migrations/NNNN_*.sql + meta/_journal.json
+# 2. hand-write src/postgres/migrations/NNNN_*.sql and append its
+#    meta/_journal.json entry (idx, tag, `when` after the previous entry)
 pnpm db:migrate    # 3. applies locally (pnpm dev also runs it)
 ```
 
-Commit the `.sql`, the `meta/` snapshot and `_journal.json` together. Read
-the generated SQL — drizzle-kit is right about shape, not about your data.
+`pnpm db:generate` fails on a `meta/` snapshot collision (snapshots stop at
+0025), so every migration from 0026 on is hand-written. Commit the `.sql` and
+`_journal.json` together. Nothing diffs the schema `.ts` against the SQL —
+check by hand that they describe the same columns, indexes and constraints.
 `DATABASE_URL` must be set; it never defaults, so it can't hit a tunnel by accident.
 
 ## Ask before merging
@@ -38,9 +41,10 @@ the generated SQL — drizzle-kit is right about shape, not about your data.
 
 ## Number collision after rebase
 
-Two branches both take the next free `NNNN`. If main got there first, delete
-your `.sql` and its journal entry, rebase, and rerun `pnpm db:generate` so the
-journal stays in order. A duplicate `idx` in `_journal.json` is the giveaway.
+Two branches both take the next free `NNNN`. If main got there first,
+rebase, then renumber your hand-written `.sql` and its journal entry to the next
+free `NNNN` (`idx`, `tag`, and a `when` after main's last entry) so the journal
+stays in order. A duplicate `idx` in `_journal.json` is the giveaway.
 Local `applying migrations...undefined` → `python3 scripts/dev-db-journal.py`.
 
 ## Test
