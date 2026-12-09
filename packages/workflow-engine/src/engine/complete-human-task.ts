@@ -3,7 +3,7 @@ import type {
   CompleteHumanTaskPayload,
   Attachment,
 } from '@mediforce/platform-core';
-import { FileUploadUiConfigSchema } from '@mediforce/platform-core';
+import { FileUploadUiConfigSchema, nonBlankParamValues } from '@mediforce/platform-core';
 import { CompleteHumanTaskValidationError } from './errors';
 
 // Pure helpers backing engine.completeHumanTask. Split out so per-variant
@@ -163,8 +163,9 @@ export function buildVerdictStepOutput(
 
   stepOutput.verdict = verdict;
   if (comment.length > 0) stepOutput.reviewerComment = comment;
-  const reviewerValues = hasParamValues && verdict === 'revise'
-    ? `Values the reviewer set: ${JSON.stringify(paramValues)}`
+  const filledParamValues = nonBlankParamValues(paramValues);
+  const reviewerValues = verdict === 'revise' && Object.keys(filledParamValues).length > 0
+    ? `Values the reviewer set: ${JSON.stringify(filledParamValues)}`
     : '';
   const feedback = [comment, reviewerValues].filter((part) => part.length > 0).join('\n\n');
   if (feedback.length > 0) {
