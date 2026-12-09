@@ -125,6 +125,10 @@ const primaryWebServer = {
     // webhook sender refuses by default (ADR-0033 §8).
     ALLOW_PRIVATE_WEBHOOK_URLS: 'true',
     AUTH_SECRET: process.env.AUTH_SECRET ?? E2E_AUTH_SECRET,
+    // A release version health.journey expects back from /api/health. CI
+    // builds in an earlier step without it, so there the journey also proves
+    // the sidebar's version is read at request time, not at build time.
+    MEDIFORCE_VERSION: '0.0.0-e2e',
     // Domain auto-join fixture for `auto-join-workspace.journey.ts`. The
     // domain is deliberately NOT `mediforce.dev` (every other fixture user's
     // address): a rule on that domain would silently enrol the whole suite's

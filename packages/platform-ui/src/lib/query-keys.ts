@@ -289,6 +289,8 @@ export const queryKeys = {
   evalTrial: (evalRunId: string, trialId: string) => ['eval-run', evalRunId, 'trial', trialId] as const,
   /** What one Agent Run's step was given and returned; fixed once the run finished. */
   agentRunIo: (agentRunId: string) => ['agent-run-io', agentRunId] as const,
+  /** The release version, SHA and branch the server runs; fixed for the life of the page. */
+  releaseInfo: () => ['release-info'] as const,
   namespaceAuditEvents: (
     handle: string,
     filters: { actions: readonly string[]; actorId?: string; fromDate?: string; toDate?: string },

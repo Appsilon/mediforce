@@ -34,16 +34,16 @@ else
   echo "==> Docker volume at ${USE_PCT:-?}% — skipping prune to keep layer cache"
 fi
 
-export NEXT_PUBLIC_GIT_SHA=$(git rev-parse --short HEAD)
+export MEDIFORCE_GIT_SHA=$(git rev-parse --short HEAD)
 
 echo "==> Pulling pre-built platform images from registry"
 $COMPOSE pull --ignore-pull-failures 2>&1 || true
 
 if [ "${2:-}" = "--no-cache" ]; then
-  echo "==> Rebuilding platform-ui (no-cache, SHA: $NEXT_PUBLIC_GIT_SHA)"
+  echo "==> Rebuilding platform-ui (no-cache, SHA: $MEDIFORCE_GIT_SHA)"
   $COMPOSE build --no-cache platform-ui
 else
-  echo "==> Starting services (builds locally if pull missed any image, SHA: $NEXT_PUBLIC_GIT_SHA)"
+  echo "==> Starting services (builds locally if pull missed any image, SHA: $MEDIFORCE_GIT_SHA)"
 fi
 
 # The worker leads, for the same reason deploy.sh gives it its own call: a job

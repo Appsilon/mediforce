@@ -20,6 +20,7 @@ import { useNamespace } from '@/hooks/use-namespace';
 import { WorkspaceAccessError } from './workspace-access-error';
 import { formatStepName } from '@/lib/format';
 import { useMyActionableTasks } from '@/hooks/use-tasks';
+import { useReleaseInfo } from '@/hooks/use-release-info';
 
 const NAV_ITEMS = [
   { href: '', label: 'Workflows', icon: GitBranch, badge: null, exact: true },
@@ -36,11 +37,6 @@ const ACTION_ITEMS = [
 ] as const;
 
 const MONITORING_ITEM = { path: '/monitoring', label: 'Monitoring', icon: Activity } as const;
-
-// MEDIFORCE_VERSION via docker-compose.prod.yml: a release on production,
-// `latest` on a server bootstrapped from main, empty on staging.
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
-const RELEASE_VERSION = APP_VERSION !== undefined && APP_VERSION !== '' && APP_VERSION !== 'latest' ? APP_VERSION : null;
 
 function NavItem({
   href,
@@ -155,6 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { namespaces } = useAllUserNamespaces(user?.id);
   const personalNamespace = namespaces.find((ns) => ns.type === 'personal') ?? null;
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const releaseInfo = useReleaseInfo();
 
   // Extract handle from URL: /{handle}/workflows/... -> handle
   const handleFromPath = pathname.split('/')[1] ?? '';
@@ -386,18 +383,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Bottom — release version, else git SHA + optional branch */}
-      {RELEASE_VERSION ? (
+      {releaseInfo?.version ? (
         <div className="border-t px-4 py-2">
-          <span className="font-mono text-[10px] text-muted-foreground" title={process.env.NEXT_PUBLIC_GIT_SHA}>
-            v{RELEASE_VERSION}
+          <span className="font-mono text-[10px] text-muted-foreground" title={releaseInfo.gitSha ?? undefined}>
+            v{releaseInfo.version}
           </span>
         </div>
-      ) : process.env.NEXT_PUBLIC_GIT_SHA && (
+      ) : releaseInfo?.gitSha && (
         <div className="border-t px-4 py-2">
           <span className="font-mono text-[10px] text-muted-foreground">
-            {process.env.NEXT_PUBLIC_GIT_SHA}
-            {process.env.NEXT_PUBLIC_GIT_BRANCH && (
-              <span> · {process.env.NEXT_PUBLIC_GIT_BRANCH}</span>
+            {releaseInfo.gitSha}
+            {releaseInfo.gitBranch && (
+              <span> · {releaseInfo.gitBranch}</span>
             )}
           </span>
         </div>

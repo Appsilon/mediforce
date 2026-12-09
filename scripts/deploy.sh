@@ -67,8 +67,8 @@ fi
 export MEDIFORCE_VERSION="$VERSION"
 
 # Export git SHA for build-time inlining
-export NEXT_PUBLIC_GIT_SHA=$(git rev-parse --short HEAD)
-log "Git SHA: $NEXT_PUBLIC_GIT_SHA"
+export MEDIFORCE_GIT_SHA=$(git rev-parse --short HEAD)
+log "Git SHA: $MEDIFORCE_GIT_SHA"
 
 # Pull this version's pre-built images (skips the 5-7 min local build). Falls
 # back to building the checked-out code locally if the registry is unreachable
