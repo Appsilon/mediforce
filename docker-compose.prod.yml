@@ -92,14 +92,13 @@ services:
       context: .
       dockerfile: packages/platform-ui/Dockerfile
       # Build args are for NEXT_PUBLIC_* only — those are inlined into the
-      # client bundle at build time. Auth credentials (AUTH_SECRET,
+      # client bundle at build time. The sidebar's version and SHA are runtime
+      # env below, not build args. Auth credentials (AUTH_SECRET,
       # GOOGLE_CLIENT_SECRET, OIDC_CLIENT_SECRET) are server-side runtime env
       # and MUST NOT be build args: a build arg ends up in the image layer
       # history of a registry-pushed image.
       args:
         - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
-        - NEXT_PUBLIC_GIT_SHA
-        - NEXT_PUBLIC_APP_VERSION=${MEDIFORCE_VERSION:-}
     restart: unless-stopped
     mem_limit: ${PLATFORM_UI_MEM_LIMIT:-2g}
     expose:
@@ -110,13 +109,14 @@ services:
       # the `migrate` init container before this service starts
       # (depends_on: { migrate: { condition: service_completed_successfully } }).
       - DATABASE_URL=postgresql://${POSTGRES_USER:-mediforce}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mediforce}
-      # NEXT_PUBLIC_* — injected at container start by docker-entrypoint.sh
-      # (replaces __PLACEHOLDER__ values in pre-built registry images).
+      # NEXT_PUBLIC_APP_URL — injected at container start by docker-entrypoint.sh
+      # (replaces the __PLACEHOLDER__ value in pre-built registry images).
       - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
-      - NEXT_PUBLIC_GIT_SHA
-      # The sidebar shows the release version instead of the SHA. Empty (not
-      # unset) on staging, so the placeholder is still replaced.
-      - NEXT_PUBLIC_APP_VERSION=${MEDIFORCE_VERSION:-}
+      # The sidebar footer's SHA and release version: /api/health reads them at
+      # request time, never from the bundle (src/lib/release-info.ts). The
+      # version is empty on staging, so the footer shows the SHA.
+      - MEDIFORCE_GIT_SHA
+      - MEDIFORCE_VERSION=${MEDIFORCE_VERSION:-}
       # --- Authentication: NextAuth / Auth.js v5 (ADR-0002) ---
       # Server-side only. `instrumentation-node.ts` refuses to boot without
       # AUTH_SECRET and without at least one provider (Google / password /

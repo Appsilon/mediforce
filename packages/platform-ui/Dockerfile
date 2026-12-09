@@ -40,13 +40,12 @@ COPY . .
 # placeholders for generic registry images (CI).
 #
 # Only NEXT_PUBLIC_* belongs here: those are inlined into the client bundle, so
-# they have to exist at build time. Auth config (AUTH_SECRET, GOOGLE_CLIENT_ID /
+# they have to exist at build time. The sidebar's release version and SHA
+# (MEDIFORCE_VERSION, MEDIFORCE_GIT_SHA) are runtime env, not build args. Auth config (AUTH_SECRET, GOOGLE_CLIENT_ID /
 # _SECRET, ALLOWED_EMAIL_DOMAINS, OIDC_*) is read by the server at runtime from
 # the container environment — never add it as a build arg, which would bake a
 # secret into the image's layer history.
 ARG NEXT_PUBLIC_APP_URL=__NEXT_PUBLIC_APP_URL__
-ARG NEXT_PUBLIC_GIT_SHA=__NEXT_PUBLIC_GIT_SHA__
-ARG NEXT_PUBLIC_APP_VERSION=__NEXT_PUBLIC_APP_VERSION__
 
 RUN pnpm --filter @mediforce/platform-ui build
 
