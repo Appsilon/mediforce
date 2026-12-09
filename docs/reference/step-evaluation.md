@@ -539,8 +539,8 @@ request (`null` for none) replaces the run's output and is positive unless
 its comparison and instructions apply only to that output under the verdict's
 own expectation; flipping a `revise` run to positive compares exactly. `case-from-run` takes `--expectation`, `--comparison` and `--input-file` (a case input other than the run's makes a `manual` case that keeps the run).
 
-In the Evaluation tab, **Eval Cases → Add case** is the one way to add a case:
-a dialog that starts from a production run, an existing case's input, a `.json`
+In the Evaluation tab, **Eval Cases → Add case** opens a dialog that starts
+from a production run, an existing case's input, a `.json`
 file, or an empty input. **Start from** lists the Step's finished production
 runs, newest first and a page at a time (**Load more runs**; `GET
 /api/evaluation/agent-runs` takes the previous page's `nextCursor` as `cursor`),
@@ -557,6 +557,12 @@ back, and **Source run log** opens the run's execution log inline. It is saved
 with `POST /api/evaluation/cases/from-agent-run` carrying the form's `input`:
 an input other than the run's makes a `manual` case that keeps the run it came
 from.
+
+The Monitoring tab's run list offers a second, one-click path onto the same
+endpoint: **Add to Eval Cases** on a run row (shown only when that row has an
+Agent Run for the selected step) posts straight to `POST
+/api/evaluation/cases/from-agent-run` with no form, taking the harvest rule
+above as-is, then links to the created case on the Eval Cases step.
 
 Starting from anything else covers inputs production has not sent — an input
 the step must refuse, a record that should trip a rule. An existing case's input

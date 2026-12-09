@@ -12,6 +12,7 @@ import { WorkflowDiagram } from '@/components/workflows/workflow-diagram';
 import { RunsTable, type RunSortField } from '@/components/processes/runs-table';
 import { WorkflowMonitoringAssistantPanel } from './workflow-monitoring-assistant-panel';
 import { WorkflowMonitoringTimeline } from './workflow-monitoring-timeline';
+import { AddRunToEvalCase } from './add-run-to-eval-case';
 
 const PERIODS = [
   { label: 'Last 30 days', days: 30, bucketUnit: 'week' },
@@ -132,6 +133,10 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
     version: resolvedVersion,
     since,
   });
+  const agentRunIdByInstance = React.useMemo(
+    () => new Map(monitoringRuns.map((row) => [row.instance.id, row.agentRunId])),
+    [monitoringRuns],
+  );
   const [runsSortField, setRunsSortField] = React.useState<RunSortField>('started');
   const [runsSortDirection, setRunsSortDirection] = React.useState<'asc' | 'desc'>('desc');
   const sortedRunInstances = React.useMemo(() => {
@@ -296,6 +301,19 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
             onSort={(field, direction) => {
               setRunsSortField(field);
               setRunsSortDirection(direction);
+            }}
+            rowAction={(run) => {
+              const agentRunId = agentRunIdByInstance.get(run.id);
+              if (agentRunId == null || selectedStep === undefined) return null;
+              return (
+                <AddRunToEvalCase
+                  namespace={handle}
+                  workflowName={workflowName}
+                  stepId={selectedStep.id}
+                  agentRunId={agentRunId}
+                  version={resolvedVersion}
+                />
+              );
             }}
           />
         </section>
