@@ -208,7 +208,7 @@ its sweep is failing: `$COMPOSE logs platform-ui | grep "worktree"`.
 
 ### Filesystem predicted full
 
-At the last 6 hours' rate, a device that is already over half full runs out
+At the last 24 hours' rate, a device that is already over 70% full runs out
 within 7 days. It has to hold for an hour before it fires. Find what is growing with the same commands as
 above. A large one-off image pull can trigger it briefly, so check whether
 usage keeps rising.

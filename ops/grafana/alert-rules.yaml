@@ -80,19 +80,19 @@ groups:
         condition: C
         data:
           - refId: A
-            relativeTimeRange: { from: 21600, to: 0 }
+            relativeTimeRange: { from: 86400, to: 0 }
             datasourceUid: grafanacloud-prom
             model:
               refId: A
               instant: true
-              # Predicted free bytes in 7 days, from the last 6 hours' trend.
-              # Only devices already over half full: on a roomy disk, one large
+              # Predicted free bytes in 7 days, from the last 24 hours' trend.
+              # Only devices already over 70% full: on a roomy disk, one large
               # image pull extrapolates to "full in a week".
               expr: >-
                 topk by (instance, device) (1,
-                  predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"}[6h], 7 * 86400)
+                  predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"}[24h], 7 * 86400)
                   and node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"}
-                    / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"} < 0.5)
+                    / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"} < 0.3)
           - refId: C
             datasourceUid: __expr__
             model:
