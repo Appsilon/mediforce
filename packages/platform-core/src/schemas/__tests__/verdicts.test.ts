@@ -5,6 +5,7 @@ import {
   buildTaskVerdicts,
   commentVerdictKeys,
   isParamRequired,
+  nonBlankParamValues,
   defaultRequiresComment,
   defaultVerdictIntent,
   defaultVerdictLabel,
@@ -189,5 +190,16 @@ describe('isParamRequired', () => {
     expect(isParamRequired({ required: true })).toBe(true);
     expect(isParamRequired({ required: false })).toBe(false);
     expect(isParamRequired({ required: false, requiredForVerdicts: [] })).toBe(false);
+  });
+});
+
+describe('nonBlankParamValues', () => {
+  it('drops blank strings, empty arrays, null and undefined', () => {
+    expect(nonBlankParamValues({ text: '  ', list: [], none: null, missing: undefined })).toEqual({});
+  });
+
+  it('keeps every value a reviewer filled in, including false and zero', () => {
+    const values = { dose: '10mg', tags: ['a'], count: 0, flag: false, nested: {} };
+    expect(nonBlankParamValues({ ...values, empty: '' })).toEqual(values);
   });
 });

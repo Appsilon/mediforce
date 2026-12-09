@@ -103,3 +103,14 @@ export function buildHumanTaskVerdicts(step: StepCommentContext): TaskVerdict[] 
 export function isParamRequired(param: { required?: boolean; requiredForVerdicts?: string[] }): boolean {
   return param.required === true || (param.requiredForVerdicts?.length ?? 0) > 0;
 }
+
+function isBlankParamValue(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  return value === null || value === undefined;
+}
+
+/** The parameter values a reviewer set; one left blank says nothing. */
+export function nonBlankParamValues(values: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => isBlankParamValue(value) === false));
+}

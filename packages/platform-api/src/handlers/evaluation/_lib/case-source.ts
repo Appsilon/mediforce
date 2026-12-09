@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AgentRun, EvalCaseLabel, EvalCaseInput, EvaluatedStep, ProcessInstance, Score } from '@mediforce/platform-core';
+import { nonBlankParamValues, type AgentRun, type EvalCaseLabel, type EvalCaseInput, type EvaluatedStep, type ProcessInstance, type Score } from '@mediforce/platform-core';
 import type { CallerScope } from '../../../repositories/index';
 import { ValidationError } from '../../../errors';
 import { loadEvaluationSubject } from './evaluation-subject';
@@ -101,17 +101,11 @@ const AGREEMENT_INSTRUCTIONS_MAX_CHARS = 4000;
 
 const VerdictParamsSchema = z.object({ paramValues: z.record(z.string(), z.unknown()) });
 
-function isBlank(value: unknown): boolean {
-  if (typeof value === 'string') return value.trim() === '';
-  if (Array.isArray(value)) return value.length === 0;
-  return value === null || value === undefined;
-}
-
 /** The values a reviewer set on a review's parameters; one left blank says nothing. */
 export function reviewerParamValues(verdict: Score): Record<string, unknown> {
   const params = VerdictParamsSchema.safeParse(verdict.metadata);
   if (params.success === false) return {};
-  return Object.fromEntries(Object.entries(params.data.paramValues).filter(([, value]) => isBlank(value) === false));
+  return nonBlankParamValues(params.data.paramValues);
 }
 
 function reviseInstructions(verdict: Score): string | null {

@@ -266,6 +266,31 @@ describe('shapeCompletion — agent review with params', () => {
     const emptyRun = { ...task, completionData: { reviewType: 'agent_output_review', agentOutput: { result: null } } };
     expect(() => complete('approve', undefined, emptyRun)).toThrow(/agent produced no output/);
   });
+
+  const reviseWith = (paramValues: Record<string, unknown>, comment?: string) => shapeCompletion(
+    task,
+    { kind: 'verdict-with-params', verdict: 'revise', comment, paramValues },
+    'user-1',
+    '2026-06-03T00:00:00.000Z',
+  );
+
+  it('a revise with no comment and only blank values sends the agent no feedback', () => {
+    const result = reviseWith({ ctcaeVersion: '  ', notes: '', tags: [], reason: null });
+    expect(result.isL3Revise).toBe(true);
+    expect(result.stepOutput.reviewerCallToAction).toBeUndefined();
+  });
+
+  it('a revise lists only the values the reviewer filled in', () => {
+    const result = reviseWith({ ctcaeVersion: 'v5.0', notes: '', tags: [] }, 'Grade it again');
+    expect(result.stepOutput.reviewerCallToAction).toContain('Values the reviewer set: {"ctcaeVersion":"v5.0"}');
+  });
+
+  it('keeps blank values as submitted in the step output and on the completed task', () => {
+    const paramValues = { ctcaeVersion: 'v5.0', notes: '', tags: [] };
+    const result = reviseWith(paramValues);
+    expect(result.stepOutput).toMatchObject(paramValues);
+    expect(result.completionData.paramValues).toEqual(paramValues);
+  });
 });
 
 describe('shapeCompletion — verdict variant', () => {

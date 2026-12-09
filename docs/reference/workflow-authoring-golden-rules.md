@@ -269,7 +269,8 @@ offers that type for new steps, so reach for CM3 when authoring.
 On an L3 `revise`, the step runs again with its prior output plus `verdict`,
 `reviewerComment` and `reviewerCallToAction` at the top level of its input and
 under `steps.<stepId>`. An L3 step's `params` are collected on its review task:
-their values join that input on a `revise`, named in `reviewerCallToAction`, and
+their values join that input on a `revise`, named in `reviewerCallToAction`
+(values left blank join the input but are left out of `reviewerCallToAction`), and
 join the step's output on an `approve`, over any output field of the same name.
 A human step that sends a run back hands over the same
 way through its own output: `reviewerComment` and `reviewerCallToAction` for a

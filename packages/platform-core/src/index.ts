@@ -295,6 +295,7 @@ export {
   buildTaskVerdicts,
   commentVerdictKeys,
   isParamRequired,
+  nonBlankParamValues,
   resolveRequiresComment,
   defaultVerdictIntent,
   defaultVerdictLabel,
