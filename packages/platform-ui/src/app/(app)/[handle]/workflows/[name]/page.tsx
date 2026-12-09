@@ -4,7 +4,7 @@ import * as React from 'react';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Layers, ExternalLink, Archive, ArchiveRestore, MoreVertical, Play, Clock, Zap, Trash2, ArrowRightLeft, KeyRound, EyeOff, Copy, Link2, ShieldCheck, FlaskConical, Pencil } from 'lucide-react';
+import { ArrowLeft, Layers, ExternalLink, Archive, ArchiveRestore, MoreVertical, Play, Clock, Zap, Trash2, ArrowRightLeft, KeyRound, EyeOff, Copy, Link2, ShieldCheck, FlaskConical, Pencil, LineChart } from 'lucide-react';
 import * as Tabs from '@radix-ui/react-tabs';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useWorkflowVersion, useWorkflowVersions } from '@/hooks/use-workflow-versions';
@@ -33,6 +33,7 @@ import { WorkflowAccessPanel } from '@/components/workflows/workflow-access-pane
 import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import { useWorkflowEditGate } from '@/hooks/use-workflow-access';
 import { EVALUATION_QUERY_PARAMS, EvaluationTab } from '@/components/evaluation/evaluation-tab';
+import { WorkflowMonitoringTab } from '@/components/workflow-monitoring/workflow-monitoring-tab';
 import { VersionValidationBadge } from '@/components/evaluation/validation-status';
 import { useWorkflowValidation } from '@/hooks/use-step-evaluation';
 import { TriggersPanel } from './TriggersPanel';
@@ -127,6 +128,7 @@ const WORKFLOW_TAB_TOURS: Record<string, string> = {
   secrets: 'workflow-tab-secrets',
   access: 'workflow-tab-access',
   evaluation: 'workflow-tab-evaluation',
+  monitoring: 'workflow-tab-monitoring',
 };
 
 function ProcessDefinitionPagePublic({ name, handle }: { name: string; handle: string }) {
@@ -314,7 +316,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
 
   const tabParam = searchParams.get('tab');
   const initialTab =
-    tabParam === 'secrets' || tabParam === 'triggers' || tabParam === 'access' || tabParam === 'evaluation' ? tabParam : 'runs';
+    tabParam === 'secrets' || tabParam === 'triggers' || tabParam === 'access' || tabParam === 'evaluation' || tabParam === 'monitoring' ? tabParam : 'runs';
   const setupParam = searchParams.get('setup');
   const [activeTab, setActiveTab] = React.useState(initialTab);
   const pathname = usePathname();
@@ -765,7 +767,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
       {/* Tabs */}
       <Tabs.Root value={activeTab} onValueChange={selectTab} className="flex flex-1 flex-col">
         <Tabs.List className="flex border-b px-6 gap-0" data-tour="workflow-tabs">
-          {['runs', 'definitions', 'triggers', 'secrets', 'access', 'evaluation'].map((tab) => (
+          {['runs', 'definitions', 'triggers', 'secrets', 'access', 'evaluation', 'monitoring'].map((tab) => (
             <Tabs.Trigger
               key={tab}
               value={tab}
@@ -775,7 +777,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
                 'text-muted-foreground border-transparent',
                 'data-[state=active]:text-foreground data-[state=active]:border-primary',
                 'hover:text-foreground',
-                (tab === 'secrets' || tab === 'triggers' || tab === 'access' || tab === 'evaluation') && 'flex items-center gap-1.5',
+                (tab === 'secrets' || tab === 'triggers' || tab === 'access' || tab === 'evaluation' || tab === 'monitoring') && 'flex items-center gap-1.5',
               )}
             >
               {tab === 'runs'
@@ -788,7 +790,9 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
                       ? <><ShieldCheck className="h-3.5 w-3.5" />Access</>
                       : tab === 'evaluation'
                         ? <><FlaskConical className="h-3.5 w-3.5" />Evaluation</>
-                        : 'Definitions'}
+                        : tab === 'monitoring'
+                          ? <><LineChart className="h-3.5 w-3.5" />Monitoring</>
+                          : 'Definitions'}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
@@ -856,6 +860,10 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
         {/* Evaluation tab */}
         <Tabs.Content value="evaluation" className="flex-1 p-6">
           <EvaluationTab handle={handle} workflowName={decodedName} runnableVersion={runnableVersionNumber} mayEdit={mayEdit} editReason={editReason} />
+        </Tabs.Content>
+        {/* Monitoring tab */}
+        <Tabs.Content value="monitoring" className="flex-1 p-6">
+          <WorkflowMonitoringTab handle={handle} workflowName={decodedName} />
         </Tabs.Content>
       </Tabs.Root>
 

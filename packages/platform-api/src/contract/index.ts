@@ -896,6 +896,33 @@ export {
 } from './evaluation-assistant';
 
 export {
+  GetWorkflowMonitoringStatsInputSchema,
+  GetWorkflowMonitoringStatsOutputSchema,
+  StepMonitoringStatsSchema,
+  GetWorkflowMonitoringTimelineInputSchema,
+  GetWorkflowMonitoringTimelineOutputSchema,
+  StepMonitoringTimelineBucketSchema,
+  GetWorkflowMonitoringRunsInputSchema,
+  GetWorkflowMonitoringRunsOutputSchema,
+  StepMonitoringRunSchema,
+  AskWorkflowMonitoringAssistantInputSchema,
+  AskWorkflowMonitoringAssistantOutputSchema,
+  WorkflowMonitoringAssistantProgressSchema,
+  type GetWorkflowMonitoringStatsInput,
+  type GetWorkflowMonitoringStatsOutput,
+  type StepMonitoringStatsView,
+  type GetWorkflowMonitoringTimelineInput,
+  type GetWorkflowMonitoringTimelineOutput,
+  type StepMonitoringTimelineBucketView,
+  type GetWorkflowMonitoringRunsInput,
+  type GetWorkflowMonitoringRunsOutput,
+  type StepMonitoringRunView,
+  type AskWorkflowMonitoringAssistantInput,
+  type AskWorkflowMonitoringAssistantOutput,
+  type WorkflowMonitoringAssistantProgress,
+} from './workflow-monitoring';
+
+export {
   AskAgentAssistantInputSchema,
   AskAgentAssistantOutputSchema,
   AgentAssistantProgressSchema,

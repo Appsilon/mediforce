@@ -835,6 +835,26 @@ import {
   type AskAgentAssistantOutput,
   type AgentAssistantProgress,
 } from '../contract/agent-assistant';
+import {
+  GetWorkflowMonitoringStatsInputSchema,
+  GetWorkflowMonitoringStatsOutputSchema,
+  GetWorkflowMonitoringTimelineInputSchema,
+  GetWorkflowMonitoringTimelineOutputSchema,
+  GetWorkflowMonitoringRunsInputSchema,
+  GetWorkflowMonitoringRunsOutputSchema,
+  AskWorkflowMonitoringAssistantInputSchema,
+  AskWorkflowMonitoringAssistantOutputSchema,
+  WorkflowMonitoringAssistantProgressSchema,
+  type GetWorkflowMonitoringStatsInput,
+  type GetWorkflowMonitoringStatsOutput,
+  type GetWorkflowMonitoringTimelineInput,
+  type GetWorkflowMonitoringTimelineOutput,
+  type GetWorkflowMonitoringRunsInput,
+  type GetWorkflowMonitoringRunsOutput,
+  type AskWorkflowMonitoringAssistantInput,
+  type AskWorkflowMonitoringAssistantOutput,
+  type WorkflowMonitoringAssistantProgress,
+} from '../contract/workflow-monitoring';
 import { BUILD_CONTEXT_MEDIA_TYPE, attachmentBlobPath } from '@mediforce/platform-core';
 // SDK consumers reach for one path:
 //   import { Mediforce, ApiError, type ApiErrorCode } from '@mediforce/platform-api/client';
@@ -1347,6 +1367,17 @@ export class Mediforce {
 
   readonly monitoring: {
     summary: (input: MonitoringSummaryInput) => Promise<GetMonitoringSummaryOutput>;
+  };
+
+  readonly workflowMonitoring: {
+    stats: (input: GetWorkflowMonitoringStatsInput) => Promise<GetWorkflowMonitoringStatsOutput>;
+    timeline: (input: GetWorkflowMonitoringTimelineInput) => Promise<GetWorkflowMonitoringTimelineOutput>;
+    runs: (input: GetWorkflowMonitoringRunsInput) => Promise<GetWorkflowMonitoringRunsOutput>;
+    // `signal` aborts the request; `onProgress` streams the turn's model rounds and tool calls as they happen.
+    askAssistant: (
+      input: AskWorkflowMonitoringAssistantInput,
+      options?: { signal?: AbortSignal; onProgress?: (event: WorkflowMonitoringAssistantProgress) => void },
+    ) => Promise<AskWorkflowMonitoringAssistantOutput>;
   };
 
   readonly config: {
@@ -3204,6 +3235,54 @@ export class Mediforce {
         );
         const body = await parseJsonOrThrow(res, 'mediforce.monitoring.summary');
         return GetMonitoringSummaryOutputSchema.parse(body);
+      },
+    };
+
+    this.workflowMonitoring = {
+      stats: async (input) => {
+        const validated = GetWorkflowMonitoringStatsInputSchema.parse(input);
+        const qs = toSearchParams({
+          namespace: validated.namespace,
+          workflowName: validated.workflowName,
+          version: validated.version === undefined ? undefined : String(validated.version),
+          since: validated.since,
+          until: validated.until,
+        });
+        return this.getJson(`/api/workflow-monitoring/stats${qs}`, GetWorkflowMonitoringStatsOutputSchema, 'mediforce.workflowMonitoring.stats');
+      },
+      timeline: async (input) => {
+        const validated = GetWorkflowMonitoringTimelineInputSchema.parse(input);
+        const qs = toSearchParams({
+          namespace: validated.namespace,
+          workflowName: validated.workflowName,
+          stepId: validated.stepId,
+          version: validated.version === undefined ? undefined : String(validated.version),
+          since: validated.since,
+          until: validated.until,
+          bucketUnit: validated.bucketUnit,
+        });
+        return this.getJson(`/api/workflow-monitoring/timeline${qs}`, GetWorkflowMonitoringTimelineOutputSchema, 'mediforce.workflowMonitoring.timeline');
+      },
+      runs: async (input) => {
+        const validated = GetWorkflowMonitoringRunsInputSchema.parse(input);
+        const qs = toSearchParams({
+          namespace: validated.namespace,
+          workflowName: validated.workflowName,
+          stepId: validated.stepId,
+          version: validated.version === undefined ? undefined : String(validated.version),
+          since: validated.since,
+          until: validated.until,
+        });
+        return this.getJson(`/api/workflow-monitoring/runs${qs}`, GetWorkflowMonitoringRunsOutputSchema, 'mediforce.workflowMonitoring.runs');
+      },
+      askAssistant: async (input, options) => {
+        const body = AskWorkflowMonitoringAssistantInputSchema.parse(input);
+        const ctx = 'mediforce.workflowMonitoring.askAssistant';
+        if (options?.onProgress === undefined) {
+          return this.sendJson('POST', '/api/workflow-monitoring/assistant', body, AskWorkflowMonitoringAssistantOutputSchema, ctx, options?.signal);
+        }
+        return this.sendWithProgress('/api/workflow-monitoring/assistant', body, AskWorkflowMonitoringAssistantOutputSchema,
+          WorkflowMonitoringAssistantProgressSchema, options.onProgress, ctx, options.signal);
       },
     };
 
