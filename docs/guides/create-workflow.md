@@ -64,6 +64,10 @@ placing and wiring blocks by hand.
   planning turn named for *this* workflow, with the time elapsed, and a stop
   button beside them ends the turn — the request is aborted, and nothing is applied,
   since the canvas only changes when a turn returns.
+- **A failed turn stays in the thread.** When the server refuses or fails a turn,
+  its error stays in the pane as a warning with a **Retry** button, which re-sends
+  that turn. A build that ran out of room also links to
+  Settings → Models → Output budget.
 - **Validation & retry.** Every proposed change is validated against the same
   graph, reference, and schema gates as registration before it is applied; if the
   result would be invalid the assistant is told why and retries, so it does not

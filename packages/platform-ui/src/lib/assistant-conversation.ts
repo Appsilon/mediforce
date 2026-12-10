@@ -8,6 +8,8 @@ export interface AssistantMessage {
   narration?: boolean;
   // Narration the person has to act on — a role nobody holds, a graph that will not save.
   tone?: 'warning';
+  // A turn that failed, kept in the thread so it can be read and retried. `output_limit`: the model ran out of room.
+  failure?: { reason?: 'output_limit' };
 }
 
 // The conversation as the model should see it.

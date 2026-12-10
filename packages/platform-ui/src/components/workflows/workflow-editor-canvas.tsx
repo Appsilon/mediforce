@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { X, HelpCircle, Save, KeyRound, Code2, FileCode, GitBranch, Sparkles, ChevronRight, Send, Loader2, Bot, User, Settings, SlidersHorizontal, Bell, Check, AlertTriangle, Square } from 'lucide-react';
+import { X, HelpCircle, Save, KeyRound, Code2, FileCode, GitBranch, Sparkles, ChevronRight, Send, Loader2, Bot, User, Settings, SlidersHorizontal, Bell, Check, AlertTriangle, Square, RotateCcw } from 'lucide-react';
 import { WorkflowDiagram, type StepEvaluationMark } from '@/components/workflows/workflow-diagram';
 import { cn } from '@/lib/utils';
 import {
@@ -48,11 +48,29 @@ import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import type { PlanWorkflowBuildOutput } from '@mediforce/platform-api/contract';
 import { messagesForModel, type AssistantMessage } from '@/lib/assistant-conversation';
 import { formatDuration } from '@/lib/format';
+import { routes } from '@/lib/routes';
+import Link from 'next/link';
+import { z } from 'zod';
 
 
 // Rotating status shown while the assistant works — the request is a single
 // non-streaming call, so these are indicative phases, not live server progress.
 const ASSISTANT_PHASES = ['Thinking…', 'Planning the workflow…', 'Building steps…', 'Wiring transitions…', 'Validating…'] as const;
+
+const OutputLimitDetailsSchema = z.object({ reason: z.literal('output_limit') });
+
+// A failed turn as a message in the thread: the server's own words, kept out of the model's history, with Retry beside it.
+function assistantFailureMessage(err: unknown): AssistantMessage {
+  const content = err instanceof Error ? err.message : 'Could not reach the assistant. Check your connection and try again.';
+  const outputLimit = err instanceof ApiError && OutputLimitDetailsSchema.safeParse(err.details).success === true;
+  return {
+    role: 'assistant',
+    content,
+    narration: true,
+    tone: 'warning',
+    failure: outputLimit === true ? { reason: 'output_limit' } : {},
+  };
+}
 
 export interface WorkflowEditorCanvasProps {
   initialSteps: WorkflowStep[];
@@ -481,6 +499,12 @@ export function WorkflowEditorCanvas({
   // The turn in flight, so the halt button can stop it.
   const assistantAbortRef = useRef<AbortController | null>(null);
   const assistantSendingRef = useRef(false);
+  // The last failed turn's arguments, so Retry re-runs exactly that turn: the whole send after a refused plan, or just the build.
+  const assistantRetryRef = useRef<
+    | { kind: 'send'; thread: AssistantMessage[] }
+    | { kind: 'build'; extra?: string; base: AssistantMessage[] }
+    | null
+  >(null);
   const heldRolesRef = useRef<string[] | null>(null);
   const assistantScrollRef = useRef<HTMLDivElement>(null);
   const assistantInputRef = useRef<HTMLTextAreaElement>(null);
@@ -701,14 +725,14 @@ export function WorkflowEditorCanvas({
           narration: true,
         }]);
       } else {
-        const description = err instanceof ApiError || err instanceof Error ? err.message : 'Could not reach the assistant. Check your connection and try again.';
-        toast({ variant: 'error', title: 'Assistant error', description });
+        assistantRetryRef.current = { kind: 'build', extra, base: thread };
+        setAssistantMessages((prev) => [...prev, assistantFailureMessage(err)]);
       }
     } finally {
       assistantAbortRef.current = null;
       setAssistantLoading(false);
     }
-  }, [assistantMessages, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls, toast]);
+  }, [assistantMessages, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls]);
 
   /**
    * Sending a message plans first, then builds. The plan is one short call: it
@@ -717,15 +741,11 @@ export function WorkflowEditorCanvas({
    * nothing to ask, the build starts straight away and the plan is just the
    * status the pane shows while it runs.
    */
-  const sendAssistantMessage = useCallback(async () => {
-    const content = assistantInput.trim();
-    if (!content || assistantLoading || assistantPlanning || !namespace || assistantSendingRef.current) return;
+  const planAndBuild = useCallback(async (nextMessages: AssistantMessage[]) => {
+    if (!namespace || assistantSendingRef.current) return;
     assistantSendingRef.current = true;
 
     try {
-      const nextMessages: AssistantMessage[] = [...assistantMessages, { role: 'user', content }];
-      setAssistantMessages(nextMessages);
-      setAssistantInput('');
       setAssistantPlanning(true);
       const controller = new AbortController();
       assistantAbortRef.current = controller;
@@ -748,7 +768,8 @@ export function WorkflowEditorCanvas({
 
       // The server refused the request, and the build is the same request with a longer prompt.
       if (refusal !== null) {
-        toast({ variant: 'error', title: 'Assistant error', description: refusal.message });
+        assistantRetryRef.current = { kind: 'send', thread: nextMessages };
+        setAssistantMessages((prev) => [...prev, assistantFailureMessage(refusal)]);
         return;
       }
 
@@ -777,7 +798,30 @@ export function WorkflowEditorCanvas({
     } finally {
       assistantSendingRef.current = false;
     }
-  }, [assistantMessages, assistantInput, assistantLoading, assistantPlanning, assistantModel, namespace, assistantWorkflowDefinition, runAssistantBuild, toast]);
+  }, [assistantModel, namespace, assistantWorkflowDefinition, runAssistantBuild]);
+
+  const sendAssistantMessage = useCallback(async () => {
+    const content = assistantInput.trim();
+    if (!content || assistantLoading || assistantPlanning || !namespace || assistantSendingRef.current) return;
+    const nextMessages: AssistantMessage[] = [...assistantMessages, { role: 'user', content }];
+    setAssistantMessages(nextMessages);
+    setAssistantInput('');
+    await planAndBuild(nextMessages);
+  }, [assistantMessages, assistantInput, assistantLoading, assistantPlanning, namespace, planAndBuild]);
+
+  // Re-runs the failed turn in place of its failure message, so the thread and the model's history carry the person's message once.
+  const retryAssistantTurn = useCallback(() => {
+    const failed = assistantRetryRef.current;
+    if (failed === null || assistantLoading || assistantPlanning) return;
+    assistantRetryRef.current = null;
+    if (failed.kind === 'send') {
+      setAssistantMessages(failed.thread);
+      void planAndBuild(failed.thread);
+      return;
+    }
+    setAssistantMessages((prev) => (prev.at(-1)?.failure === undefined ? prev : prev.slice(0, -1)));
+    void runAssistantBuild(failed.extra, failed.base);
+  }, [assistantLoading, assistantPlanning, planAndBuild, runAssistantBuild]);
 
   const moveStep = useCallback((stepId: string, direction: 'up' | 'down') => {
     saveSnapshot();
@@ -1236,7 +1280,29 @@ export function WorkflowEditorCanvas({
                           {message.role === 'user'
                             ? message.content
                             : <MarkdownPresentation content={message.content} />}
+                          {message.failure?.reason === 'output_limit' && namespace !== undefined && (
+                            <p className="mt-1 text-xs">
+                              Give it more room in{' '}
+                              <Link href={routes.settings(namespace)} className="font-medium underline">
+                                Settings → Models → Output budget
+                              </Link>
+                              .
+                            </p>
+                          )}
                         </div>
+                      )}
+                      {message.failure !== undefined
+                        && index === assistantMessages.length - 1
+                        && assistantLoading === false
+                        && assistantPlanning === false && (
+                        <button
+                          type="button"
+                          onClick={retryAssistantTurn}
+                          className="inline-flex w-fit items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Retry
+                        </button>
                       )}
                       {message.changes && (
                         <div className="inline-flex items-start gap-1.5 rounded-md border border-green-500/30 bg-green-500/10 px-2.5 py-1.5 text-xs text-green-700 dark:text-green-400">
