@@ -242,7 +242,11 @@ describe('WorkflowEditorCanvas — the assistant pane', () => {
 
     const link = await screen.findByRole('link', { name: /Output budget/ });
     expect(link.getAttribute('href')).toBe('/acme/settings');
-    expect(screen.getByText(/Settings → Models → Output budget/)).toBeTruthy();
+    // A new tab keeps this thread, its Retry and the unsaved canvas.
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.closest('p')?.textContent).toMatch(/opens in a new tab\), then Retry/);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
   it('re-sends the same turn on Retry, with the message once and none of the narration', async () => {

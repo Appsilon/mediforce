@@ -1282,11 +1282,17 @@ export function WorkflowEditorCanvas({
                             : <MarkdownPresentation content={message.content} />}
                           {message.failure?.reason === 'output_limit' && namespace !== undefined && (
                             <p className="mt-1 text-xs">
-                              Give it more room in{' '}
-                              <Link href={routes.settings(namespace)} className="font-medium underline">
-                                Settings → Models → Output budget
+                              {/* A new tab: leaving this page would drop the thread, its Retry and the unsaved canvas. */}
+                              Raise the{' '}
+                              <Link
+                                href={routes.settings(namespace)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium underline"
+                              >
+                                Output budget in Settings → Models
                               </Link>
-                              .
+                              {' '}(opens in a new tab), then Retry.
                             </p>
                           )}
                         </div>
