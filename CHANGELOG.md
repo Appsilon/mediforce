@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-10
+
+### Added
+
+- **Workflow Monitoring:** A new Monitoring tab on a workflow shows, for each step a person reviews, how many runs reached a decision, the first time acceptance rate, mean duration and a weekly or monthly trend. A diagram marks each reviewed step with its acceptance rate, the runs behind the numbers are listed underneath, and a read only Monitoring Assistant answers questions about the selected step ([#1755](https://github.com/Appsilon/mediforce/pull/1755)).
+- **Reasoning Effort:** Settings → Models has a Reasoning effort setting (Default, Low, Medium or High) next to Output budget, for the workspace and as a personal override. The platform assistants and Cowork chat use it. Default changes nothing. Set it from the CLI with `mediforce namespace update --reasoning-effort` or `mediforce namespace set-my-model-settings --reasoning-effort` ([#1877](https://github.com/Appsilon/mediforce/pull/1877)).
+- **Audit Trail in the CLI:** `mediforce audit list --namespace <handle>` prints a workspace's audit trail, newest first, page by page with `--limit` and `--cursor`, or as JSON with `--json`. With the platform API key it also reads the retained trail of a deleted workspace ([#1861](https://github.com/Appsilon/mediforce/pull/1861)).
+
+### Changed
+
+- **Disk Alert:** With host monitoring on, the "Filesystem predicted full within 7 days" alert now looks at the last 24 hours and only fires for disks over 70% full, so a single image pull no longer sets it off. Apply it with `uv run ops/grafana/apply-alert-rules.py` ([#1865](https://github.com/Appsilon/mediforce/pull/1865)).
+
+### Fixed
+
+- A failed Workflow Assistant reply stays in the conversation with the error and a Retry button, instead of a toast that disappeared before you came back. When the reply ran out of room, the message links to the Output budget setting, and Retry uses the new value ([#1876](https://github.com/Appsilon/mediforce/pull/1876)).
+- The sidebar shows the current release version right after a deploy instead of the previous one. If a server's `.env` sets `NEXT_PUBLIC_GIT_SHA` by hand, rename it to `MEDIFORCE_GIT_SHA` ([#1860](https://github.com/Appsilon/mediforce/pull/1860)).
+- When a reviewer requests changes, the agent is no longer told about form fields the reviewer left blank, and a request with no comment and only blank fields sends no feedback at all ([#1862](https://github.com/Appsilon/mediforce/pull/1862)).
+
 ## [1.5.0] - 2026-12-09
 
 ### Added
