@@ -776,7 +776,24 @@ describe('askWorkflowAssistant handler', () => {
     });
 
     await expect(askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope))
-      .rejects.toThrow(/ran out of room/i);
+      .rejects.toMatchObject({
+        message: expect.stringMatching(/ran out of room/i),
+        details: { reason: 'output_limit' },
+      });
+  });
+
+  it('tags a reply cut off with no tool calls as out of room, so the pane can point at the Output budget', async () => {
+    fetchSpy = mockOpenRouterResponse({
+      choices: [{ finish_reason: 'length', message: { content: 'I will add a step that', tool_calls: [] } }],
+    });
+
+    const scope = createTestScope({
+      namespaceSecretsRepo: fixedNamespaceSecrets({ OPENROUTER_API_KEY: 'or-test' }),
+      caller: userCaller('u-1', ['team-alpha']),
+    });
+
+    await expect(askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope))
+      .rejects.toMatchObject({ code: 'validation', details: { reason: 'output_limit' } });
   });
 });
 

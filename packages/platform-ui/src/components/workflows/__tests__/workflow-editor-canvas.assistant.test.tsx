@@ -12,6 +12,7 @@ const assistantState = vi.hoisted(() => ({
   askResolver: null as null | ((value: unknown) => void),
   askResult: null as null | { reply?: string; toolCalls?: unknown[] },
   planError: null as null | Error,
+  askError: null as null | Error,
 }));
 
 vi.mock('@/lib/mediforce', () => {
@@ -23,6 +24,7 @@ vi.mock('@/lib/mediforce', () => {
     },
     ask: (input: { messages: { role: string; content: string }[] }, options: { signal?: AbortSignal }) => {
       assistantState.askCalls.push({ messages: input.messages, signal: options.signal });
+      if (assistantState.askError !== null) return Promise.reject(assistantState.askError);
       if (assistantState.askResult !== null) return Promise.resolve(assistantState.askResult);
       return new Promise((resolve, reject) => {
         assistantState.askResolver = resolve;
@@ -34,7 +36,17 @@ vi.mock('@/lib/mediforce', () => {
   };
   const secrets = { list: () => Promise.resolve({ keys: secretState.keys }) };
   return {
-    ApiError: class ApiError extends Error {},
+    ApiError: class ApiError extends Error {
+      constructor(
+        public readonly status: number,
+        message: string,
+        public readonly body?: unknown,
+        public readonly code?: string,
+        public readonly details?: unknown,
+      ) {
+        super(message);
+      }
+    },
     mediforce: { assistant, secrets },
     mediforceSilent: { assistant, secrets },
   };
@@ -123,6 +135,7 @@ describe('WorkflowEditorCanvas — the assistant pane', () => {
     secretState.keys = ['OPENROUTER_API_KEY'];
     toastState.calls = [];
     assistantState.planError = null;
+    assistantState.askError = null;
     roleState.held = ['data-manager'];
     assistantState.plan = { plan: ['Poll SFTP, validate, then report.'], questions: [], phases: [] };
   });
@@ -171,14 +184,90 @@ describe('WorkflowEditorCanvas — the assistant pane', () => {
     expect(screen.queryByLabelText(/assistant needs a key|OPENROUTER_API_KEY/i)).toBeNull();
   });
 
-  it('reports a refused turn once, not once per call', async () => {
-    assistantState.planError = new ApiError('OPENROUTER_API_KEY not configured in workspace secrets');
+  it('keeps a refused turn in the thread with Retry, once, not once per call', async () => {
+    assistantState.planError = new ApiError(400, 'OPENROUTER_API_KEY not configured in workspace secrets', null, 'validation');
     openAssistant();
     fireEvent.change(screen.getByPlaceholderText(/ask ai to build/i), { target: { value: 'Build it.' } });
     fireEvent.click(screen.getByLabelText('Send message to the assistant'));
 
-    await waitFor(() => { expect(toastState.calls.length).toBe(1); });
+    const failure = await screen.findByText(/OPENROUTER_API_KEY not configured in workspace secrets/);
+    expect(failure.closest('[data-tone="warning"]')).not.toBeNull();
+    expect(screen.getAllByText(/OPENROUTER_API_KEY not configured/)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(toastState.calls).toHaveLength(0);
     expect(assistantState.askCalls).toHaveLength(0);
+  });
+
+  it('re-plans and builds a refused turn on Retry, without the failure or a second copy of the message', async () => {
+    assistantState.planError = new ApiError(400, 'OPENROUTER_API_KEY not configured in workspace secrets', null, 'validation');
+    assistantState.askResult = { reply: 'Built it.' };
+    openAssistant();
+    fireEvent.change(screen.getByPlaceholderText(/ask ai to build/i), { target: { value: 'Build it.' } });
+    fireEvent.click(screen.getByLabelText('Send message to the assistant'));
+    await screen.findByRole('button', { name: 'Retry' });
+
+    assistantState.planError = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await screen.findByText('Built it.');
+    expect(assistantState.planCalls[1]?.messages).toEqual([{ role: 'user', content: 'Build it.' }]);
+    expect(assistantState.askCalls[0]?.messages).toEqual([{ role: 'user', content: 'Build it.' }]);
+    expect(screen.getAllByText('Build it.')).toHaveLength(1);
+    expect(screen.queryByText(/OPENROUTER_API_KEY not configured/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('keeps a failed build in the thread with the server text and Retry, not a toast', async () => {
+    assistantState.askError = new ApiError(400, 'The model rejected the request.', null, 'validation');
+    openAssistant();
+    await ask('Build a CDISC validation workflow.');
+
+    const failure = await screen.findByText(/The model rejected the request\./);
+    expect(failure.closest('[data-tone="warning"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.queryByText(/Output budget/)).toBeNull();
+    expect(toastState.calls).toHaveLength(0);
+  });
+
+  it('points a build that ran out of room at the Output budget setting', async () => {
+    assistantState.askError = new ApiError(
+      400,
+      'The assistant ran out of room before it finished its answer, so nothing was applied.',
+      null,
+      'validation',
+      { reason: 'output_limit' },
+    );
+    openAssistant();
+    await ask('Build a CDISC validation workflow.');
+
+    const link = await screen.findByRole('link', { name: /Output budget/ });
+    expect(link.getAttribute('href')).toBe('/acme/settings');
+    // A new tab keeps this thread, its Retry and the unsaved canvas.
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.closest('p')?.textContent).toMatch(/opens in a new tab\), then Retry/);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('re-sends the same turn on Retry, with the message once and none of the narration', async () => {
+    assistantState.askError = new ApiError(400, 'The model rejected the request.', null, 'validation');
+    openAssistant();
+    await ask('Build a CDISC validation workflow.');
+    await screen.findByRole('button', { name: 'Retry' });
+
+    assistantState.askError = null;
+    assistantState.askResult = { reply: 'Built it.' };
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await screen.findByText('Built it.');
+    expect(assistantState.askCalls).toHaveLength(2);
+    expect(assistantState.askCalls[1]?.messages).toEqual([
+      { role: 'user', content: 'Build a CDISC validation workflow.' },
+    ]);
+    expect(assistantState.planCalls).toHaveLength(1);
+    expect(screen.getAllByText('Build a CDISC validation workflow.')).toHaveLength(1);
+    expect(screen.queryByText(/The model rejected the request\./)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
   it('says when a step it just wrote names a role nobody holds', () => {
@@ -275,5 +364,7 @@ describe('WorkflowEditorCanvas — the assistant pane', () => {
       expect(screen.getByText(/Stopped\. Nothing was changed on the canvas\./)).toBeTruthy();
     });
     expect(screen.queryByLabelText('Stop the assistant')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(toastState.calls).toHaveLength(0);
   });
 });
