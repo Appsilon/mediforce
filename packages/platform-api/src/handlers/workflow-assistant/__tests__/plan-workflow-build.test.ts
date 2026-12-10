@@ -66,6 +66,19 @@ describe('planWorkflowBuild', () => {
     expect(await maxTokensSent('high')).toBe(1_400);
   });
 
+  it('sends the workspace\'s reasoning effort', async () => {
+    fetchSpy = mockModel({ plan: ['One step'], questions: [], phases: ['Working'] });
+    const namespaceRepo = new InMemoryNamespaceRepo();
+    namespaceRepo.seedNamespace({ handle: 'team-alpha', type: 'organization', displayName: 'Alpha', createdAt: '2026-01-01T00:00:00.000Z', reasoningEffort: 'medium' });
+    const scoped = createTestScope({
+      namespaceSecretsRepo: fixedNamespaceSecrets({ OPENROUTER_API_KEY: 'or-test' }),
+      caller: userCaller('u-1', ['team-alpha']),
+      namespaceRepo,
+    });
+    await planWorkflowBuild(input, scoped);
+    expect((JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { reasoning?: unknown }).reasoning).toEqual({ effort: 'medium' });
+  });
+
   it('returns the plan, the questions and the phases for this build', async () => {
     fetchSpy = mockModel({
       plan: ['Poll the SFTP server on a 15-minute cron', 'Validate each delivery with a carried script'],

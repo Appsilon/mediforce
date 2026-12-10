@@ -30,8 +30,9 @@ const BRANDING_FIELDS = ['icon', 'logo', 'brandPrimaryColor', 'brandAccentColor'
 
 /**
  * Edit workspace `displayName`, `bio`, `icon`, `logo`, brand colors, and the
- * model settings: `outputBudget` (`'default'` clears it) and `defaultModel`
- * (`null` clears it), both allowed on a personal workspace too.
+ * model settings: `outputBudget` and `reasoningEffort` (`'default'` clears
+ * each) and `defaultModel` (`null` clears it), all allowed on a personal
+ * workspace too.
  * Owner/admin only. Two-state semantics: undefined leaves the field untouched,
  * any string overwrites it (empty string is the cleared state for `bio`, `logo`,
  * and the brand colors — cleared branding falls back to the icon + default
@@ -70,6 +71,9 @@ export async function updateNamespace(
     ...(input.bio !== undefined ? { bio: input.bio } : {}),
     ...(input.outputBudget !== undefined
       ? { outputBudget: input.outputBudget === 'default' ? null : input.outputBudget }
+      : {}),
+    ...(input.reasoningEffort !== undefined
+      ? { reasoningEffort: input.reasoningEffort === 'default' ? null : input.reasoningEffort }
       : {}),
     ...(input.defaultModel !== undefined ? { defaultModel: input.defaultModel } : {}),
   };
@@ -405,6 +409,7 @@ export async function setMyModelSettings(
 
   const settings = {
     ...(input.outputBudget !== undefined ? { outputBudget: input.outputBudget } : {}),
+    ...(input.reasoningEffort !== undefined ? { reasoningEffort: input.reasoningEffort } : {}),
     ...(input.defaultModel !== undefined ? { defaultModel: input.defaultModel } : {}),
   };
   await scope.workspaces.setMemberModelSettings(input.handle, uid, settings);
@@ -419,8 +424,13 @@ export async function setMyModelSettings(
     outputSnapshot: {
       handle: input.handle,
       uid,
-      previous: { outputBudget: member.outputBudget ?? null, defaultModel: member.defaultModel ?? null },
+      previous: {
+        outputBudget: member.outputBudget ?? null,
+        reasoningEffort: member.reasoningEffort ?? null,
+        defaultModel: member.defaultModel ?? null,
+      },
       outputBudget: updated.outputBudget ?? null,
+      reasoningEffort: updated.reasoningEffort ?? null,
       defaultModel: updated.defaultModel ?? null,
     },
     basis: 'Member set their own model settings via API',

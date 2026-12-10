@@ -6,6 +6,7 @@ import {
   BrandColorSchema,
   WorkspaceLogoSchema,
   OutputBudgetSchema,
+  ReasoningEffortSchema,
   DefaultModelIdSchema,
 } from '@mediforce/platform-core';
 
@@ -61,6 +62,7 @@ const UpdateNamespaceFieldsSchema = z.object({
   brandPrimaryColor: BrandColorSchema.optional(),
   brandAccentColor: BrandColorSchema.optional(),
   outputBudget: OutputBudgetSchema.optional(),
+  reasoningEffort: ReasoningEffortSchema.optional(),
   defaultModel: DefaultModelIdSchema.nullable().optional(),
 });
 const atLeastOneUpdateField = (v: z.infer<typeof UpdateNamespaceFieldsSchema>): boolean =>
@@ -71,9 +73,10 @@ const atLeastOneUpdateField = (v: z.infer<typeof UpdateNamespaceFieldsSchema>): 
   v.brandPrimaryColor !== undefined ||
   v.brandAccentColor !== undefined ||
   v.outputBudget !== undefined ||
+  v.reasoningEffort !== undefined ||
   v.defaultModel !== undefined;
 const atLeastOneUpdateFieldMessage =
-  'At least one of displayName, bio, icon, logo, brandPrimaryColor, brandAccentColor, outputBudget, defaultModel must be provided';
+  'At least one of displayName, bio, icon, logo, brandPrimaryColor, brandAccentColor, outputBudget, reasoningEffort, defaultModel must be provided';
 
 export const UpdateNamespaceBodySchema = UpdateNamespaceFieldsSchema.refine(
   atLeastOneUpdateField,
@@ -94,11 +97,12 @@ export type UpdateNamespaceOutput = z.infer<typeof UpdateNamespaceOutputSchema>;
  */
 const MyModelSettingsFieldsSchema = z.object({
   outputBudget: OutputBudgetSchema.nullable().optional(),
+  reasoningEffort: ReasoningEffortSchema.nullable().optional(),
   defaultModel: DefaultModelIdSchema.nullable().optional(),
 });
 const atLeastOneModelSetting = (v: z.infer<typeof MyModelSettingsFieldsSchema>): boolean =>
-  v.outputBudget !== undefined || v.defaultModel !== undefined;
-const atLeastOneModelSettingMessage = 'At least one of outputBudget, defaultModel must be provided';
+  v.outputBudget !== undefined || v.reasoningEffort !== undefined || v.defaultModel !== undefined;
+const atLeastOneModelSettingMessage = 'At least one of outputBudget, reasoningEffort, defaultModel must be provided';
 
 export const SetMyModelSettingsBodySchema = MyModelSettingsFieldsSchema.refine(
   atLeastOneModelSetting,

@@ -18,6 +18,7 @@ import {
   type WorkflowSettings,
   type WorkflowStep,
   type WorkflowDefinition,
+  type ReasoningEffort,
 } from '@mediforce/platform-core';
 import { validateStepGraph } from '@mediforce/workflow-engine';
 import type {
@@ -251,6 +252,7 @@ const StuckReplySchema = z.object({
 async function askWhatItCouldNotResolve(
   model: string,
   maxTokens: number,
+  reasoningEffort: ReasoningEffort,
   apiKey: string,
   messages: OpenRouterChatMessage[],
   errors: string[],
@@ -260,6 +262,7 @@ async function askWhatItCouldNotResolve(
       model,
       apiKey,
       maxTokens,
+      reasoningEffort,
       messages: [
         ...messages,
         {
@@ -314,7 +317,7 @@ export async function askWorkflowAssistant(
   const maxTokens = await resolveOutputTokens(scope.models, modelSettings, { model, defaultTokens: ASSISTANT_MAX_OUTPUT_TOKENS });
 
   for (let iteration = 0; iteration < MAX_TOOL_LOOP_ITERATIONS; iteration++) {
-    const response = await callOpenRouter({ model, messages, apiKey, tools, maxTokens });
+    const response = await callOpenRouter({ model, messages, apiKey, tools, maxTokens, reasoningEffort: modelSettings.reasoningEffort });
     const truncated = response.finishReason === 'length';
 
     if (response.toolCalls.length === 0) {
@@ -456,7 +459,7 @@ export async function askWorkflowAssistant(
     defaultTokens: STUCK_REPLY_MAX_OUTPUT_TOKENS,
     raiseOnly: true,
   });
-  const stuck = await askWhatItCouldNotResolve(model, stuckMaxTokens, apiKey, messages, lastErrors);
+  const stuck = await askWhatItCouldNotResolve(model, stuckMaxTokens, modelSettings.reasoningEffort, apiKey, messages, lastErrors);
   if (stuck !== null) {
     return stuck.questions.length > 0
       ? { reply: stuck.reply, questions: stuck.questions }

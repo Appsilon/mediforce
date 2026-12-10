@@ -6,7 +6,7 @@ type ScriptedTurn = { content?: string; toolCalls?: Array<{ name: string; argume
 
 /** Fakes OpenRouter at `fetch`, one scripted turn per request, and keeps each request body. */
 function scriptOpenRouter(turns: ScriptedTurn[]) {
-  const bodies: Array<{ messages: Array<{ role: string; content: string }>; tools?: unknown[] }> = [];
+  const bodies: Array<{ messages: Array<{ role: string; content: string }>; tools?: unknown[]; reasoning?: unknown }> = [];
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
     bodies.push(JSON.parse(String(init.body)));
     const turn = turns.shift() ?? { content: 'done' };
@@ -34,6 +34,7 @@ const config = {
   platformTools: { read_count: z.object({}) },
   maxIterations: 4,
   maxTokens: 500,
+  reasoningEffort: 'default' as const,
 };
 
 describe('runProposalToolLoop', () => {
@@ -64,6 +65,16 @@ describe('runProposalToolLoop', () => {
     expect(bodies).toHaveLength(5);
     expect(bodies[4]!.tools).toBeUndefined();
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('sends the caller\'s reasoning effort on every call, the partial summary included', async () => {
+    const invalid = { toolCalls: [{ name: 'propose_note', arguments: { text: 1 } }] };
+    const bodies = scriptOpenRouter([invalid, invalid, invalid, { content: 'Summary.' }]);
+    await runProposalToolLoop({
+      ...config, reasoningEffort: 'low', maxIterations: 32, messages: [{ role: 'user', content: 'go' }], executePlatformTool: vi.fn(),
+    });
+    expect(bodies).toHaveLength(4);
+    expect(bodies.map((body) => body.reasoning)).toEqual(bodies.map(() => ({ effort: 'low' })));
   });
 
   it('resets repeated validation failures after a successful call and allows correction', async () => {

@@ -207,6 +207,7 @@ export async function askAgentAssistant(
     reviewProposal: (toolName, args) => reviewAgentProposal(toolName, args, scope, input.namespace),
     maxIterations: MAX_TOOL_LOOP_ITERATIONS,
     maxTokens,
+    reasoningEffort: modelSettings.reasoningEffort,
     onProgress,
   });
 

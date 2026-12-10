@@ -262,6 +262,7 @@ async function runToolLoop(args: ToolLoopArgs): Promise<ToolLoopResult> {
       tools,
       apiKey: ctx.openRouterKey,
       maxTokens,
+      reasoningEffort: ctx.modelSettings.reasoningEffort,
     });
     agentText = response.content;
     if (COWORK_DEBUG) console.log(`[cowork-chat] LLM response: text=${agentText.length}chars toolCalls=[${response.toolCalls.map(tc => tc.function.name).join(', ')}]`);

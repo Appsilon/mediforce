@@ -160,6 +160,24 @@ describe('askWorkflowAssistant handler', () => {
     expect(request.max_tokens).toBe(16_000);
   });
 
+  it('sends the member\'s own reasoning effort over the workspace\'s', async () => {
+    fetchSpy = mockOpenRouterResponse({ choices: [{ message: { content: 'Sure.', tool_calls: [] } }] });
+    const joinedAt = '2026-01-01T00:00:00.000Z';
+    const namespaceRepo = new InMemoryNamespaceRepo();
+    namespaceRepo.seedNamespace({ handle: 'team-alpha', type: 'organization', displayName: 'Alpha', createdAt: joinedAt, reasoningEffort: 'low' });
+    namespaceRepo.seedMember('team-alpha', { uid: 'u-1', role: 'member', joinedAt, reasoningEffort: 'high' });
+    const scope = createTestScope({
+      namespaceSecretsRepo: fixedNamespaceSecrets({ OPENROUTER_API_KEY: 'or-test' }),
+      caller: userCaller('u-1', ['team-alpha']),
+      namespaceRepo,
+    });
+
+    await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { reasoning?: unknown };
+    expect(request.reasoning).toEqual({ effort: 'high' });
+  });
+
   it('returns a plain-text reply when the model makes no tool call', async () => {
     fetchSpy = mockOpenRouterResponse({
       choices: [{ message: { content: 'Sure, what should it do?', tool_calls: [] } }],
