@@ -102,10 +102,19 @@ export default function WorkspaceConfigPage() {
 
         <ModelSettingsSection
           handle={handle}
-          workspace={{ outputBudget: namespace.outputBudget ?? 'default', defaultModel: namespace.defaultModel }}
+          workspace={{
+            outputBudget: namespace.outputBudget ?? 'default',
+            defaultModel: namespace.defaultModel,
+            reasoningEffort: namespace.reasoningEffort ?? 'default',
+          }}
           canEditWorkspace={canEditProfile}
           member={members.length > 1 && user !== null && currentUserMember !== undefined
-            ? { uid: user.id, outputBudget: currentUserMember.outputBudget, defaultModel: currentUserMember.defaultModel }
+            ? {
+              uid: user.id,
+              outputBudget: currentUserMember.outputBudget,
+              defaultModel: currentUserMember.defaultModel,
+              reasoningEffort: currentUserMember.reasoningEffort,
+            }
             : undefined}
           onError={setDangerError}
         />

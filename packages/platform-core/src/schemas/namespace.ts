@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OutputBudgetSchema } from './output-budget';
+import { ReasoningEffortSchema } from './reasoning-effort';
 import { DefaultModelIdSchema } from './model-registry';
 
 export const NamespaceTypeSchema = z.enum(['personal', 'organization']);
@@ -47,6 +48,7 @@ export const NamespaceSchema = z.object({
   linkedUserId: z.string().optional(),
   bio: z.string().optional(),
   outputBudget: OutputBudgetSchema.optional(),
+  reasoningEffort: ReasoningEffortSchema.optional(),
   defaultModel: DefaultModelIdSchema.optional(),
   createdAt: z.string().datetime(),
 });
@@ -57,6 +59,7 @@ export const NamespaceMemberSchema = z.object({
   displayName: z.string().optional(),
   avatarUrl: z.string().url().optional(),
   outputBudget: OutputBudgetSchema.optional(),
+  reasoningEffort: ReasoningEffortSchema.optional(),
   defaultModel: DefaultModelIdSchema.optional(),
   joinedAt: z.string().datetime(),
 });
@@ -74,30 +77,38 @@ export type NamespaceMembership = z.infer<typeof NamespaceMembershipSchema>;
 /** A member's own model settings in a workspace. `undefined` leaves a field; `null` clears it. */
 export interface MemberModelSettingsUpdate {
   readonly outputBudget?: NamespaceMember['outputBudget'] | null;
+  readonly reasoningEffort?: NamespaceMember['reasoningEffort'] | null;
   readonly defaultModel?: string | null;
 }
 
-export function withMemberModelSettings<Member extends Pick<NamespaceMember, 'outputBudget' | 'defaultModel'>>(
+export function withMemberModelSettings<Member extends Pick<NamespaceMember, 'outputBudget' | 'reasoningEffort' | 'defaultModel'>>(
   member: Member,
   settings: MemberModelSettingsUpdate,
 ): Member {
   const next: Member = { ...member };
   if (settings.outputBudget === null) delete next.outputBudget;
   else if (settings.outputBudget !== undefined) next.outputBudget = settings.outputBudget;
+  if (settings.reasoningEffort === null) delete next.reasoningEffort;
+  else if (settings.reasoningEffort !== undefined) next.reasoningEffort = settings.reasoningEffort;
   if (settings.defaultModel === null) delete next.defaultModel;
   else if (settings.defaultModel !== undefined) next.defaultModel = settings.defaultModel;
   return next;
 }
 
-type ModelSettingsFields = Pick<NamespaceMember, 'outputBudget' | 'defaultModel'>;
+type ModelSettingsFields = Pick<NamespaceMember, 'outputBudget' | 'reasoningEffort' | 'defaultModel'>;
 
 /** What a member's calls in a workspace get: each of their own settings, else the workspace's. */
 export function effectiveModelSettings(
   workspace: ModelSettingsFields | null | undefined,
   member: ModelSettingsFields | null | undefined,
-): { outputBudget: NonNullable<NamespaceMember['outputBudget']>; defaultModel: string | undefined } {
+): {
+  outputBudget: NonNullable<NamespaceMember['outputBudget']>;
+  defaultModel: string | undefined;
+  reasoningEffort: NonNullable<NamespaceMember['reasoningEffort']>;
+} {
   return {
     outputBudget: member?.outputBudget ?? workspace?.outputBudget ?? 'default',
+    reasoningEffort: member?.reasoningEffort ?? workspace?.reasoningEffort ?? 'default',
     defaultModel: member?.defaultModel ?? workspace?.defaultModel,
   };
 }

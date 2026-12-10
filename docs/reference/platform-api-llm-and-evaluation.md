@@ -179,7 +179,7 @@ through the partial path.
 
 ## Model settings
 
-`services/model-settings.ts` owns both settings. A handler calls
+`services/model-settings.ts` owns the three settings. A handler calls
 `loadModelSettings` once per request with the caller's `userId`
 (`callerUserId`): it reads the workspace and the member and returns
 `effectiveModelSettings` (platform-core), each of the member's own settings,
@@ -206,6 +206,21 @@ before budgets existed, passes `capAtModelLimit` to stay capped at every budget.
 A member sets their own budget with `setMyModelSettings`
 (`PUT /api/namespaces/:handle/model-settings`); the workspace budget rides on
 `updateNamespace`.
+
+**Reasoning effort.** `reasoningEffort` (`default | low | medium | high`,
+platform-core `schemas/reasoning-effort.ts`) is how hard the model thinks before
+it answers; its reasoning tokens count against `max_tokens`. `callOpenRouter`
+takes it as `reasoningEffort` and sends `reasoning: { effort }` only when it is
+not `default`, so an unset workspace sends no `reasoning` field. It never sends
+`reasoning.max_tokens`, which current Claude models ignore, and never sets
+`provider.require_parameters` for it: OpenRouter drops `reasoning` for a model
+that doesn't reason. The workflow assistant (build, stuck question, plan), the
+shared assistant tool loop (`assistant-core/tool-loop.ts`, so the evaluation,
+agent and monitoring assistants, summary call included) and cowork chat pass
+the caller's effective effort. The eval judge, voice synthesis and agent steps
+don't. A member sets their own with `setMyModelSettings` (`null` follows the
+workspace); the workspace effort rides on `updateNamespace`, where `default`
+clears it.
 
 **Default model.** A call nobody saved a model for (cowork chat, voice
 synthesis, the evaluation, workflow and agent assistants, the workflow build

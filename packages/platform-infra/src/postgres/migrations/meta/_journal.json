@@ -687,6 +687,13 @@
       "when": 1789641864500,
       "tag": "0097_deployment_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1789641864600,
+      "tag": "0098_reasoning_effort",
+      "breakpoints": true
     }
   ]
 }

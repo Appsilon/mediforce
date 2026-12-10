@@ -1,4 +1,4 @@
-import type { MemberModelSettingsUpdate, Namespace, NamespaceMember, NamespaceMembership, OutputBudget } from '../schemas/index';
+import type { MemberModelSettingsUpdate, Namespace, NamespaceMember, NamespaceMembership, OutputBudget, ReasoningEffort } from '../schemas/index';
 
 /**
  * Patch shape for `updateNamespace`. `undefined` means "leave unchanged";
@@ -15,6 +15,8 @@ export interface NamespaceUpdates {
   readonly avatarUrl?: string;
   /** `null` clears it back to the default. */
   readonly outputBudget?: OutputBudget | null;
+  /** `null` clears it back to the model's own effort. */
+  readonly reasoningEffort?: ReasoningEffort | null;
   /** `null` clears it back to the platform default. */
   readonly defaultModel?: string | null;
 }

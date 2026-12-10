@@ -720,6 +720,14 @@ describe('updateNamespace default model', () => {
   });
 });
 
+describe('updateNamespace reasoning effort', () => {
+  it('sets the workspace reasoning effort and clears it with default', async () => {
+    const scope = createTestScope({ namespaceRepo: seededRepo(), caller: ownerCaller });
+    expect((await updateNamespace({ handle: HANDLE, reasoningEffort: 'low' }, scope)).namespace.reasoningEffort).toBe('low');
+    expect((await updateNamespace({ handle: HANDLE, reasoningEffort: 'default' }, scope)).namespace.reasoningEffort).toBeUndefined();
+  });
+});
+
 describe('setMyModelSettings handler', () => {
   let namespaceRepo: InMemoryNamespaceRepo;
   let auditRepo: InMemoryAuditRepository;
@@ -744,6 +752,14 @@ describe('setMyModelSettings handler', () => {
       'namespace.member_model_settings_changed',
       'namespace.member_model_settings_changed',
     ]);
+  });
+
+  it('sets and clears their own reasoning effort, and audits what it was before', async () => {
+    const scope = createTestScope({ namespaceRepo, auditRepo, modelRegistryRepo: models, caller: memberCaller });
+    expect((await setMyModelSettings({ handle: HANDLE, reasoningEffort: 'high' }, scope)).member.reasoningEffort).toBe('high');
+    expect((await setMyModelSettings({ handle: HANDLE, reasoningEffort: null }, scope)).member.reasoningEffort).toBeUndefined();
+    const [, cleared] = await auditRepo.getAll();
+    expect(cleared?.outputSnapshot).toMatchObject({ previous: { reasoningEffort: 'high' }, reasoningEffort: null });
   });
 
   it('refuses a retired or tool-less default model', async () => {
