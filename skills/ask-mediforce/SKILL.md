@@ -20,7 +20,7 @@ recommending that a step be skipped.
    - new or changed API operation → `/add-endpoint`
    - schema change → `/db-migration`
    - new env var or toggle → `/add-env-var`
-   - a workflow package (`.wd.json`) → `/design-workflow`
+   - a workflow package (`.wd.json`) → `/design-workflow`; written straight away, no design round → `/write-workflow`
    - calling the platform, running it locally, a missing CLI command → `/use-mediforce`
 4. **Docs** — `/sync-docs`; the pre-push hook backs it up.
 5. **Review** — in a fresh context: `/self-review` or a separate session;
