@@ -85,6 +85,7 @@ export const evalRunEstimateCommand = defineCommand({
     version: { type: 'string', description: 'Workflow Definition version whose step runs (default: the runnable one)' },
     dataset: { type: 'string', description: 'Eval Dataset version id (default: the newest)' },
     trials: { type: 'string', description: 'Trials per case (default: 3)' },
+    'agent-suite': { type: 'boolean', description: 'Read the Dataset, Evaluators and Acceptance Criteria from the step\'s Agent instead of its own (ADR-0029 D10); only its workflow\'s entry step' },
     ...VARIANT_ARGS,
   },
   async run({ args, output, mediforce, jsonMode }) {
@@ -99,6 +100,7 @@ export const evalRunEstimateCommand = defineCommand({
       ...(version !== undefined ? { definitionVersion: version } : {}),
       ...(args.dataset !== undefined ? { datasetVersionId: args.dataset } : {}),
       ...(trials !== undefined ? { trialsPerCase: trials } : {}),
+      ...(args['agent-suite'] === true ? { suiteFromAgent: true } : {}),
       ...variantFrom(args),
     });
     if (jsonMode) {
@@ -122,6 +124,7 @@ export const evalRunPrepareCommand = defineCommand({
     trials: { type: 'string', description: 'Trials per case (default: 3)' },
     concurrency: { type: 'string', description: 'Trials at once (default: 2)' },
     budget: { type: 'string', description: 'Spend cap in USD (default: 1.5× the estimate)' },
+    'agent-suite': { type: 'boolean', description: 'Read the Dataset, Evaluators and Acceptance Criteria from the step\'s Agent instead of its own (ADR-0029 D10); only its workflow\'s entry step' },
     ...VARIANT_ARGS,
   },
   async run({ args, output, mediforce, jsonMode }) {
@@ -139,6 +142,7 @@ export const evalRunPrepareCommand = defineCommand({
       ...(trials !== undefined ? { trialsPerCase: trials } : {}),
       ...(concurrency !== undefined ? { concurrency } : {}),
       ...(args.budget !== undefined ? { budgetUsd: Number(args.budget) } : {}),
+      ...(args['agent-suite'] === true ? { suiteFromAgent: true } : {}),
       ...variantFrom(args),
     });
     if (jsonMode) {

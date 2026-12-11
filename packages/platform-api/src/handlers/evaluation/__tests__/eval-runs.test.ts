@@ -79,9 +79,9 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   }
 
   it('freezes the Evaluators with whether they count, runs MCP live and needs 100% pass by default, and needs a budget without an estimate', async () => {
-    await expect(prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2 }, scope)).rejects.toThrow(/set budgetUsd/);
+    await expect(prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, suiteFromAgent: false }, scope)).rejects.toThrow(/set budgetUsd/);
 
-    const { evalRun, trials, report } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5 }, scope);
+    const { evalRun, trials, report } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5, suiteFromAgent: false }, scope);
 
     expect(evalRun).toMatchObject({ status: 'prepared', trialsPerCase: 2, budgetUsd: 5, definitionVersion: 1 });
     expect(evalRun.evaluators.map((evaluator) => [evaluator.name, evaluator.counted, evaluator.reason])).toEqual([
@@ -99,7 +99,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
     await setEvaluationBrief({ ...STEP, text: 'Grades AEs for the DSMB.', origin: 'user' }, scope);
     await setAcceptanceCriteria({ ...STEP, criteria: { minPassRate: 0.9 }, origin: 'user' }, scope);
 
-    const { evalRun, trials } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5 }, scope);
+    const { evalRun, trials } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5, suiteFromAgent: false }, scope);
 
     expect(evalRun.fingerprint).not.toBeNull();
     expect(evalRun).toMatchObject({ acceptanceCriteria: { minPassRate: 0.9 } });
@@ -108,7 +108,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   });
 
   describe('refuses a step whose model is a moving alias (ADR-0023 D5)', () => {
-    const run = { ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 };
+    const run = { ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false };
     const ALIAS = '~anthropic/claude-sonnet-latest';
 
     async function setGraderModel(foundationModel: string) {
@@ -169,7 +169,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
 
     await setMcpEvalPolicy({ ...AGENT, env }, scope);
 
-    const { evalRun } = await prepareEvalRun({ ...AGENT, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...AGENT, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     expect(evalRun.env).toEqual(env);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
@@ -196,13 +196,13 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
     await saveEvalDataset(AGENT, scope);
     await setMcpEvalPolicy({ ...AGENT, env: { ANTHROPIC_BASE_URL: 'https://openrouter.ai/api' } }, scope);
 
-    const { evalRun } = await prepareEvalRun({ ...AGENT, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...AGENT, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
 
     expect((await getStepQualification(AGENT, scope)).fingerprint.hash).toBe(evalRun.fingerprint?.hash);
   });
 
   it('refuses to start without the person confirming the budget', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
 
     await expect(startEvalRun({ evalRunId: evalRun.id }, scope)).rejects.toBeInstanceOf(ValidationError);
     await expect(startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 4 }, scope)).rejects.toBeInstanceOf(ValidationError);
@@ -211,7 +211,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   });
 
   it('runs every trial as a single-step run, scores it, and reports the Scores', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5, suiteFromAgent: false }, scope);
     const started = await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
     expect(started.evalRun.status).toBe('running');
@@ -254,7 +254,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   });
 
   it('stops starting trials once spend reaches the budget', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 1 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 1, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 1 }, scope);
 
     await finishTrial(kicker.kicks[0]!.instanceId, { findings: [] }, 0.6);
@@ -267,7 +267,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   });
 
   it('cancels: pending trials are skipped and a cancelled run cannot be cancelled again', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     const { evalRun: cancelled, report } = await cancelEvalRun({ evalRunId: evalRun.id }, scope);
 
     expect(cancelled.status).toBe('cancelled');
@@ -289,19 +289,19 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
     }));
     await fixture.processRepo.setDefaultWorkflowVersion(NAMESPACE, WORKFLOW, 2);
 
-    await expect(prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope)).rejects.toBeInstanceOf(NotFoundError);
-    const { evalRun: prepared } = await prepareEvalRun({ ...STEP, definitionVersion: 1, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    await expect(prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope)).rejects.toBeInstanceOf(NotFoundError);
+    const { evalRun: prepared } = await prepareEvalRun({ ...STEP, definitionVersion: 1, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     const { evalRun: started } = await startEvalRun({ evalRunId: prepared.id, confirmedBudgetUsd: 5 }, scope);
     expect(started).toMatchObject({ definitionVersion: 1, status: 'running' });
     expect((await cancelEvalRun({ evalRunId: prepared.id }, scope)).evalRun.status).toBe('cancelled');
     expect((await listEvalRuns(STEP, scope)).evalRuns.map((run) => run.id)).toEqual([prepared.id]);
 
     await fixture.processRepo.setVersionArchived(NAMESPACE, WORKFLOW, 1, true);
-    await expect(prepareEvalRun({ ...STEP, definitionVersion: 1, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope)).rejects.toThrow(/v1 is archived/);
+    await expect(prepareEvalRun({ ...STEP, definitionVersion: 1, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope)).rejects.toThrow(/v1 is archived/);
   });
 
   it('still scores and charges a trial that was running when the run was cancelled', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const storeAcceptance = vi.spyOn(fixture.evaluationRepo, 'setEvalRunAcceptance');
     const { evalRun: justCancelled } = await cancelEvalRun({ evalRunId: evalRun.id }, scope);
@@ -340,7 +340,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
 
   it('charges each LLM judge call to its trial and to the run\'s spend, and keeps it on the Score', async () => {
     await withJudge([{ id: 'anthropic/claude-haiku-4.5', pricing: { input: 0.000001, output: 0.000005 } }]);
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 2, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 2, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
     for (const kick of kicker.kicks) await finishTrial(kick.instanceId, { findings: [] }, 0.25);
@@ -359,7 +359,7 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
 
   it('says so on the trial when the judge\'s model has no registry price', async () => {
     await withJudge([]);
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
     await finishTrial(kicker.kicks[0]!.instanceId, { findings: [] }, 0.25);
@@ -370,11 +370,63 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
   });
 
   it('keeps trial Agent Runs out of the step\'s production runs', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     await finishTrial(kicker.kicks[0]!.instanceId, { findings: [] }, 0.1);
 
     const { runs } = await listStepAgentRuns({ ...STEP, limit: 20 }, scope);
     expect(runs.map((run) => run.id).sort()).toEqual([GRADED_RUN, UNGRADED_RUN].sort());
+  });
+
+  describe('running the entry Step\'s Agent\'s suite (ADR-0029 D10)', () => {
+    const AGENT = { kind: 'agent', namespace: NAMESPACE, workflowName: null, stepId: null, agentId: 'ae-grader' } as const;
+    const ENTRY_WORKFLOW = 'ae-grading-entry';
+    const ENTRY_STEP = { kind: 'step', namespace: NAMESPACE, workflowName: ENTRY_WORKFLOW, stepId: 'grade', agentId: null } as const;
+
+    beforeEach(async () => {
+      const agent = await fixture.agentDefinitionRepo.getById('ae-grader');
+      await fixture.agentDefinitionRepo.upsert('ae-grader', { ...agent!, runtimeId: 'claude-code-agent' });
+      await fixture.processRepo.saveWorkflowDefinition(buildWorkflowDefinition({
+        name: ENTRY_WORKFLOW,
+        namespace: NAMESPACE,
+        steps: [
+          { id: 'grade', name: 'Grade', type: 'creation', executor: 'agent', agentId: 'ae-grader', agent: { prompt: 'Grade each AE, briefly.' } },
+          { id: 'done', name: 'Done', type: 'terminal', executor: 'human' },
+        ],
+        transitions: [{ from: 'grade', to: 'done' }],
+      }));
+      await createEvaluator({ ...AGENT, name: 'agent-findings-present', rule: 'The result lists findings.', check: { kind: 'schema', schema: { required: ['findings'] } }, origin: 'user' }, scope);
+      await createEvalCase({
+        ...AGENT,
+        name: 'Agent case',
+        input: { triggerPayload: { studyId: 'CDISCPILOT01' }, previousStepOutputs: {} },
+        workspaceSeedCommit: null,
+        expectation: 'positive',
+        expectedOutput: null, comparison: 'exact', agreementInstructions: null, evaluatorIds: null,
+        split: 'dev',
+        containsProductionData: false,
+        origin: 'user',
+      }, scope);
+      await saveEvalDataset(AGENT, scope);
+      await setAcceptanceCriteria({ ...AGENT, criteria: { minPassRate: 0.9 }, origin: 'user' }, scope);
+    });
+
+    it('prepares the Step\'s own run from its Agent\'s suite, the verdict still the Step\'s own', async () => {
+      const { evalRun } = await prepareEvalRun({ ...ENTRY_STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: true }, scope);
+
+      expect(evalRun).toMatchObject({ workflowName: ENTRY_WORKFLOW, stepId: 'grade', agentId: null, agentVersion: null, definitionVersion: 1 });
+      expect(evalRun.evaluators.map((evaluator) => evaluator.name)).toEqual(['agent-findings-present']);
+      expect(evalRun.acceptanceCriteria).toMatchObject({ minPassRate: 0.9 });
+    });
+
+    it('refuses a Step that is not its workflow\'s entry step', async () => {
+      await expect(prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: true }, scope))
+        .rejects.toThrow(/entry step/);
+    });
+
+    it('refuses an Agent subject, which already runs its own suite', async () => {
+      await expect(prepareEvalRun({ ...AGENT, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: true }, scope))
+        .rejects.toThrow(/already runs its own suite/);
+    });
   });
 });

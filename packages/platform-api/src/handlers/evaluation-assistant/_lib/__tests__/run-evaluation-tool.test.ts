@@ -338,7 +338,7 @@ describe('executeEvaluationTool', () => {
       origin: 'user',
     }, scope);
     await saveEvalDataset(STEP, scope);
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1, suiteFromAgent: false }, scope);
 
     await expect(executeEvaluationTool('get_eval_run_report', { evalRunId: evalRun.id }, scope, {
       ...context, step: { ...STEP, namespace: 'pharma-b' },

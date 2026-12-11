@@ -2015,11 +2015,12 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
   const [trialsText, setTrialsText] = React.useState('3');
   const [budgetText, setBudgetText] = React.useState('');
   const [confirming, setConfirming] = React.useState(false);
+  const [suiteFromAgent, setSuiteFromAgent] = React.useState(false);
   const trials = parseTrialsPerCase(trialsText);
   const budgetUsd = parseBudgetUsd(budgetText);
   const [nextDataset] = datasets.data?.datasets ?? [];
   const casesUnsaved = hasUnsavedCases(cases, nextDataset);
-  const estimate = useEvalRunEstimate(step, definitionVersion, nextDataset !== undefined && casesUnsaved === false ? trials : null);
+  const estimate = useEvalRunEstimate(step, definitionVersion, nextDataset !== undefined && casesUnsaved === false ? trials : null, suiteFromAgent);
   const budget: BudgetChoice = budgetUsd === null
     ? { kind: 'auto', suggestedUsd: estimate.data?.suggestedBudgetUsd ?? null }
     : { kind: 'set', budgetUsd };
@@ -2030,6 +2031,7 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
       ...(definitionVersion === null ? {} : { definitionVersion }),
       trialsPerCase: trials ?? undefined,
       ...(budgetUsd === null ? {} : { budgetUsd }),
+      ...(suiteFromAgent ? { suiteFromAgent: true } : {}),
     });
     const confirmedBudgetUsd = budget.kind === 'set' ? budget.budgetUsd : budget.suggestedUsd ?? undefined;
     return mediforce.evaluation.startRun({ evalRunId: prepared.evalRun.id, confirmedBudgetUsd });
@@ -2048,6 +2050,12 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
         <label className="flex items-center gap-1">Budget $
           <input type="number" min={0} step={0.01} className={cn(inputClass, 'w-24')} placeholder="auto" value={budgetText} onChange={(event) => setBudgetText(event.target.value)} />
         </label>
+        {step.kind === 'step' && (
+          <label className="flex items-center gap-1" title="Read the Dataset, Evaluators and Acceptance Criteria from this step's Agent instead of its own (ADR-0029 D10); only on the workflow's entry step">
+            <input type="checkbox" checked={suiteFromAgent} onChange={(event) => setSuiteFromAgent(event.target.checked)} data-testid="eval-run-agent-suite" />
+            Run the Agent's suite
+          </label>
+        )}
         {estimateLabel !== null && (
           <span className="tabular-nums text-muted-foreground" data-testid="eval-run-estimate">{estimateLabel}</span>
         )}
