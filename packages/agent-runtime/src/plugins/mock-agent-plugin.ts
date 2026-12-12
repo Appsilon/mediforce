@@ -1,5 +1,12 @@
 import type { PluginCapabilityMetadata } from '@mediforce/platform-core';
-import type { AgentContext, StepExecutorPlugin, EmitFn, WorkflowAgentContext } from '../interfaces/step-executor-plugin';
+import {
+  MOCK_AGENT_PLUGIN_NAME,
+  type AgentContext,
+  type StepExecutorPlugin,
+  type EmitFn,
+  type WorkflowAgentContext,
+} from '../interfaces/step-executor-plugin';
+import { mockResultForOutputSchema } from '../runner/output-schema';
 import { isWorkflowAgentContext } from './container-plugin';
 
 /**
@@ -20,7 +27,7 @@ export class MockAgentPlugin implements StepExecutorPlugin {
   // requirements apply, so `requiredEnv` is dropped and the run preflight does
   // not block mock runs that legitimately lack ANTHROPIC_API_KEY / OPENROUTER_API_KEY.
   readonly metadata: PluginCapabilityMetadata = {
-    name: 'mock-agent',
+    name: MOCK_AGENT_PLUGIN_NAME,
     description: 'Deterministic mock agent — emits canned output without spawning a container.',
     inputDescription: 'Any step input (ignored).',
     outputDescription: 'A deterministic mock result envelope.',
@@ -79,10 +86,16 @@ export class MockAgentPlugin implements StepExecutorPlugin {
         annotations: [],
         model: 'mock-agent',
         duration_ms: 0,
-        result: {
-          mock: true,
-          summary: `Mock output for step ${this.context.stepId}`,
-        },
+        // A step that declares agent.outputSchema gets a result shaped like
+        // the schema, so a Dry Run rehearses the transitions and gates after
+        // it instead of escalating on a generic payload (and never reshapes
+        // the mock with a real LLM call).
+        result: isWorkflowAgentContext(this.context) && this.context.step.agent?.outputSchema !== undefined
+          ? mockResultForOutputSchema(this.context.step.agent.outputSchema, this.context.stepId)
+          : {
+            mock: true,
+            summary: `Mock output for step ${this.context.stepId}`,
+          },
       },
       timestamp: new Date().toISOString(),
     });

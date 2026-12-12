@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { LlmClient } from '../../interfaces/step-executor-plugin';
-import { repairOutput, validateOutputSchema } from '../output-schema';
+import { mockResultForOutputSchema, repairOutput, validateOutputSchema } from '../output-schema';
 
 describe('validateOutputSchema', () => {
   const schema = {
@@ -135,6 +135,65 @@ describe('repairOutput', () => {
     expect(repair).toEqual({
       ok: false,
       reason: 'it introduced values the result does not contain: false, "Febrile neutropenia"',
+    });
+  });
+});
+
+describe('mockResultForOutputSchema', () => {
+  it('fills required keys, the first enum value and nested objects, and passes validation', () => {
+    const schema = {
+      type: 'object',
+      required: ['classification', 'scriptFailedFlag', 'detail', 'undeclared'],
+      properties: {
+        classification: { type: 'string', enum: ['pass', 'fail'] },
+        scriptFailedFlag: { type: 'boolean' },
+        score: { type: 'number' },
+        tags: { type: 'array' },
+        detail: {
+          type: 'object',
+          required: ['reason'],
+          properties: { reason: { type: 'string' } },
+        },
+      },
+    };
+
+    const result = mockResultForOutputSchema(schema, 'self-diagnostics');
+
+    expect(result).toEqual({
+      classification: 'pass',
+      scriptFailedFlag: false,
+      score: 0,
+      tags: [],
+      detail: { reason: '' },
+      undeclared: '',
+      mock: true,
+      summary: 'Mock output for step self-diagnostics',
+    });
+    expect(validateOutputSchema(result, schema)).toBeNull();
+  });
+
+  it('drops the mock/summary markers when the schema forbids extra keys', () => {
+    const schema = {
+      type: 'object',
+      required: ['findings'],
+      properties: { findings: { type: 'array' } },
+      additionalProperties: false,
+    };
+
+    expect(mockResultForOutputSchema(schema, 'step-1')).toEqual({ findings: [] });
+  });
+
+  it('keeps the markers when the schema declares them', () => {
+    const schema = {
+      type: 'object',
+      required: ['mock', 'summary'],
+      properties: { mock: { type: 'boolean' }, summary: { type: 'string' } },
+      additionalProperties: false,
+    };
+
+    expect(mockResultForOutputSchema(schema, 'step-1')).toEqual({
+      mock: true,
+      summary: 'Mock output for step step-1',
     });
   });
 });
