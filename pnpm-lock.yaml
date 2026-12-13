@@ -30,7 +30,7 @@ overrides:
   joi: 17.13.9
   js-yaml: 4.3.2
   nanoid@3.3.17: 3.3.20
-  nodemailer: 10.6.3
+  nodemailer: 10.6.4
   postcss-selector-parser@<7.1.6: 7.1.6
   qs: 6.16.1
   serialize-javascript: 7.1.5
@@ -354,8 +354,8 @@ importers:
         specifier: ^0.45.2
         version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.10)
       nodemailer:
-        specifier: 10.6.3
-        version: 10.6.3
+        specifier: 10.6.4
+        version: 10.6.4
       postgres:
         specifier: ^3.4.9
         version: 3.4.10
@@ -377,7 +377,7 @@ importers:
     dependencies:
       '@auth/drizzle-adapter':
         specifier: 1.11.3
-        version: 1.11.3(nodemailer@10.6.3)
+        version: 1.11.3(nodemailer@10.6.4)
       '@codemirror/lang-javascript':
         specifier: ^6.2.5
         version: 6.2.5
@@ -533,7 +533,7 @@ importers:
         version: 16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next-auth:
         specifier: 5.0.0-beta.32
-        version: 5.0.0-beta.32(next@16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nodemailer@10.6.3)(react@19.2.8)
+        version: 5.0.0-beta.32(next@16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nodemailer@10.6.4)(react@19.2.8)
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -808,7 +808,7 @@ packages:
     peerDependencies:
       '@simplewebauthn/browser': ^9.0.1
       '@simplewebauthn/server': ^9.0.2
-      nodemailer: 10.6.3
+      nodemailer: 10.6.4
     peerDependenciesMeta:
       '@simplewebauthn/browser':
         optional: true
@@ -7080,7 +7080,7 @@ packages:
       '@simplewebauthn/browser': ^9.0.1
       '@simplewebauthn/server': ^9.0.2
       next: 16.4.6
-      nodemailer: 10.6.3
+      nodemailer: 10.6.4
       react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       '@simplewebauthn/browser':
@@ -7136,8 +7136,8 @@ packages:
     resolution: {integrity: sha512-D9UOmYG3UH1V+ENW56t5QXBwJw1YEY18ruVeus89Rw+SyIgjPkCO84bRzO3uNIYosJbNwiabWVn48o3uJLjxFQ==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.3:
-    resolution: {integrity: sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==}
+  nodemailer@10.6.4:
+    resolution: {integrity: sha512-uyC6SAynzDI8ANWhtOHb0crABGYgcCGXDLaavYYIH/NqL8upzRfAL/SW8LXPPx93JVFAqKMV6TFTPTc1HfRvxQ==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -9284,7 +9284,7 @@ snapshots:
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
 
-  '@auth/core@0.41.3(nodemailer@10.6.3)':
+  '@auth/core@0.41.3(nodemailer@10.6.4)':
     dependencies:
       '@panva/hkdf': 1.2.1
       jose: 6.3.0
@@ -9292,11 +9292,11 @@ snapshots:
       preact: 10.24.3
       preact-render-to-string: 6.5.11(preact@10.24.3)
     optionalDependencies:
-      nodemailer: 10.6.3
+      nodemailer: 10.6.4
 
-  '@auth/drizzle-adapter@1.11.3(nodemailer@10.6.3)':
+  '@auth/drizzle-adapter@1.11.3(nodemailer@10.6.4)':
     dependencies:
-      '@auth/core': 0.41.3(nodemailer@10.6.3)
+      '@auth/core': 0.41.3(nodemailer@10.6.4)
     transitivePeerDependencies:
       - '@simplewebauthn/browser'
       - '@simplewebauthn/server'
@@ -15458,7 +15458,7 @@ snapshots:
 
   history@4.10.1:
     dependencies:
-      '@babel/runtime': 7.29.13
+      '@babel/runtime': 7.29.17
       loose-envify: 1.4.0
       resolve-pathname: 3.0.0
       tiny-invariant: 1.3.3
@@ -16658,13 +16658,13 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  next-auth@5.0.0-beta.32(next@16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nodemailer@10.6.3)(react@19.2.8):
+  next-auth@5.0.0-beta.32(next@16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nodemailer@10.6.4)(react@19.2.8):
     dependencies:
-      '@auth/core': 0.41.3(nodemailer@10.6.3)
+      '@auth/core': 0.41.3(nodemailer@10.6.4)
       next: 16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
     optionalDependencies:
-      nodemailer: 10.6.3
+      nodemailer: 10.6.4
 
   next-themes@0.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
@@ -16719,7 +16719,7 @@ snapshots:
 
   node-releases@2.0.53: {}
 
-  nodemailer@10.6.3: {}
+  nodemailer@10.6.4: {}
 
   normalize-path@3.0.0: {}
 
