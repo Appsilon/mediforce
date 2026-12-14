@@ -8,11 +8,11 @@ import { AddRunToEvalCase } from '../add-run-to-eval-case';
 const evaluation = vi.hoisted(() => ({ createCaseFromAgentRun: vi.fn() }));
 vi.mock('@/lib/mediforce', () => ({ mediforce: { evaluation } }));
 
-function renderButton() {
+function renderButton(props: Partial<React.ComponentProps<typeof AddRunToEvalCase>> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <AddRunToEvalCase namespace="acme" workflowName="Safety Review" stepId="grade-aes" agentRunId="agent-run-1" version={3} />
+      <AddRunToEvalCase namespace="acme" workflowName="Safety Review" stepId="grade-aes" agentRunId="agent-run-1" version={3} {...props} />
     </QueryClientProvider>,
   );
 }
@@ -47,5 +47,13 @@ describe('AddRunToEvalCase', () => {
 
     await waitFor(() => expect(screen.getByText('Agent Run not found')).toBeInTheDocument());
     expect(screen.queryByRole('link', { name: /Added/ })).not.toBeInTheDocument();
+  });
+
+  it('shows Added without a click when the run already has a case, so a second click cannot duplicate it', () => {
+    renderButton({ alreadyAdded: true });
+
+    expect(screen.getByRole('link', { name: /Added/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to Eval Cases' })).not.toBeInTheDocument();
+    expect(evaluation.createCaseFromAgentRun).not.toHaveBeenCalled();
   });
 });

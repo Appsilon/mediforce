@@ -14,12 +14,15 @@ import { routes } from '@/lib/routes';
  * a negative case with the reviewer's comment and an approved run a positive
  * one, exactly as it would from there.
  */
-export function AddRunToEvalCase({ namespace, workflowName, stepId, agentRunId, version }: {
+export function AddRunToEvalCase({ namespace, workflowName, stepId, agentRunId, version, alreadyAdded = false }: {
   namespace: string;
   workflowName: string;
   stepId: string;
   agentRunId: string;
   version?: number;
+  /** The run already has a live Eval Case (e.g. from an earlier visit); show
+   *  "Added" straight away instead of letting a second click create a duplicate. */
+  alreadyAdded?: boolean;
 }) {
   const add = useMutation({
     mutationFn: () => mediforce.evaluation.createCaseFromAgentRun({
@@ -28,7 +31,7 @@ export function AddRunToEvalCase({ namespace, workflowName, stepId, agentRunId, 
     }),
   });
 
-  if (add.isSuccess) {
+  if (add.isSuccess || alreadyAdded) {
     return (
       <Link
         href={`${routes.workflowEvaluation(namespace, workflowName, { version, step: stepId })}&section=cases`}

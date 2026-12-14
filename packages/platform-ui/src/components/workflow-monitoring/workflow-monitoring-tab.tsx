@@ -1,8 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { Workflow } from 'lucide-react';
 import type { WorkflowStep } from '@mediforce/platform-core';
+import { mediforce } from '@/lib/mediforce';
+import { queryKeys } from '@/lib/query-keys';
 import { useWorkflowVersion, useWorkflowVersions } from '@/hooks/use-workflow-versions';
 import { useWorkflowMonitoringStats } from '@/hooks/use-workflow-monitoring-stats';
 import { useWorkflowMonitoringTimeline } from '@/hooks/use-workflow-monitoring-timeline';
@@ -136,6 +139,17 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
   const agentRunIdByInstance = React.useMemo(
     () => new Map(monitoringRuns.map((row) => [row.instance.id, row.agentRunId])),
     [monitoringRuns],
+  );
+  const stepSubject = selectedStep === undefined ? null : { kind: 'step' as const, namespace: handle, workflowName, stepId: selectedStep.id };
+  const { data: stepEvalCases } = useQuery({
+    queryKey: stepSubject === null ? ['eval-cases', 'none'] : queryKeys.evaluation.section(stepSubject, 'cases'),
+    queryFn: stepSubject === null ? skipToken : () => mediforce.evaluation.listCases(stepSubject),
+  });
+  // A run already turned into a case: re-clicking "Add to Eval Cases" after a
+  // step switch resets the button's local state, and would otherwise create a duplicate.
+  const casedAgentRunIds = React.useMemo(
+    () => new Set((stepEvalCases?.cases ?? []).filter((evalCase) => evalCase.archived === false).map((evalCase) => evalCase.sourceAgentRunId)),
+    [stepEvalCases],
   );
   const [runsSortField, setRunsSortField] = React.useState<RunSortField>('started');
   const [runsSortDirection, setRunsSortDirection] = React.useState<'asc' | 'desc'>('desc');
@@ -304,14 +318,16 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
             }}
             rowAction={(run) => {
               const agentRunId = agentRunIdByInstance.get(run.id);
-              if (agentRunId == null || selectedStep === undefined) return null;
+              if (agentRunId == null || selectedStep === undefined || selectedStep.autonomyLevel === 'L4') return null;
               return (
                 <AddRunToEvalCase
+                  key={agentRunId}
                   namespace={handle}
                   workflowName={workflowName}
                   stepId={selectedStep.id}
                   agentRunId={agentRunId}
                   version={resolvedVersion}
+                  alreadyAdded={casedAgentRunIds.has(agentRunId)}
                 />
               );
             }}
