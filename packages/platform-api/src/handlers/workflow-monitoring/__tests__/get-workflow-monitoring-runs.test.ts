@@ -44,6 +44,10 @@ describe('getWorkflowMonitoringRuns handler', () => {
     await agentRunRepo.create(buildAgentRun({
       id: 'agent-run-older-2', processInstanceId: 'r-older', stepId: 'review', startedAt: '2026-01-01T00:00:30.000Z',
     }));
+    // A still-running retry is newer than agent-run-older-2 but has no output yet — skip it.
+    await agentRunRepo.create(buildAgentRun({
+      id: 'agent-run-older-3', processInstanceId: 'r-older', stepId: 'review', startedAt: '2026-01-01T00:01:00.000Z', status: 'running',
+    }));
     // 'r-newer' never ran the step as an Agent (e.g. a plain human review) — no Agent Run to offer.
   });
 

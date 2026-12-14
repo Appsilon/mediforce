@@ -70,7 +70,7 @@ function needsHumanAttention(step: WorkflowStep): boolean {
 /** The Monitoring tab: header (version + period + a not-yet-wired export
  *  button), a step picker, that step's run count / acceptance rate / mean
  *  duration, and a read-only assistant scoped to the selected step. */
-export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string; workflowName: string }) {
+export function WorkflowMonitoringTab({ handle, workflowName, mayEdit }: { handle: string; workflowName: string; mayEdit: boolean }) {
   const { versions, defaultVersion, latestVersion } = useWorkflowVersions(workflowName, handle);
   const [version, setVersion] = React.useState<number | 'all'>('all');
   const [periodIndex, setPeriodIndex] = React.useState(0);
@@ -316,7 +316,7 @@ export function WorkflowMonitoringTab({ handle, workflowName }: { handle: string
               setRunsSortField(field);
               setRunsSortDirection(direction);
             }}
-            rowAction={(run) => {
+            rowAction={mayEdit === false ? undefined : (run) => {
               const agentRunId = agentRunIdByInstance.get(run.id);
               if (agentRunId == null || selectedStep === undefined || selectedStep.autonomyLevel === 'L4') return null;
               return (

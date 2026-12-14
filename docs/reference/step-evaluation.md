@@ -559,10 +559,10 @@ an input other than the run's makes a `manual` case that keeps the run it came
 from.
 
 The Monitoring tab's run list offers a second, one-click path onto the same
-endpoint: **Add to Eval Cases** on a run row (shown only when that row has an
-Agent Run for the selected step) posts straight to `POST
-/api/evaluation/cases/from-agent-run` with no form, taking the harvest rule
-above as-is, then links to the created case on the Eval Cases step.
+endpoint: **Add to Eval Cases** on a run row (shown only when that row has a
+completed Agent Run for the selected step, its newest iteration) posts
+straight to `POST /api/evaluation/cases/from-agent-run` with no form, taking
+the harvest rule above as-is, then links to the step's Eval Cases list.
 
 Starting from anything else covers inputs production has not sent — an input
 the step must refuse, a record that should trip a rule. An existing case's input

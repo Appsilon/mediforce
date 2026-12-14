@@ -27,7 +27,7 @@ export async function getWorkflowMonitoringRuns(
   const enriched = await Promise.all(runs.map(async (run) => {
     const agentRuns = await scope.agentRuns.getByInstanceId(run.instance.id);
     const agentRun = agentRuns
-      .filter((candidate) => candidate.stepId === input.stepId)
+      .filter((candidate) => candidate.stepId === input.stepId && candidate.status !== 'running')
       .sort((left, right) => right.startedAt.localeCompare(left.startedAt))[0];
     return { ...run, agentRunId: agentRun?.id ?? null };
   }));
