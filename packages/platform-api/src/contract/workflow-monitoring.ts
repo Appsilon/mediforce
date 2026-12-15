@@ -79,6 +79,10 @@ export const StepMonitoringRunSchema = z.object({
   instance: ProcessInstanceSchema,
   verdict: z.string().nullable(),
   decidedAt: z.string().nullable(),
+  /** The step's own Agent Run in this instance, newest iteration — what "Add
+   *  to Eval Cases" (issue #1782) turns into a case. Null for a step that
+   *  never ran as an Agent (e.g. a plain human review step). */
+  agentRunId: z.string().nullable(),
 });
 
 export const GetWorkflowMonitoringRunsOutputSchema = z.object({

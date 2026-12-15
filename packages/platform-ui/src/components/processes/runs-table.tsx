@@ -43,6 +43,9 @@ interface RunsTableProps {
   sortField: RunSortField;
   sortDirection: 'asc' | 'desc';
   onSort: (field: RunSortField, direction: 'asc' | 'desc') => void;
+  /** An extra trailing column per row (e.g. Monitoring's "Add to Eval
+   *  Cases", #1782); omit to leave the column out entirely. */
+  rowAction?: (run: ProcessInstance) => React.ReactNode;
 }
 
 function isCancellable(run: ProcessInstance): boolean {
@@ -68,6 +71,7 @@ export function RunsTable({
   sortField,
   sortDirection,
   onSort,
+  rowAction,
 }: RunsTableProps) {
   const handle = useHandleFromPath();
   const { toast } = useToast();
@@ -203,6 +207,7 @@ export function RunsTable({
     { label: 'Started', sortField: 'started' },
     { label: '' }, // per-row archive
     { label: '' }, // view link
+    ...(rowAction === undefined ? [] : [{ label: '' }]), // per-row extra action
   ];
 
   if (loading) {
@@ -406,6 +411,7 @@ export function RunsTable({
                     View <ChevronRight className="h-3 w-3" />
                   </Link>
                 </td>
+                {rowAction !== undefined && <td className="px-4 py-3">{rowAction(run)}</td>}
               </tr>
             );
           })}
