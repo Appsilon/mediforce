@@ -12,8 +12,10 @@ import {
   PlanWorkflowBuildInputSchema,
   PlanWorkflowBuildOutputSchema,
   AskWorkflowAssistantOutputSchema,
+  WorkflowAssistantProgressSchema,
   type AskWorkflowAssistantInput,
   type AskWorkflowAssistantOutput,
+  type WorkflowAssistantProgress,
   type PlanWorkflowBuildInput,
   type PlanWorkflowBuildOutput,
   GetAssistantInstructionsInputSchema,
@@ -1013,7 +1015,7 @@ export class Mediforce {
     // `signal` aborts the request: an assistant turn is the one call long enough that a person will want to stop it.
     ask: (
       input: AskWorkflowAssistantInput,
-      options: { namespace: string; signal?: AbortSignal },
+      options: { namespace: string; signal?: AbortSignal; onProgress?: (event: WorkflowAssistantProgress) => void },
     ) => Promise<AskWorkflowAssistantOutput>;
     /** The turn before the build: intent, questions, and the phases to show. */
     plan: (
@@ -1686,12 +1688,24 @@ export class Mediforce {
           );
         }
         const qs = toSearchParams({ namespace });
-        return this.sendJson(
-          'POST',
+        const ctx = 'mediforce.assistant.ask';
+        if (options.onProgress === undefined) {
+          return this.sendJson(
+            'POST',
+            `/api/workflow-assistant${qs}`,
+            { ...validatedInput } as Record<string, unknown>,
+            AskWorkflowAssistantOutputSchema,
+            ctx,
+            options.signal,
+          );
+        }
+        return this.sendWithProgress(
           `/api/workflow-assistant${qs}`,
           { ...validatedInput } as Record<string, unknown>,
           AskWorkflowAssistantOutputSchema,
-          'mediforce.assistant.ask',
+          WorkflowAssistantProgressSchema,
+          options.onProgress,
+          ctx,
           options.signal,
         );
       },

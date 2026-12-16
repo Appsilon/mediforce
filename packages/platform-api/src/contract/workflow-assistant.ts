@@ -99,6 +99,20 @@ export const AskWorkflowAssistantOutputSchema = z.object({
 });
 export type AskWorkflowAssistantOutput = z.infer<typeof AskWorkflowAssistantOutputSchema>;
 
+export const WorkflowAssistantProgressSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('thinking'), round: z.number().int().positive() }),
+  z.object({
+    type: z.literal('tool'),
+    round: z.number().int().positive(),
+    callId: z.string(),
+    tool: z.string(),
+    status: z.enum(['running', 'done', 'failed']),
+    error: z.string().optional(),
+    arguments: z.unknown().optional(),
+  }),
+]);
+export type WorkflowAssistantProgress = z.infer<typeof WorkflowAssistantProgressSchema>;
+
 /**
  * A person's standing instructions for the assistant in one workspace: the
  * extra system prompt that says how *they* want workflows built.

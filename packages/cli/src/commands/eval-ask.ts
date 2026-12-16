@@ -1,5 +1,5 @@
 import { defineCommand, parsePositiveIntArg } from '../define-command';
-import { printJson } from '../output';
+import { printJson, toolProgressReporter } from '../output';
 import { SUBJECT_ARGS, subjectFrom } from './eval-step-args';
 
 export const evalAskCommand = defineCommand({
@@ -30,10 +30,7 @@ export const evalAskCommand = defineCommand({
       ...(args.model !== undefined ? { model: args.model } : {}),
       ...(unattendedBudget !== undefined ? { unattendedBudgetUsd: unattendedBudget } : {}),
     }, {
-      onProgress: (event) => {
-        if (jsonMode === true || event.type !== 'tool' || event.status === 'done') return;
-        output.stderr(event.status === 'running' ? `… ${event.tool}` : `✗ ${event.tool}: ${event.error ?? 'failed'}`);
-      },
+      onProgress: toolProgressReporter(output, jsonMode),
     });
     if (jsonMode) {
       printJson(output, result);

@@ -1,16 +1,13 @@
-import { createRouteAdapter } from '@/lib/route-adapter';
+import { createProgressRouteAdapter } from '@/lib/route-adapter';
 import { askWorkflowAssistant } from '@mediforce/platform-api/handlers';
-import { AskWorkflowAssistantInputSchema, type AskWorkflowAssistantInput } from '@mediforce/platform-api/contract';
+import { AskWorkflowAssistantInputSchema } from '@mediforce/platform-api/contract';
 import { z } from 'zod';
 
 const AskScopedSchema = AskWorkflowAssistantInputSchema.extend({
   namespace: z.string().min(1),
 });
 
-export const POST = createRouteAdapter<
-  typeof AskScopedSchema,
-  AskWorkflowAssistantInput & { namespace: string }
->(
+export const POST = createProgressRouteAdapter(
   AskScopedSchema,
   async (req) => {
     const namespace = req.nextUrl.searchParams.get('namespace');

@@ -25,6 +25,7 @@ import type {
   AskWorkflowAssistantInput,
   AskWorkflowAssistantOutput,
   WorkflowAssistantToolCall,
+  WorkflowAssistantProgress,
 } from '../../contract/workflow-assistant';
 import type { CallerScope } from '../../repositories/index';
 import { HandlerError, ValidationError } from '../../errors';
@@ -280,6 +281,7 @@ async function askWhatItCouldNotResolve(
 export async function askWorkflowAssistant(
   input: AskScopedInput,
   scope: CallerScope,
+  onProgress?: (event: WorkflowAssistantProgress) => void,
 ): Promise<AskWorkflowAssistantOutput> {
   if (typeof input.namespace !== 'string' || input.namespace.length === 0) {
     throw new ValidationError('Missing required query parameter: namespace');
@@ -317,6 +319,7 @@ export async function askWorkflowAssistant(
   const maxTokens = await resolveOutputTokens(scope.models, modelSettings, { model, defaultTokens: ASSISTANT_MAX_OUTPUT_TOKENS });
 
   for (let iteration = 0; iteration < MAX_TOOL_LOOP_ITERATIONS; iteration++) {
+    onProgress?.({ type: 'thinking', round: iteration + 1 });
     const response = await callOpenRouter({ model, messages, apiKey, tools, maxTokens, reasoningEffort: modelSettings.reasoningEffort });
     const truncated = response.finishReason === 'length';
 
@@ -437,12 +440,27 @@ export async function askWorkflowAssistant(
     messages.push({ role: 'assistant', content: response.content, tool_calls: response.toolCalls });
     for (const r of resolved) {
       if (r.kind === 'list_models') {
-        const result = await runListModelsTool(scope);
+        onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: LIST_MODELS_TOOL_NAME, status: 'running' });
+        let result: unknown;
+        try {
+          result = await runListModelsTool(scope);
+        } catch (err) {
+          onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: LIST_MODELS_TOOL_NAME, status: 'failed', error: err instanceof Error ? err.message : String(err) });
+          throw err;
+        }
         messages.push({ role: 'tool', tool_call_id: r.call.id, content: JSON.stringify(result) });
+        onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: LIST_MODELS_TOOL_NAME, status: 'done' });
       } else if (r.kind === 'platform') {
+        onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: r.toolName, status: 'running', arguments: r.arguments });
         const result = await runWorkflowPlatformTool(r.toolName, r.arguments, scope, input.namespace, input.workflowName);
         messages.push({ role: 'tool', tool_call_id: r.call.id, content: JSON.stringify(result) });
+        if (result !== null && typeof result === 'object' && 'error' in result) {
+          onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: r.toolName, status: 'failed', error: String(result.error) });
+        } else {
+          onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: r.toolName, status: 'done' });
+        }
       } else if (r.kind === 'error') {
+        onProgress?.({ type: 'tool', round: iteration + 1, callId: r.call.id, tool: r.call.function.name, status: 'failed', error: r.error });
         messages.push({ role: 'tool', tool_call_id: r.call.id, content: JSON.stringify({ error: r.error }) });
       } else {
         messages.push({

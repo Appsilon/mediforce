@@ -103,6 +103,8 @@ export type ProgressRouteHandler<Input, Output, Progress> = (
 
 export const NDJSON_CONTENT_TYPE = 'application/x-ndjson';
 
+const HEARTBEAT_INTERVAL_MS = 15_000;
+
 /**
  * `createRouteAdapter` for a long-running handler that reports progress. A
  * request that sends `Accept: application/x-ndjson` gets a stream of JSON lines
@@ -143,10 +145,20 @@ export function createProgressRouteAdapter<InputSchema extends z.ZodType, Output
             open = false;
           }
         };
+        const heartbeat = setInterval(() => {
+          if (open === false) return;
+          try {
+            controller.enqueue(encoder.encode('\n'));
+          } catch {
+            open = false;
+          }
+        }, HEARTBEAT_INTERVAL_MS);
         try {
           send({ result: await handler(prepared.input, prepared.scope, (progress) => send({ progress })) });
         } catch (err) {
           send(toHandlerError(err).toEnvelope());
+        } finally {
+          clearInterval(heartbeat);
         }
         if (open === true) controller.close();
       },
