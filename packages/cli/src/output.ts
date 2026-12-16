@@ -124,6 +124,21 @@ export function printError(
   }
 }
 
+/**
+ * `onProgress` callback for an assistant `ask` call: narrates each tool call to
+ * stderr in human mode, silent in JSON mode (the final result carries
+ * everything a machine consumer needs).
+ */
+export function toolProgressReporter(
+  sink: OutputSink,
+  jsonMode: boolean,
+): (event: { type: string; tool?: string; status?: 'running' | 'done' | 'failed'; error?: string }) => void {
+  return (event) => {
+    if (jsonMode === true || event.type !== 'tool' || event.status === 'done') return;
+    sink.stderr(event.status === 'running' ? `… ${event.tool}` : `✗ ${event.tool}: ${event.error ?? 'failed'}`);
+  };
+}
+
 function formatCause(cause: NonNullable<ErrorPayload['cause']>): string {
   const details: string[] = [];
   if (cause.code !== undefined) details.push(cause.code);

@@ -178,6 +178,36 @@ describe('askWorkflowAssistant handler', () => {
     expect(request.reasoning).toEqual({ effort: 'high' });
   });
 
+  it('reports thinking and tool progress through onProgress as the turn runs', async () => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        choices: [{
+          message: {
+            content: '',
+            tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'list_models', arguments: '{}' } }],
+          },
+        }],
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        choices: [{ message: { content: 'Here are the models.', tool_calls: [] } }],
+      }), { status: 200 }));
+    const scope = createTestScope({
+      namespaceSecretsRepo: fixedNamespaceSecrets({ OPENROUTER_API_KEY: 'or-test' }),
+      caller: userCaller('u-1', ['team-alpha']),
+    });
+    const events: unknown[] = [];
+
+    const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope, (event) => events.push(event));
+
+    expect(result).toEqual({ reply: 'Here are the models.' });
+    expect(events).toEqual([
+      { type: 'thinking', round: 1 },
+      { type: 'tool', round: 1, callId: 'call_1', tool: 'list_models', status: 'running' },
+      { type: 'tool', round: 1, callId: 'call_1', tool: 'list_models', status: 'done' },
+      { type: 'thinking', round: 2 },
+    ]);
+  });
+
   it('returns a plain-text reply when the model makes no tool call', async () => {
     fetchSpy = mockOpenRouterResponse({
       choices: [{ message: { content: 'Sure, what should it do?', tool_calls: [] } }],
@@ -668,6 +698,38 @@ describe('askWorkflowAssistant handler', () => {
     });
   });
 
+  it('reports list_models as failed, not stuck running, when the model registry throws', async () => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: '',
+          tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'list_models', arguments: '{}' } }],
+        },
+      }],
+    }), { status: 200 }));
+
+    const brokenModelRegistry: ModelRegistryRepository = {
+      ...fixedModelRegistry([]),
+      list: () => Promise.reject(new Error('registry unavailable')),
+    };
+    const scope = createTestScope({
+      namespaceSecretsRepo: fixedNamespaceSecrets({ OPENROUTER_API_KEY: 'or-test' }),
+      modelRegistryRepo: brokenModelRegistry,
+      caller: userCaller('u-1', ['team-alpha']),
+    });
+    const events: unknown[] = [];
+
+    // An explicit model skips the up-front `models.list()` call that picks the
+    // platform default's token limit, so the only call left is the one the
+    // `list_models` tool itself makes — the one this test is about.
+    await expect(askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha', model: 'test/model' }, scope, (event) => events.push(event)))
+      .rejects.toThrow('registry unavailable');
+
+    expect(events).toContainEqual({
+      type: 'tool', round: 1, callId: 'call_1', tool: 'list_models', status: 'failed', error: 'registry unavailable',
+    });
+  });
+
   it('throws after the tool loop cap if the model never stops requesting model data', async () => {
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
       choices: [{
@@ -1016,13 +1078,18 @@ describe('askWorkflowAssistant — platform tools', () => {
       caller: userCaller('u-1', ['team-alpha']),
     });
     scope.agentDefinitions.create = () => Promise.reject(new ForbiddenError('Only admins may create agents'));
+    const events: unknown[] = [];
 
-    const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
+    const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope, (event) => events.push(event));
 
     expect(result.reply).toBe('That needs an admin — I cannot create agents for you.');
     expect(toolResultSentBack(fetchSpy)).toEqual({
       error: 'Only admins may create agents',
       needsAdmin: true,
+    });
+    expect(events).toContainEqual({
+      type: 'tool', round: 1, callId: 'call-1', tool: 'create_agent',
+      status: 'failed', error: 'Only admins may create agents',
     });
   });
 });

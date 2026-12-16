@@ -45,7 +45,7 @@ import { AssistantPlan, answersMessage } from './assistant-plan';
 import { AssistantResizeHandle, WORKFLOW_ASSISTANT_WIDTH_KEY, useAssistantWidth } from '@/components/assistant/assistant-width';
 import { MarkdownPresentation } from '@/components/tasks/markdown-presentation';
 import { InstantTooltip } from '@/components/ui/instant-tooltip';
-import type { PlanWorkflowBuildOutput } from '@mediforce/platform-api/contract';
+import type { PlanWorkflowBuildOutput, WorkflowAssistantProgress } from '@mediforce/platform-api/contract';
 import { messagesForModel, type AssistantMessage } from '@/lib/assistant-conversation';
 import { formatDuration } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -675,7 +675,13 @@ export function WorkflowEditorCanvas({
           // A trigger attaches to a saved workflow, so the assistant needs to know whether this canvas is a version of one.
           ...(workflowName === undefined ? {} : { workflowName }),
         },
-        { namespace, signal: controller.signal },
+        {
+          namespace,
+          signal: controller.signal,
+          onProgress: (event: WorkflowAssistantProgress) => {
+            setAssistantPhase((current) => Math.max(current, Math.min(event.round - 1, assistantPhases.length - 1)));
+          },
+        },
       );
       const applied = result.toolCalls
         ? applyAssistantToolCalls(result.toolCalls)
@@ -732,7 +738,7 @@ export function WorkflowEditorCanvas({
       assistantAbortRef.current = null;
       setAssistantLoading(false);
     }
-  }, [assistantMessages, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls]);
+  }, [assistantMessages, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls, assistantPhases]);
 
   /**
    * Sending a message plans first, then builds. The plan is one short call: it

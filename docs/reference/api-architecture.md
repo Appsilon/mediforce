@@ -165,7 +165,10 @@ A long-running handler that reports progress composes through
 `{ progress }` as the handler reports it, then one `{ result }` or the error
 envelope — and any other request gets the plain JSON response. The client reads
 the stream when the caller passes `onProgress` (e.g.
-`mediforce.evaluation.askAssistant(input, { onProgress })`).
+`mediforce.evaluation.askAssistant(input, { onProgress })`). A blank-line
+heartbeat is sent every 15s while the handler runs, so one single long call
+inside it (e.g. one slow LLM request) still keeps bytes flowing and never hits
+an intermediary's idle-connection timeout.
 
 ## Rules handlers keep
 

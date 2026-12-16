@@ -167,6 +167,8 @@ export {
   AskWorkflowAssistantInputSchema,
   AskWorkflowAssistantOutputSchema,
   type AskWorkflowAssistantInput,
+  WorkflowAssistantProgressSchema,
+  type WorkflowAssistantProgress,
   PlanWorkflowBuildInputSchema,
   PlanWorkflowBuildOutputSchema,
   PlanQuestionSchema,

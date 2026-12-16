@@ -169,13 +169,15 @@ duplicate. Its `get_trajectory` tool returns complete stored entries using
 zero-based `offset` and `limit` (default 50, maximum 150), with `total` and
 `nextOffset` (`null` at the end); it never clips entry contents. The workflow
 assistant retains its separate 12-round, 8,000-token loop (also at the default
-output budget). Invalid tool arguments return `validationError` and the tool's
-`expectedArguments` JSON Schema (with examples); three consecutive rounds with
-an identical validation failure and no successful call stop the loop through the
-same partial-summary path. Each tool result sent back to the model is capped at
-60,000 characters, with a truncation note that tells the model to ask for less;
-a dropped connection to OpenRouter is retried once and then ends the turn
-through the partial path.
+output budget); it reports the same `thinking`/`tool` progress on its own
+`onProgress`, via `WorkflowAssistantProgressSchema`, through the same
+`createProgressRouteAdapter` NDJSON mechanism. Invalid tool arguments return
+`validationError` and the tool's `expectedArguments` JSON Schema (with
+examples); three consecutive rounds with an identical validation failure and
+no successful call stop the loop through the same partial-summary path. Each
+tool result sent back to the model is capped at 60,000 characters, with a
+truncation note that tells the model to ask for less; a dropped connection to
+OpenRouter is retried once and then ends the turn through the partial path.
 
 ## Model settings
 

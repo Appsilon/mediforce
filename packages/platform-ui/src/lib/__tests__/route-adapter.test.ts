@@ -11,7 +11,7 @@ import {
 } from '@mediforce/platform-api/errors';
 import type { CallerIdentity } from '@mediforce/platform-api/auth';
 import type { CallerScope } from '@mediforce/platform-api/repositories';
-import { createMultipartRouteAdapter, createRouteAdapter } from '../route-adapter';
+import { createMultipartRouteAdapter, createProgressRouteAdapter, createRouteAdapter } from '../route-adapter';
 
 const InputSchema = z.object({ name: z.string().min(1) });
 
@@ -325,6 +325,57 @@ describe('createRouteAdapter', () => {
         expect(received.instanceId).toBe('inst-a');
       }
     });
+  });
+});
+
+describe('createProgressRouteAdapter', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function ndjsonRequest(): NextRequest {
+    return new NextRequest('http://localhost/api/test', { headers: { Accept: 'application/x-ndjson' } });
+  }
+
+  it('keeps bytes flowing past the 100s mark on one long handler call, then delivers the result', async () => {
+    const handler = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 110_000));
+      return { ok: true };
+    });
+    const POST = createProgressRouteAdapter(
+      InputSchema,
+      () => ({ name: 'alice' }),
+      handler,
+      { resolveCaller: stubCaller(), buildScope },
+    );
+
+    const res = await POST(ndjsonRequest(), undefined);
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    const readAll = (async () => {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (value) text += decoder.decode(value, { stream: true });
+        if (done) break;
+      }
+    })();
+
+    await vi.advanceTimersByTimeAsync(110_000);
+    await readAll;
+
+    const lines = text.split('\n');
+    const heartbeats = lines.filter((line) => line.trim() === '').length;
+    const resultLine = lines.find((line) => line.includes('"result"'));
+
+    expect(heartbeats).toBeGreaterThanOrEqual(6);
+    expect(resultLine).toBeDefined();
+    expect(JSON.parse(resultLine!)).toEqual({ result: { ok: true } });
   });
 });
 

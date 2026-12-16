@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { defineCommand } from '../define-command';
-import { printJson, printError } from '../output';
+import { printJson, printError, toolProgressReporter } from '../output';
 import type { AskWorkflowAssistantInput } from '@mediforce/platform-api';
 
 export const assistantAskCommand = defineCommand({
@@ -44,7 +44,10 @@ export const assistantAskCommand = defineCommand({
         model: args.model,
         workflowDefinition,
       },
-      { namespace: args.namespace },
+      {
+        namespace: args.namespace,
+        onProgress: toolProgressReporter(output, jsonMode),
+      },
     );
 
     if (jsonMode) {

@@ -7,7 +7,7 @@ const secretState = vi.hoisted(() => ({ keys: ['OPENROUTER_API_KEY'] as string[]
 
 const assistantState = vi.hoisted(() => ({
   planCalls: [] as { messages: { role: string; content: string }[]; signal?: AbortSignal }[],
-  askCalls: [] as { messages: { role: string; content: string }[]; signal?: AbortSignal }[],
+  askCalls: [] as { messages: { role: string; content: string }[]; signal?: AbortSignal; onProgress?: (event: { round: number }) => void }[],
   plan: { plan: ['Poll SFTP, validate, then report.'], questions: [] as unknown[], phases: [] as string[] },
   askResolver: null as null | ((value: unknown) => void),
   askResult: null as null | { reply?: string; toolCalls?: unknown[] },
@@ -22,8 +22,8 @@ vi.mock('@/lib/mediforce', () => {
       if (assistantState.planError !== null) return Promise.reject(assistantState.planError);
       return Promise.resolve(assistantState.plan);
     },
-    ask: (input: { messages: { role: string; content: string }[] }, options: { signal?: AbortSignal }) => {
-      assistantState.askCalls.push({ messages: input.messages, signal: options.signal });
+    ask: (input: { messages: { role: string; content: string }[] }, options: { signal?: AbortSignal; onProgress?: (event: { round: number }) => void }) => {
+      assistantState.askCalls.push({ messages: input.messages, signal: options.signal, onProgress: options.onProgress });
       if (assistantState.askError !== null) return Promise.reject(assistantState.askError);
       if (assistantState.askResult !== null) return Promise.resolve(assistantState.askResult);
       return new Promise((resolve, reject) => {
@@ -366,5 +366,19 @@ describe('WorkflowEditorCanvas — the assistant pane', () => {
     expect(screen.queryByLabelText('Stop the assistant')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(toastState.calls).toHaveLength(0);
+  });
+
+  it('asks for a progress stream, advancing the status label as rounds come in', async () => {
+    openAssistant();
+    await ask('Build a CDISC validation workflow.');
+
+    expect(assistantState.askCalls[0]?.onProgress).toBeTypeOf('function');
+    expect(screen.getByText('Thinking…')).toBeTruthy();
+
+    act(() => {
+      assistantState.askCalls[0]?.onProgress?.({ round: 3 });
+    });
+
+    expect(screen.getByText('Building steps…')).toBeTruthy();
   });
 });
