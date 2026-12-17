@@ -15,6 +15,7 @@
       href: 'case-studies/',
       children: [
         { href: 'case-studies/cdisc-core-validation/', label: 'CDISC CORE Validation', isNew: true },
+        { href: 'case-studies/site-document-readiness/', label: 'Site Document Readiness', isNew: true },
         { href: 'case-studies/data-delivery/', label: 'Data Delivery' },
         { href: 'case-studies/collecting-documents/', label: 'Collecting Documents' },
         { href: 'case-studies/synthetic-sdtm/', label: 'Synthetic SDTM' },
