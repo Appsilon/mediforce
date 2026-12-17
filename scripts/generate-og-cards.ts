@@ -346,11 +346,12 @@ async function main() {
     }
   }
 
-  for (const asset of ['nav.js', 'theme.css']) {
+  for (const asset of ['nav.js', 'theme.css', 'workflow-diagram.js']) {
     const bytes = await readFile(path.join(DOCS, asset));
     const want = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
     for (const page of pages) {
       const html = await readFile(path.join(ROOT, page.file), 'utf-8');
+      if (asset === 'workflow-diagram.js' && html.includes('class="wf-figure"') === false) continue;
       const found = html.match(new RegExp(`${asset.replace('.', '\\.')}\\?v=([0-9a-f]{8})`));
       if (found === null) throw new Error(`${page.file}: ${asset} has no ?v= cache key`);
       if (found[1] !== want) {
