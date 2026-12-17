@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-MLDWFWKK');</script>
+  <!-- End Google Tag Manager -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDISC CORE Validation, Packaged as an Agent | Mediforce</title>
+  <meta name="description" content="Upload SDTM datasets and an agent validates them with the new open-source CDISC CORE engine from CDISC and Verisian, using a pinned Docker image and a skill. A person decides." />
+  <link rel="canonical" href="https://mediforce.ai/case-studies/cdisc-core-validation/" />
+  <link rel="icon" type="image/x-icon" href="../../favicon.ico" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Mediforce" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://mediforce.ai/case-studies/cdisc-core-validation/" />
+  <meta property="og:title" content="CDISC CORE Validation, Packaged as an Agent | Mediforce" />
+  <meta property="og:description" content="Upload SDTM datasets and an agent validates them with the new open-source CDISC CORE engine from CDISC and Verisian, using a pinned Docker image and a skill. A person decides." />
+  <meta property="og:image" content="https://mediforce.ai/images/og/case-studies-cdisc-core-validation.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="CDISC CORE Validation, Packaged as an Agent — Mediforce social card" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CDISC CORE Validation, Packaged as an Agent | Mediforce" />
+  <meta name="twitter:description" content="Upload SDTM datasets and an agent validates them with the new open-source CDISC CORE engine from CDISC and Verisian, using a pinned Docker image and a skill. A person decides." />
+  <meta name="twitter:image" content="https://mediforce.ai/images/og/case-studies-cdisc-core-validation.png" />
+  <meta name="twitter:image:alt" content="CDISC CORE Validation, Packaged as an Agent — Mediforce social card" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Mediforce", "item": "https://mediforce.ai/" },
+      { "@type": "ListItem", "position": 2, "name": "Case Studies", "item": "https://mediforce.ai/case-studies/" },
+      { "@type": "ListItem", "position": 3, "name": "CDISC CORE Validation, Packaged as an Agent", "item": "https://mediforce.ai/case-studies/cdisc-core-validation/" }
+    ]
+  }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FFFFFF;
+      --bg-dark: #F8F9FA;
+      --bg-card: #F8F9FA;
+      --accent: hsl(161 94% 30%);
+      --accent-dim: hsl(161 94% 30% / 0.08);
+      --accent-dark: hsl(161 94% 24%);
+      --text: #111827;
+      --text-90: #1F2937;
+      --text-80: #374151;
+      --text-70: #4B5563;
+      --text-60: #6B7280;
+      --text-50: #9CA3AF;
+      --text-40: #D1D5DB;
+      --text-30: #E5E7EB;
+      --border: #E5E7EB;
+      --border-light: #D1D5DB;
+      --human: #EA580C;
+      --human-dim: rgba(234,88,12,0.1);
+      --script: #B45309;
+      --script-dim: rgba(251,191,36,0.15);
+      --agent: #7C3AED;
+      --agent-dim: rgba(124,58,237,0.1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Header styles live in theme.css, shared with every page */
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      padding: 6rem 0 5rem;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60rem;
+      height: 30rem;
+      background: radial-gradient(ellipse at center, hsl(161 94% 30% / 0.06) 0%, hsl(158 64% 52% / 0.04) 40%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.375rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid hsl(161 94% 30% / 0.2);
+      background: hsl(161 94% 30% / 0.06);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 2rem;
+    }
+    .hero-badge svg { width: 0.875rem; height: 0.875rem; }
+    .hero h1 {
+      position: relative;
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      max-width: 54rem;
+      margin: 0 auto;
+    }
+    .hero h1 .gradient {
+      background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent) 45%, hsl(158 64% 52%) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      position: relative;
+      margin: 1.25rem auto 0;
+      font-size: 1.125rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+    .hero-ctas {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 2.5rem;
+    }
+    @media (max-width: 639px) { .hero h1 { font-size: 1.75rem; } }
+    @media (min-width: 640px) {
+      .hero { padding: 6rem 0 4rem; }
+      .hero h1 { font-size: 3.25rem; }
+    }
+    @media (min-width: 1024px) {
+      .hero h1 { font-size: 3.75rem; }
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.6875rem 1.375rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem; font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+    .btn--cta { background: var(--accent-dark); color: #fff; }
+    .btn--cta:hover { background: var(--accent-darker); }
+    .btn--outline { background: transparent; color: var(--text-90); border-color: var(--text-30); }
+    .btn--outline:hover { background: #F1F3F5; border-color: var(--text-50); }
+    .btn--accent { background: var(--accent); color: #fff; }
+    .btn--accent:hover { background: var(--accent-dark); }
+
+    /* ── Section base ── */
+    .section { padding: 5rem 0; }
+    .section--alt { background: var(--bg-dark); }
+    .walkthrough .container { text-align: center; }
+    .diagram-note { margin-top: 1rem; font-size: 0.875rem; color: var(--text-60); }
+    .diagram-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
+    .walkthrough .section-subtitle { margin-left: auto; margin-right: auto; }
+    .walkthrough .btn { margin-top: 2rem; }
+    .section-label {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.25rem;
+      background: hsl(152 81% 96%);
+      border: 1px solid hsl(161 94% 30% / 0.2);
+    }
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .section-subtitle {
+      margin-top: 0.75rem;
+      font-size: 1rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+    @media (min-width: 640px) { .section-title { font-size: 2rem; } }
+
+    /* ── Problem grid ── */
+    .problem-grid {
+      display: grid;
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    @media (min-width: 640px) { .problem-grid { grid-template-columns: repeat(2, 1fr); } }
+    .problem-item {
+      padding: 1.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .problem-icon {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 0.625rem;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.125rem;
+      flex-shrink: 0;
+    }
+    .problem-icon svg { width: 1.25rem; height: 1.25rem; }
+    .problem-icon--orange { background: rgba(249,115,22,0.1); color: #EA580C; }
+    .problem-icon--yellow { background: rgba(234,179,8,0.1); color: #CA8A04; }
+    .problem-icon--red { background: rgba(239,68,68,0.1); color: #DC2626; }
+    .problem-icon--purple { background: rgba(139,92,246,0.1); color: #7C3AED; }
+    .problem-item h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .problem-item p {
+      font-size: 0.875rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+
+    /* ── How It Works steps ── */
+    .steps-list {
+      margin-top: 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .step-item {
+      display: grid;
+      grid-template-columns: 4rem 1fr;
+      gap: 1.25rem;
+      align-items: start;
+      position: relative;
+      padding-bottom: 2.25rem;
+    }
+    .step-item:last-child { padding-bottom: 0; }
+    .step-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 1.875rem;
+      top: 5rem;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, hsl(161 94% 30% / 0.2), hsl(161 94% 30% / 0.04));
+    }
+    .step-icon-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.375rem;
+      flex-shrink: 0;
+    }
+    .step-icon {
+      width: 3.75rem;
+      height: 3.75rem;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+    .step-icon svg { width: 1.5rem; height: 1.5rem; }
+    .step-icon--agent {
+      background: var(--agent-dim);
+      border: 1.5px solid rgba(124,58,237,0.2);
+      color: var(--agent);
+    }
+    .step-icon--human {
+      background: var(--human-dim);
+      border: 1.5px solid rgba(234,88,12,0.2);
+      color: var(--human);
+    }
+    .step-role {
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+    .step-role--agent  { color: var(--agent);  }
+    .step-role--human  { color: var(--human);   }
+    .step-body { padding-top: 0.75rem; }
+    .step-body h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.375rem;
+    }
+    .step-body p {
+      font-size: 0.875rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+
+    /* ── Data manager experience ── */
+    .dm-list {
+      margin-top: 3rem;
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 640px) { .dm-list { grid-template-columns: repeat(2, 1fr); } }
+    .dm-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .dm-item:hover { border-color: hsl(161 94% 30% / 0.2); }
+    .dm-icon {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 0.625rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      background: var(--accent-dim);
+      border: 1px solid hsl(161 94% 30% / 0.15);
+      color: var(--accent);
+    }
+    .dm-icon svg { width: 1.125rem; height: 1.125rem; }
+    .dm-item-body h3 {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    .dm-item-body p {
+      font-size: 0.875rem;
+      color: var(--text-60);
+      line-height: 1.65;
+    }
+
+    /* ── Custom validation code block visual ── */
+    .code-visual {
+      background: #0d1117;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 0.875rem;
+      overflow: hidden;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.65;
+    }
+    .code-visual-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+    }
+    .code-dot {
+      width: 0.625rem; height: 0.625rem;
+      border-radius: 50%;
+    }
+    .code-dot--red   { background: #ff5f57; }
+    .code-dot--amber { background: #febc2e; }
+    .code-dot--green { background: #28c840; }
+    .code-filename {
+      margin-left: 0.5rem;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.35);
+    }
+    .code-body { padding: 1.25rem 1.5rem; color: #e6edf3; }
+    .code-body pre { margin: 0; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .c-comment  { color: #6a737d; }
+    .c-key      { color: #79c0ff; }
+    .c-str      { color: #a5d6ff; }
+    .c-fn       { color: #d2a8ff; }
+    .c-num      { color: #f2cc60; }
+
+
+    /* ── Showcase sections ── */
+    .showcase-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      align-items: center;
+      margin-top: 3rem;
+    }
+    @media (min-width: 768px) {
+      .showcase-layout { grid-template-columns: 1fr 1fr; gap: 4rem; }
+      .showcase-layout--reverse .showcase-visual { order: -1; }
+    }
+    .showcase-layout > * { min-width: 0; }
+    .showcase-text .section-label { margin-bottom: 0.75rem; }
+    .showcase-text h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      margin-bottom: 0.875rem;
+    }
+    @media (min-width: 640px) { .showcase-text h2 { font-size: 1.75rem; } }
+    .showcase-text p { font-size: 0.9375rem; color: var(--text-60); line-height: 1.75; }
+
+    /* ── Time ── */
+    .time-grid { display: grid; gap: 1rem; margin-top: 2.5rem; }
+    @media (min-width: 800px) { .time-grid { grid-template-columns: 1fr 2fr; } }
+    .time-stat { padding: 1.75rem; border-radius: 1rem; background: var(--accent-dim); border: 1.5px solid var(--accent); display: flex; flex-direction: column; justify-content: center; }
+    .time-value { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 2.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; color: var(--accent-dark); }
+    .time-stat p { margin-top: 0.75rem; color: var(--text-80); }
+    .time-stat .time-note { font-size: 0.8125rem; color: var(--text-70); }
+    .time-table { border: 1px solid var(--border); border-radius: 1rem; background: var(--bg); overflow: hidden; }
+    .time-table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    .time-table th, .time-table td { padding: 0.75rem 1.25rem; text-align: left; font-weight: 400; border-bottom: 1px solid var(--border); }
+    .time-table tr:last-child > * { border-bottom: 0; }
+    .time-table tbody tr:last-child > * { border-bottom: 0; }
+    .time-table thead th { font-size: 0.8125rem; font-weight: 600; background: var(--bg-3); border-bottom: 1px solid var(--border); }
+    /* The platform's own colour for each kind of step. */
+    .who { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.625rem; border: 1px solid; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+    .who svg { width: 0.8125rem; height: 0.8125rem; flex-shrink: 0; }
+    .who--human { color: #c2410c; background: #fff7ed; border-color: #fed7aa; }
+    .who--agent { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
+    .who--image { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+    @media (max-width: 639px) { .time-table th, .time-table td { padding: 0.625rem 0.625rem; font-size: 0.8125rem; } .time-table .who { padding: 0.125rem 0.5rem; font-size: 0.75rem; } }
+
+    /* ── Run results ── */
+    .run-stats { display: grid; gap: 1rem; margin-top: 2.5rem; }
+    @media (min-width: 768px) { .run-stats { grid-template-columns: repeat(3, 1fr); } }
+    .run-stat { padding: 1.5rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); }
+    .run-stat dt { font-size: 0.875rem; color: var(--text-60); }
+    .run-stat dd { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 2rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
+    .run-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.25rem; }
+    .code-body--scroll { max-height: 30rem; overflow-y: auto; }
+    .glue { margin-top: 2.5rem; padding: 1.5rem; border: 1.5px solid var(--accent); border-radius: 1rem; background: var(--accent-dim); }
+    .glue + .dm-list { margin-top: 2rem; }
+    .glue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; margin-bottom: 1.25rem; }
+    .glue-head strong { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1.25rem; line-height: 1.3; color: var(--accent-dark); }
+    .glue-head span { font-size: 0.9375rem; color: var(--text-70); }
+    .glue-parts { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (min-width: 768px) { .glue-parts { grid-template-columns: repeat(4, 1fr); } }
+    .glue-parts li { padding: 1.25rem 1rem; text-align: center; font-size: 0.875rem; color: var(--text-60); background: var(--bg); border: 1px solid var(--border); border-radius: 0.75rem; }
+    .glue-parts strong { display: block; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1rem; color: var(--text); }
+    .repo-card { margin-top: 2rem; }
+    .repo-card + .dm-list { margin-top: 1rem; }
+    .repo-card h3 { color: var(--accent); }
+    .text-link { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
+    .report { margin-top: 1.5rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); overflow: hidden; }
+    .report-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.75rem 1rem; font-size: 0.8125rem; font-weight: 600; border-bottom: 1px solid var(--border); }
+    .report-bar > span:last-child { font-weight: 400; color: var(--text-60); }
+    .report-scroll { max-height: 36rem; overflow: auto; font-size: 0.8125rem; }
+    .finding { border-bottom: 1px solid var(--border); }
+    .finding:last-child { border-bottom: 0; }
+    .finding summary { display: grid; grid-template-columns: 1rem 4.5rem 6.5rem 1fr auto; gap: 0.75rem; align-items: baseline; padding: 0.625rem 1rem; cursor: pointer; list-style: none; }
+    .finding summary::-webkit-details-marker { display: none; }
+    .finding summary::before { content: '\203A'; color: var(--text-60); font-size: 1.125rem; line-height: 1; transition: transform 150ms ease; }
+    .finding[open] summary::before { transform: rotate(90deg); }
+    .finding summary:hover { background: var(--bg-3); }
+    .f-ds { font-weight: 600; }
+    .f-id { color: var(--text-60); }
+    .f-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .finding ul { list-style: none; padding: 0.25rem 1rem 1rem 2.75rem; display: grid; gap: 0.5rem; }
+    .finding li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+    .rec { color: var(--text-60); margin-right: 0.375rem; }
+    .sample-tag { margin-right: 0.625rem; padding: 0.125rem 0.5rem; border-radius: 0.25rem; background: var(--accent-dark); color: #fff; font-size: 0.75rem; }
+    .more { color: var(--text-60); font-style: italic; }
+    .chip { padding: 0.0625rem 0.5rem; border-radius: 0.25rem; background: var(--bg-3); color: var(--text-80); overflow-wrap: anywhere; }
+    .chip--hot { background: hsl(48 96% 80%); color: var(--text); font-weight: 600; }
+    @media (max-width: 639px) { .finding summary { grid-template-columns: 1rem 1fr auto auto; } .f-msg { grid-column: 2 / -1; grid-row: 2; } .finding ul { padding-left: 2.75rem; } }
+
+    /* Mobile navigation injected by nav.js */
+  </style>
+  <link rel="stylesheet" href="../../theme.css?v=27158018" />
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MLDWFWKK"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="../../index.html" class="logo-group">
+        <div class="logo-mark"><img src="../../logo.png" alt="Mediforce logo" width="32" height="32" /></div>
+        <span class="logo-text">Mediforce</span>
+      </a>
+      <div class="header-links">
+        <a href="../../case-studies/" class="header-link">Case Studies</a>
+        <a href="../../validated-ai.html" class="header-link">Validation</a>
+        <a href="../../security.html" class="header-link">Security</a>
+        <a href="../../fda-principles.html" class="header-link">FDA Alignment</a>
+        <a href="../../news.html" class="header-link">News</a>
+        <a href="../../setup/" class="header-link">Self-host</a>
+        <a href="https://mediforce.ai/docs/" class="header-link" target="_blank" rel="noopener noreferrer">Docs</a>
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer" class="header-link">GitHub</a>
+        <a href="../../contact.html" class="header-link">Talk to Our Experts</a>
+      </div>
+    </div>
+  </header>
+  <script src="../../nav.js?v=ebeea9ea" defer></script>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        Conformance Checking
+      </div>
+      <h1><span class="gradient">CDISC CORE</span> validation,<br>packaged as an agent</h1>
+      <p class="hero-subtitle">
+        Upload SDTM datasets and an agent checks them with <a class="text-link" href="https://github.com/verisianHQ/cdisc-rules-engine" target="_blank" rel="noopener noreferrer">the new open-source CDISC CORE engine from CDISC and Verisian</a>, then a person decides. Mediforce connects the engine, the agent and your reviewers in one recorded process.
+      </p>
+      <div class="hero-ctas">
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          View on GitHub
+        </a>
+        <a href="#how-it-works" class="btn btn--accent">
+          See How It Works
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+      </div>
+      <figure class="wf-figure">
+        <noscript><img src="workflow-diagram.webp" alt="Workflow diagram: a person uploads datasets, an agent with a skill and a Docker image validates them with CDISC CORE, and a person accepts the report or sends it back for corrected datasets" width="1600" height="1600" style="max-width: 44rem; width: 100%; height: auto" /></noscript>
+        <script type="application/json">{
+          "title": "CDISC CORE Validation",
+          "subtitle": "CORE finds the issues, an agent runs it and reports, and a person decides.",
+          "alt": "Workflow diagram: a person uploads datasets, an agent with a skill and a Docker image validates them with CDISC CORE, and a person accepts the report or sends it back for corrected datasets",
+          "file": "mediforce-cdisc-core-validation",
+          "view": {
+            "columns": [
+              [
+                {"id": "up", "who": "human", "title": "Upload Datasets"}
+              ],
+              [
+                {"id": "val", "who": "agent", "title": "Validate with CDISC CORE", "chips": [["Agent", "cdisc-core-validator"], ["Skill", "cdisc-core"], ["Image", "cdisc-core:v1.0.0"]]}
+              ],
+              [
+                {"id": "rev", "who": "human", "title": "Review Conformance Report", "verdicts": [["ok", "Accept"], ["back", "Request corrected datasets"]]}
+              ]
+            ],
+            "loops": [{"from": "rev", "to": "up", "label": "Sent back with a comment"}]
+          }
+        }</script>
+      </figure>
+      <p class="diagram-note">Two people and one agent.</p>
+    </div>
+  </section>
+
+  <section class="section section--alt">
+    <div class="container">
+      <div class="section-label">The Challenge</div>
+      <h2 class="section-title">The rules engine is open source.<br>Running it well is still a job.</h2>
+      <p class="section-subtitle">CDISC CORE checks datasets against the published conformance rules. Getting from a folder of files to a report someone can sign off takes more than one command.</p>
+      <div class="problem-grid">
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3>The setup lives on one machine</h3>
+          <p>The engine runs from the command line and needs Python 3.12 exactly. When the working setup is on one colleague’s laptop, everyone else waits for that colleague.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--yellow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>The details are easy to get wrong</h3>
+          <p>CORE reads the domain from the file name. A badly named file stops the run, and an old Define-XML can’t be used at all.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3>Real errors get buried</h3>
+          <p>One wrong subject ID can sit next to thousands of rows about a single missing variable. Someone has to find what matters, and know which rules never ran.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </div>
+          <h3>A model alone can’t do it</h3>
+          <p>Ask a language model whether your SDTM is conformant and it will give you an opinion. A reviewer needs the engine’s findings, with rule IDs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="section-label">How It Works</div>
+      <h2 class="section-title">CORE finds the issues. The agent runs it. A person decides.</h2>
+      <p class="section-subtitle">The agent handles the work around the engine. It’s told not to add findings of its own, and CORE’s original report is always attached so you can check.</p>
+      <div class="steps-list">
+
+        <div class="step-item">
+          <div class="step-icon-wrap">
+            <div class="step-icon step-icon--human">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <span class="step-role step-role--human">Human</span>
+          </div>
+          <div class="step-body">
+            <h3>Upload the datasets</h3>
+            <p>A data manager uploads one .xpt or .sas7bdat file per dataset, and a Define-XML 2.x file if there is one.</p>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-icon-wrap">
+            <div class="step-icon step-icon--agent">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><circle cx="9" cy="14" r="1.25" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.25" fill="currentColor" stroke="none"/><line x1="9" y1="18" x2="15" y2="18"/><line x1="12" y1="8" x2="12" y2="4"/><circle cx="12" cy="3" r="1.25"/></svg>
+            </div>
+            <span class="step-role step-role--agent">Agent</span>
+          </div>
+          <div class="step-body">
+            <h3>Validate with CDISC CORE</h3>
+            <p>The agent names and stages the files the way CORE expects, refreshes the rules from CDISC Library when a key is set, and validates against SDTMIG 3.4. It saves CORE’s own report as Excel and JSON, with a summary and notes on anything that was skipped.</p>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-icon-wrap">
+            <div class="step-icon step-icon--human">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <span class="step-role step-role--human">Human</span>
+          </div>
+          <div class="step-body">
+            <h3>Review the conformance report</h3>
+            <p>A reviewer opens the report and accepts it, or asks for corrected datasets. Asking for corrections needs a comment and sends the run back to the upload step.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt" id="time">
+    <div class="container">
+      <div class="section-label">Time</div>
+      <h2 class="section-title">Six hands-on jobs become two.</h2>
+      <p class="section-subtitle">People gather the data and make the decision. Everything in between happens without them.</p>
+      <div class="time-grid">
+        <div class="time-stat">
+          <div class="time-value">10 minutes</div>
+          <p>for the agent step to start the Docker image, run CORE and write the report.</p>
+          <p class="time-note">Measured over repeated runs on Mediforce. Uploading the files and reviewing the report aren’t included.</p>
+        </div>
+        <div class="time-table">
+          <table>
+            <thead><tr><th scope="col">Job</th><th scope="col">By hand</th><th scope="col">This workflow</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Gather the datasets</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+              <tr><th scope="row">Set up the engine</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Docker image</span></td></tr>
+              <tr><th scope="row">Name and sort the files</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Run CORE with the right options</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Summarise the report and note what was skipped</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Review and decide</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-label">The Engine</div>
+      <h2 class="section-title">Built on the new open-source CDISC CORE engine from CDISC and Verisian.</h2>
+      <p class="section-subtitle">The findings come from <a class="text-link" href="https://github.com/verisianHQ/cdisc-rules-engine" target="_blank" rel="noopener noreferrer">Verisian’s fork of the CDISC Rules Engine</a>, which runs the rules on a PostgreSQL database. Its <a class="text-link" href="https://github.com/verisianHQ/cdisc-rules-engine/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">first official release, v1.0.0</a>, came out on 3 November 2026 under the MIT licence, and that’s the version in this workflow.</p>
+      <a class="dm-item repo-card" href="https://github.com/verisianHQ/cdisc-rules-engine" target="_blank" rel="noopener noreferrer">
+        <div class="dm-icon"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></div>
+        <div class="dm-item-body">
+          <h3>verisianHQ/cdisc-rules-engine</h3>
+          <p>Open source CDISC CORE rules engine for validating SDTM clinical trial data against SDTMIG conformance rules and FDA business rules. Python, PostgreSQL. By Verisian.</p>
+        </div>
+      </a>
+      <div class="dm-list">
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div><div class="dm-item-body"><h3>Complete SDTM rules</h3><p>Verisian describes its rules for SDTMIG 3.2, 3.3 and 3.4 as complete. They implement the CDISC SDTM and SDTMIG Conformance Rules v2.0 and the FDA Business Rules v1.5.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div><div class="dm-item-body"><h3>Where CDISC sends SDTM users</h3><p>While the two engines are being merged, <a class="text-link" href="https://github.com/cdisc-org/cdisc-rules-engine#which-engine-should-i-use" target="_blank" rel="noopener noreferrer">CDISC’s own repository</a> points people running SDTM or FDA Business Rules to this one.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div><div class="dm-item-body"><h3>Rules included</h3><p>The rules and controlled terminology come with the engine, so you don’t need a CDISC Library key to start.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="12" r="3"/><path d="M6 9v6M9 6h3a3 3 0 0 1 3 3M9 18h3a3 3 0 0 0 3-3"/></svg></div><div class="dm-item-body"><h3>Fits into a bigger pipeline</h3><p>SDTM checking can be one stage of a full CDISC pipeline in Mediforce. Add steps before it to build the SDTM, or after it to derive and check ADaM and produce the TFLs, each with the tool that suits it.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt">
+    <div class="container">
+      <div class="section-label">The Building Blocks</div>
+      <h2 class="section-title">Four pieces, each one reusable.</h2>
+      <p class="section-subtitle">The tool, the instructions, the agent and the process are kept separate, so each can be changed or reused on its own. The snippets below are shortened.</p>
+
+      <div class="showcase-layout">
+        <div class="showcase-text">
+          <div class="section-label">1. Docker Image</div>
+          <h2>The engine, pinned</h2>
+          <p>CORE, its Python environment and its database are built into one image on top of the Mediforce golden image. The engine is fixed at v1.0.0 until someone builds a new image. The rules can still change if you choose to refresh them from CDISC Library.</p>
+        </div>
+        <div class="showcase-visual">
+          <div class="code-visual">
+            <div class="code-visual-header">
+              <span class="code-dot code-dot--red"></span><span class="code-dot code-dot--amber"></span><span class="code-dot code-dot--green"></span>
+              <span class="code-filename">Dockerfile</span>
+            </div>
+            <div class="code-body"><pre><span class="c-comment"># CDISC CORE on the Mediforce golden image</span>
+<span class="c-fn">FROM</span> mediforce-golden-image
+
+<span class="c-fn">RUN</span> apt-get install -y postgresql
+
+<span class="c-fn">ARG</span> <span class="c-key">CORE_REF</span>=<span class="c-num">v1.0.0</span>
+<span class="c-fn">RUN</span> git clone --branch "${CORE_REF}" \
+    https://github.com/verisianHQ/cdisc-rules-engine \
+    /opt/core
+
+<span class="c-fn">ENTRYPOINT</span> [<span class="c-str">"start-postgres"</span>]</pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-layout showcase-layout--reverse">
+        <div class="showcase-text">
+          <div class="section-label">2. Skill</div>
+          <h2>The know-how, written down</h2>
+          <p>A skill is a document the agent follows, and this is where most of the care goes. It spells out how to name each file, when to refresh the rules, which command to run, how to read a report too big to open whole, and exactly what to hand the reviewer.</p><p style="margin-top: 0.75rem">It also says what not to do: no home-made checks, and no guessing when a file name doesn’t match a dataset. It’s plain text, so your standards team can read and change it.</p>
+        </div>
+        <div class="showcase-visual">
+          <div class="code-visual">
+            <div class="code-visual-header">
+              <span class="code-dot code-dot--red"></span><span class="code-dot code-dot--amber"></span><span class="code-dot code-dot--green"></span>
+              <span class="code-filename">skills/cdisc-core/SKILL.md · scroll to read</span>
+            </div>
+            <div class="code-body code-body--scroll" tabindex="0" role="region" aria-label="Contents of the cdisc-core skill"><pre>---
+<span class="c-key">name</span>: cdisc-core
+<span class="c-key">description</span>: Validate … datasets (.xpt / .sas7bdat) against CDISC conformance rules with the CDISC CORE rules engine CLI, and report its findings. Use when a step asks to validate clinical datasets, check CDISC conformance, run CORE rules, or refresh the CORE rules cache from CDISC Library.
+---
+
+<span class="c-fn"># CDISC CORE</span>
+
+Validation is done by the CDISC CORE rules engine and nothing else. Do not write your own checks, scripts or alternative validators, and do not add findings CORE did not report. Your job is to run CORE correctly and report what it found.
+
+The engine is installed at `/opt/core`. Run every command from there:
+
+<span class="c-comment">```bash</span>
+<span class="c-str">cd /opt/core</span>
+<span class="c-str">python core.py --help</span>
+<span class="c-comment">```</span>
+
+Its database is already running and configured (`DATABASE_*`); never pass `-mem` / `--in-memory-postgres`.
+
+<span class="c-fn">## 1. Stage the datasets</span>
+
+CORE takes the domain from the **file name**, not the `DOMAIN` variable. Copy each uploaded dataset into one folder, named after its dataset in lower case: `dm.xpt`, `ae.xpt`, `suppae.xpt`, `lbch.xpt` (split). Rules:
+
+- Only `.xpt` and `.sas7bdat` are validated; other formats are skipped.
+- One copy of each dataset. Never keep `ae.xpt` and `ae.sas7bdat` together.
+- No spaces, hyphens or extra dots in names (`ae-v2.xpt` stops the run). If an upload's name does not map to a dataset name, report it instead of guessing.
+- A `define.xml` is passed separately with `-dxp`, never in the data folder. CORE reads Define-XML 2.0 and 2.1 only: check the `xmlns:def` namespace (`.../def/v2.0` or `.../def/v2.1`). A 1.0 define cannot be used; say so.
+
+<span class="c-comment">```bash</span>
+<span class="c-str">mkdir -p /tmp/datasets</span>
+<span class="c-str">cp /data/0/DM.xpt /tmp/datasets/dm.xpt</span>
+<span class="c-comment">```</span>
+
+<span class="c-fn">## 2. Refresh the rules (when `CDISC_LIBRARY_API_KEY` is set)</span>
+
+The cache in `/opt/core/resources/cache` ships with the engine. When the environment holds `CDISC_LIBRARY_API_KEY`, pull the latest rules, controlled terminology and standards metadata from CDISC Library first:
+
+<span class="c-comment">```bash</span>
+<span class="c-str">python core.py update-cache</span>
+<span class="c-comment">```</span>
+
+If it fails, say so in the result and validate with the shipped cache.
+
+<span class="c-fn">## 3. Validate</span>
+
+<span class="c-comment">```bash</span>
+<span class="c-str">python core.py validate -s sdtmig -v 3-4 -d /tmp/datasets \</span>
+<span class="c-str">  -o /output/core-report -of XLSX -of JSON -p disabled</span>
+<span class="c-comment">```</span>
+
+<span class="c-comment">[… table of options: Define-XML, controlled terminology,</span>
+<span class="c-comment">   single rules, dictionaries …]</span>
+
+Discover what exists with `python core.py list-rule-sets`, `python core.py list-rules -s sdtmig -v 3-4` and `python core.py list-ct`.
+
+<span class="c-fn">## 4. Read CORE's report</span>
+
+`/output/core-report.json` has `Conformance_Details`, `Dataset_Details`, `Issue_Summary` (issues per dataset and rule), `Issue_Details` (one per issue, can be very large) and `Rules_Report` (status per rule). Read the summary parts with `jq`; do not load `Issue_Details` whole:
+
+<span class="c-comment">```bash</span>
+<span class="c-str">jq '.Issue_Summary' /output/core-report.json</span>
+<span class="c-str">jq '[.Rules_Report[] | .status] | group_by(.) | map({(.[0]): length}) | add' /output/core-report.json</span>
+<span class="c-str">jq '[.Rules_Report[] | select(.status == "EXECUTION ERROR") | {core_id, skip_reason}]' /output/core-report.json</span>
+<span class="c-str">jq '.Issue_Details | length' /output/core-report.json</span>
+<span class="c-comment">```</span>
+
+Rule statuses: `ISSUE REPORTED` (issues found), `SUCCESS`, `SKIPPED` (out of scope, or an input was not given: the reason starts `Not applicable: requires`) and `EXECUTION ERROR` (CORE could not run the rule; this is not a data finding).
+
+<span class="c-fn">## 5. Write the result</span>
+
+Write `/output/result.json`:
+
+<span class="c-comment">```json</span>
+<span class="c-str">{</span>
+<span class="c-str">  "standard": "sdtmig",</span>
+<span class="c-str">  "version": "3-4",</span>
+<span class="c-str">  "datasets": ["dm.xpt", "ae.xpt"],</span>
+<span class="c-str">  "defineXml": false,</span>
+<span class="c-str">  "cacheRefreshed": true,</span>
+<span class="c-str">  "ruleStatusCounts": { "SUCCESS": 250, "ISSUE REPORTED": 35, "SKIPPED": 274, "EXECUTION ERROR": 3 },</span>
+<span class="c-str">  "issueCount": 72297,</span>
+<span class="c-str">  "issueSummary": [{ "dataset": "DM", "core_id": "CORE-000544", "message": "...", "issues": 2 }],</span>
+<span class="c-str">  "notes": ["define.xml is Define-XML 1.0 and was not used"],</span>
+<span class="c-str">  "report": "core-report.xlsx"</span>
+<span class="c-str">}</span>
+<span class="c-comment">```</span>
+
+`issueSummary` is CORE's `Issue_Summary`, unchanged. `notes` lists anything the reviewer must know about how CORE ran: skipped uploads, an unusable define, a failed cache refresh, execution errors, rules skipped for a missing input.</pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-layout">
+        <div class="showcase-text">
+          <div class="section-label">3. Agent</div>
+          <h2>The image and the skill, joined</h2>
+          <p>The agent definition connects the two and sets one firm rule: CORE is the only validator. Any workflow in the workspace can call this agent by name.</p>
+        </div>
+        <div class="showcase-visual">
+          <div class="code-visual">
+            <div class="code-visual-header">
+              <span class="code-dot code-dot--red"></span><span class="code-dot code-dot--amber"></span><span class="code-dot code-dot--green"></span>
+              <span class="code-filename">agent-definition.json</span>
+            </div>
+            <div class="code-body"><pre>{
+  <span class="c-key">"id"</span>: <span class="c-str">"cdisc-core-validator"</span>,
+  <span class="c-key">"runtimeId"</span>: <span class="c-str">"claude-code-agent"</span>,
+  <span class="c-key">"image"</span>: <span class="c-str">"appsilon/cdisc-core:v1.0.0"</span>,
+  <span class="c-key">"skills"</span>: [{ <span class="c-key">"id"</span>: <span class="c-str">"cdisc-core"</span> }],
+  <span class="c-key">"systemPrompt"</span>: <span class="c-str">"You validate clinical datasets with the CDISC CORE rules engine. Follow the cdisc-core skill. CORE is the only validator: report exactly what it found."</span>
+}</pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-layout showcase-layout--reverse">
+        <div class="showcase-text">
+          <div class="section-label">4. Workflow</div>
+          <h2>The process around it</h2>
+          <p>With the rest in place, the validation step is one agent and one sentence. The same agent can also be one step in a larger CDISC pipeline, checking the SDTM before other steps build on it.</p>
+        </div>
+        <div class="showcase-visual">
+          <div class="code-visual">
+            <div class="code-visual-header">
+              <span class="code-dot code-dot--red"></span><span class="code-dot code-dot--amber"></span><span class="code-dot code-dot--green"></span>
+              <span class="code-filename">cdisc-core-validation.wd.json</span>
+            </div>
+            <div class="code-body"><pre>{
+  <span class="c-key">"id"</span>: <span class="c-str">"validate"</span>,
+  <span class="c-key">"name"</span>: <span class="c-str">"Validate with CDISC CORE"</span>,
+  <span class="c-key">"executor"</span>: <span class="c-str">"agent"</span>,
+  <span class="c-key">"agentId"</span>: <span class="c-str">"cdisc-core-validator"</span>,
+  <span class="c-key">"autonomyLevel"</span>: <span class="c-str">"L4"</span>,
+  <span class="c-key">"agent"</span>: {
+    <span class="c-key">"prompt"</span>: <span class="c-str">"Validate the uploaded datasets against SDTMIG 3.4 with the cdisc-core skill."</span>
+  }
+}</pre></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="mediforce">
+    <div class="container">
+      <div class="section-label">Where Mediforce Comes In</div>
+      <h2 class="section-title">Mediforce turns the pieces into one process.</h2>
+      <p class="section-subtitle">An engine, a skill and an agent don’t make a process on their own. Mediforce runs them in order, brings in the right people and keeps the record.</p>
+      <div class="glue">
+        <div class="glue-head"><img src="../../logo.png" alt="" width="28" height="28" /><strong>Mediforce</strong><span>runs it, routes it and records it</span></div>
+        <ul class="glue-parts">
+          <li><strong>Engine</strong>CDISC CORE</li>
+          <li><strong>Skill</strong>How to run it</li>
+          <li><strong>Agent</strong>Does the running</li>
+          <li><strong>People</strong>Upload and decide</li>
+        </ul>
+      </div>
+      <div class="dm-list">
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></div>
+          <div class="dm-item-body"><h3>Starts the right environment</h3><p>It starts a container from the image and gives the agent the uploaded files and the skill. Nobody installs CORE on their own machine.</p></div>
+        </div>
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="dm-item-body"><h3>Moves the work along</h3><p>The upload goes to the agent, and the report goes to the reviewer. If it’s sent back, the data manager gets a new upload task.</p></div>
+        </div>
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div class="dm-item-body"><h3>Puts the right person in charge</h3><p>Each human step lists the roles allowed to do it, and Mediforce enforces that list.</p></div>
+        </div>
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+          <div class="dm-item-body"><h3>Keeps the record</h3><p>The audit trail shows who did what, when and in which role, and you can download it as a CSV.</p></div>
+        </div>
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div class="dm-item-body"><h3>Locks every version</h3><p>A saved workflow version never changes. An edit creates a new one, so you can look back at the exact process a run followed.</p></div>
+        </div>
+        <div class="dm-item">
+          <div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M17 6l3 3"/></svg></div>
+          <div class="dm-item-body"><h3>Protects the keys</h3><p>The CDISC Library and model keys are encrypted at rest. The workflow only refers to them by name.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt" id="sample-report">
+    <div class="container">
+      <div class="section-label">A Sample Report</div>
+      <h2 class="section-title">What lands in front of the reviewer</h2>
+      <p class="section-subtitle">This is a real CORE report, produced with the engine in this Docker image. The input is all 22 SDTM datasets from the <a class="text-link" href="https://github.com/cdisc-org/sdtm-adam-pilot-project/tree/master/updated-pilot-submission-package/900172/m5/datasets/cdiscpilot01/tabulations/sdtm" target="_blank" rel="noopener noreferrer">CDISC pilot study</a>, unchanged. Data courtesy of CDISC. Open any finding to see records behind it, with the problem values in yellow.</p>
+      <dl class="run-stats">
+        <div class="run-stat"><dt>rules passed</dt><dd>382</dd></div>
+        <div class="run-stat"><dt>rules found issues</dt><dd>53</dd></div>
+        <div class="run-stat"><dt>rules skipped, because they didn’t apply or needed an input this study doesn’t have</dt><dd>127</dd></div>
+      </dl>
+      <div class="report">
+        <div class="report-bar"><span><span class="sample-tag">Sample</span>From core-report.xlsx</span><span>All 105 findings, with up to three records each</span></div>
+        <div class="report-scroll" tabindex="0" role="region" aria-label="Findings in the sample CORE report">
+          <details class="finding" open>
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000022</span><span class="f-msg">At least one of the Seriousness criteria (AESCAN, AESCONG, AESDISAB, AESDTH, AESHOSP, AESLIFE, AESOD or AESMIE) = 'Y', but AESER = 'N' or empty.</span><span class="f-n">36</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1211, row 121</span><span class="chip">AETERM = SUDDEN DEATH</span><span class="chip chip--hot">AESER = N</span><span class="chip chip--hot">AESDTH = Y</span><span class="chip chip--hot">AESLIFE = Y</span></li><li><span class="rec">Subject 01-704-1445, row 409</span><span class="chip">AETERM = COMPLETED SUICIDE</span><span class="chip chip--hot">AESER = N</span><span class="chip chip--hot">AESDTH = Y</span></li><li><span class="rec">Subject 01-710-1083, row 747</span><span class="chip">AETERM = MYOCARDIAL INFARCTION</span><span class="chip chip--hot">AESER = N</span><span class="chip chip--hot">AESDTH = Y</span><span class="chip chip--hot">AESHOSP = Y</span><span class="chip chip--hot">AESLIFE = Y</span></li><li class="more">Sample: 3 of 36 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000024</span><span class="f-msg">AEBODSYS is not empty but AEBDSYCD is empty or not present in dataset.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GASTROINTESTINAL DISORDERS</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000184</span><span class="f-msg">AEBDSYCD and AEBODSYS do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span><span class="chip">AEDECOD = APPLICATION SITE ERYTHEMA</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span><span class="chip">AEDECOD = APPLICATION SITE PRURITUS</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AEBDSYCD = (empty)</span><span class="chip chip--hot">AEBODSYS = GASTROINTESTINAL DISORDERS</span><span class="chip">AEDECOD = DIARRHOEA</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000268</span><span class="f-msg">AEDECOD and AEPTCD do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AEDECOD = APPLICATION SITE ERYTHEMA</span><span class="chip chip--hot">AEPTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AEDECOD = APPLICATION SITE PRURITUS</span><span class="chip chip--hot">AEPTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AEDECOD = DIARRHOEA</span><span class="chip chip--hot">AEPTCD = (empty)</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000321</span><span class="f-msg">Study Day of Visit/Collection/Exam (AEDY) variable is missing when Date/Time of Collection (AEDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">AEDTC = 2014-01-16</span><span class="chip chip--hot">AEDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000552</span><span class="f-msg">AESTDY is not calculated correctly even though the date portion of AESTDTC is complete and the date portion of RFSTDTC is complete.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Subject 01-716-1063, row 971</span><span class="chip">val stdy = 1</span><span class="chip chip--hot">AESTDTC = 2013-05-09</span><span class="chip chip--hot">AESTDY = 366.0</span><span class="chip chip--hot">RFSTDTC = 2013-05-09</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000657</span><span class="f-msg">AEENDTC is populated, when AEOUT = NOT RECOVERED/NOT RESOLVED.</span><span class="f-n">250</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1023, row 5</span><span class="chip chip--hot">AEENDTC = 2012-08-30</span><span class="chip chip--hot">AEOUT = NOT RECOVERED/NOT RESOLVED</span><span class="chip">AETERM = ERYTHEMA</span></li><li><span class="rec">Subject 01-701-1047, row 13</span><span class="chip chip--hot">AEENDTC = 2013-02-12</span><span class="chip chip--hot">AEOUT = NOT RECOVERED/NOT RESOLVED</span><span class="chip">AETERM = HIATUS HERNIA</span></li><li><span class="rec">Subject 01-701-1111, row 28</span><span class="chip chip--hot">AEENDTC = 2012-09-07</span><span class="chip chip--hot">AEOUT = NOT RECOVERED/NOT RESOLVED</span><span class="chip">AETERM = ERYTHEMA</span></li><li class="more">Sample: 3 of 250 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000706</span><span class="f-msg">AELLTCD and AELLT do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AELLT = APPLICATION SITE REDNESS</span><span class="chip chip--hot">AELLTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AELLT = APPLICATION SITE ITCHING</span><span class="chip chip--hot">AELLTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AELLT = DIARRHEA</span><span class="chip chip--hot">AELLTCD = (empty)</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000716</span><span class="f-msg">AESOCCD and AESOC do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AESOC = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span><span class="chip chip--hot">AESOCCD = (empty)</span><span class="chip">AETERM = APPLICATION SITE ERYTHEMA</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AESOC = GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS</span><span class="chip chip--hot">AESOCCD = (empty)</span><span class="chip">AETERM = APPLICATION SITE PRURITUS</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AESOC = GASTROINTESTINAL DISORDERS</span><span class="chip chip--hot">AESOCCD = (empty)</span><span class="chip">AETERM = DIARRHOEA</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000719</span><span class="f-msg">AEHLGTCD and AEHLGT do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AEHLGT = HLGT_0152</span><span class="chip chip--hot">AEHLGTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AEHLGT = HLGT_0338</span><span class="chip chip--hot">AEHLGTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AEHLGT = HLGT_0588</span><span class="chip chip--hot">AEHLGTCD = (empty)</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000723</span><span class="f-msg">AEHLTCD and AEHLT do not have a one-to-one relationship.</span><span class="f-n">1,191</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">AEHLT = HLT_0617</span><span class="chip chip--hot">AEHLTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">AEHLT = HLT_0317</span><span class="chip chip--hot">AEHLTCD = (empty)</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">AEHLT = HLT_0148</span><span class="chip chip--hot">AEHLTCD = (empty)</span></li><li class="more">Sample: 3 of 1,191 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000793</span><span class="f-msg">Collection study day (AEDY) is missing when date/time of collection (AEDTC) is populated.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">AEDTC = 2014-01-16</span><span class="chip chip--hot">AEDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-000841</span><span class="f-msg">AEENDTC in AE dataset of AE where AEOUT = 'FATAL' is not equal to DTHDTC in the DM dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Subject 01-704-1445, row 409</span><span class="chip chip--hot">AEENDTC = 2014-10-31</span><span class="chip chip--hot">AEOUT = FATAL</span><span class="chip chip--hot">DTHDTC = 2014-11-01</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">8</span></summary>
+            <ul><li><span class="rec">row 58</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 46.0</span><span class="chip chip--hot">variable name = AETERM</span></li><li><span class="rec">row 59</span><span class="chip chip--hot">global max variable length = 100.0</span><span class="chip chip--hot">global min variable length = 100.0</span><span class="chip chip--hot">max variable value length = 46.0</span><span class="chip chip--hot">variable name = AELLT</span></li><li><span class="rec">row 61</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 46.0</span><span class="chip chip--hot">variable name = AEDECOD</span></li><li class="more">Sample: 3 of 8 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">AE</span><span class="f-id">CORE-002076</span><span class="f-msg">AESTDTC falls after AEDTC.</span><span class="f-n">2</span></summary>
+            <ul><li><span class="rec">Subject 01-716-1418, row 1028</span><span class="chip chip--hot">AEDTC = 2013-06-22</span><span class="chip chip--hot">AESTDTC = 2013-07</span></li><li><span class="rec">Subject 01-716-1418, row 1035</span><span class="chip chip--hot">AEDTC = 2013-06-22</span><span class="chip chip--hot">AESTDTC = 2013-07</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-000093</span><span class="f-msg">CMDOSE, CMDOSTOT, or CMDOSTXT is populated but CMDOSU is not populated.</span><span class="f-n">80</span></summary>
+            <ul><li><span class="rec">Subject 01-704-1435, row 2391</span><span class="chip chip--hot">CMDOSE = 1.0</span><span class="chip chip--hot">CMDOSTOT = Not in dataset</span><span class="chip chip--hot">CMDOSTXT = Not in dataset</span><span class="chip chip--hot">CMDOSU = (empty)</span><span class="chip">CMTRT = BENZALKONIUM CHLORIDE</span></li><li><span class="rec">Subject 01-704-1435, row 2392</span><span class="chip chip--hot">CMDOSE = 1.0</span><span class="chip chip--hot">CMDOSTOT = Not in dataset</span><span class="chip chip--hot">CMDOSTXT = Not in dataset</span><span class="chip chip--hot">CMDOSU = (empty)</span><span class="chip">CMTRT = BENZALKONIUM CHLORIDE</span></li><li><span class="rec">Subject 01-704-1435, row 2393</span><span class="chip chip--hot">CMDOSE = 1.0</span><span class="chip chip--hot">CMDOSTOT = Not in dataset</span><span class="chip chip--hot">CMDOSTXT = Not in dataset</span><span class="chip chip--hot">CMDOSU = (empty)</span><span class="chip">CMTRT = BENZALKONIUM CHLORIDE</span></li><li class="more">Sample: 3 of 80 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-000321</span><span class="f-msg">Study Day of Visit/Collection/Exam (CMDY) variable is missing when Date/Time of Collection (CMDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">CMDTC = 2013-12-26</span><span class="chip chip--hot">CMDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">7,510</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 7,510 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-000793</span><span class="f-msg">Collection study day (CMDY) is missing when date/time of collection (CMDTC) is populated.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">CMDTC = 2013-12-26</span><span class="chip chip--hot">CMDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 98</span><span class="chip chip--hot">global max variable length = 17.0</span><span class="chip chip--hot">global min variable length = 17.0</span><span class="chip chip--hot">max variable value length = 7.0</span><span class="chip chip--hot">variable name = CMDOSU</span></li><li><span class="rec">row 99</span><span class="chip chip--hot">global max variable length = 15.0</span><span class="chip chip--hot">global min variable length = 15.0</span><span class="chip chip--hot">max variable value length = 13.0</span><span class="chip chip--hot">variable name = CMDOSFRQ</span></li><li><span class="rec">row 100</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 24.0</span><span class="chip chip--hot">variable name = CMROUTE</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">CM</span><span class="f-id">CORE-002076</span><span class="f-msg">CMSTDTC falls after CMDTC.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Subject 01-718-1066, row 7078</span><span class="chip chip--hot">CMDTC = 2013-06-28</span><span class="chip chip--hot">CMSTDTC = 2013-07</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000047</span><span class="f-msg">ARM value in DM dataset does not match any ARM value in TA dataset. This is only acceptable for multi-stage studies with incomplete ARM assignments.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000115</span><span class="f-msg">ARM must not be equal to 'Screen Failure', 'Not Assigned', 'Unplanned Treatment' or 'Not Treated'.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ARM = Screen Failure</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000191</span><span class="f-msg">RFENDTC is not populated when ARM is populated.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ARM = Screen Failure</span><span class="chip chip--hot">RFENDTC = (empty)</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ARM = Screen Failure</span><span class="chip chip--hot">RFENDTC = (empty)</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ARM = Screen Failure</span><span class="chip chip--hot">RFENDTC = (empty)</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000208</span><span class="f-msg">ACTARMCD value in DM dataset does not match any ARMCD value in TA dataset. This is only acceptable for multi-stage studies with incomplete ARM assignments.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ACTARMCD = Scrnfail</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ACTARMCD = Scrnfail</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ACTARMCD = Scrnfail</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000209</span><span class="f-msg">ACTARM value in DM dataset does not match any ARM value in TA dataset. This is only acceptable for multi-stage studies with incomplete ARM assignments.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ACTARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ACTARM = Screen Failure</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ACTARM = Screen Failure</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000210</span><span class="f-msg">ARMCD value in DM dataset does not match any ARMCD value in TA dataset. This is only acceptable for multi-stage studies with incomplete ARM assignments.</span><span class="f-n">52</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1057, row 7</span><span class="chip chip--hot">ARMCD = Scrnfail</span></li><li><span class="rec">Subject 01-701-1145, row 14</span><span class="chip chip--hot">ARMCD = Scrnfail</span></li><li><span class="rec">Subject 01-701-1162, row 18</span><span class="chip chip--hot">ARMCD = Scrnfail</span></li><li class="more">Sample: 3 of 52 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000238</span><span class="f-msg">RFXENDTC does not equal the latest value of EXSTDTC or EXENDTC in the EX dataset.</span><span class="f-n">6</span></summary>
+            <ul><li><span class="rec">Subject 01-704-1233, row 86</span><span class="chip">max ex exendtc = 2013-04-04</span><span class="chip">max ex exstdtc = 2013-04-05</span><span class="chip chip--hot">RFXENDTC = 2013-04-04</span></li><li><span class="rec">Subject 01-705-1018, row 98</span><span class="chip">max ex exendtc = (empty)</span><span class="chip">max ex exstdtc = 2013-07-05</span><span class="chip chip--hot">RFXENDTC = (empty)</span></li><li><span class="rec">Subject 01-705-1031, row 99</span><span class="chip">max ex exendtc = 2013-12-18</span><span class="chip">max ex exstdtc = 2013-12-19</span><span class="chip chip--hot">RFXENDTC = 2013-12-18</span></li><li class="more">Sample: 3 of 6 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['ARMNRS', 'ACTARMUD']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000655</span><span class="f-msg">Values between ARMCD and ACTARMCD are not matching</span><span class="f-n">12</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1181, row 21</span><span class="chip chip--hot">ACTARMCD = Xan_Lo</span><span class="chip chip--hot">ARMCD = Xan_Hi</span></li><li><span class="rec">Subject 01-701-1360, row 39</span><span class="chip chip--hot">ACTARMCD = Xan_Lo</span><span class="chip chip--hot">ARMCD = Xan_Hi</span></li><li><span class="rec">Subject 01-703-1403, row 70</span><span class="chip chip--hot">ACTARMCD = Xan_Lo</span><span class="chip chip--hot">ARMCD = Xan_Hi</span></li><li class="more">Sample: 3 of 12 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-000656</span><span class="f-msg">Values between ARM and ACTARM are not matching.</span><span class="f-n">12</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1181, row 21</span><span class="chip chip--hot">ACTARM = Xanomeline Low Dose</span><span class="chip chip--hot">ARM = Xanomeline High Dose</span></li><li><span class="rec">Subject 01-701-1360, row 39</span><span class="chip chip--hot">ACTARM = Xanomeline Low Dose</span><span class="chip chip--hot">ARM = Xanomeline High Dose</span></li><li><span class="rec">Subject 01-703-1403, row 70</span><span class="chip chip--hot">ACTARM = Xanomeline Low Dose</span><span class="chip chip--hot">ARM = Xanomeline High Dose</span></li><li class="more">Sample: 3 of 12 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">8</span></summary>
+            <ul><li><span class="rec">row 137</span><span class="chip chip--hot">global max variable length = 20.0</span><span class="chip chip--hot">global min variable length = 20.0</span><span class="chip chip--hot">max variable value length = 10.0</span><span class="chip chip--hot">variable name = RFXSTDTC</span></li><li><span class="rec">row 138</span><span class="chip chip--hot">global max variable length = 20.0</span><span class="chip chip--hot">global min variable length = 20.0</span><span class="chip chip--hot">max variable value length = 10.0</span><span class="chip chip--hot">variable name = RFXENDTC</span></li><li><span class="rec">row 139</span><span class="chip chip--hot">global max variable length = 20.0</span><span class="chip chip--hot">global min variable length = 20.0</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable name = RFICDTC</span></li><li class="more">Sample: 3 of 8 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DM</span><span class="f-id">CORE-002087</span><span class="f-msg">Missing RFICDTC.</span><span class="f-n">306</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">RFICDTC = (empty)</span></li><li><span class="rec">Subject 01-701-1023, row 2</span><span class="chip chip--hot">RFICDTC = (empty)</span></li><li><span class="rec">Subject 01-701-1028, row 3</span><span class="chip chip--hot">RFICDTC = (empty)</span></li><li class="more">Sample: 3 of 306 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000269</span><span class="f-msg">VISIT value for planned visit does not match any VISIT value in the TV dataset.</span><span class="f-n">8</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1047, row 14</span><span class="chip chip--hot">VISIT = UNSCHEDULED 6.1</span><span class="chip">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-703-1197, row 126</span><span class="chip chip--hot">VISIT = UNSCHEDULED 1.1</span><span class="chip">VISITNUM = 1.1</span></li><li><span class="rec">Subject 01-705-1186, row 208</span><span class="chip chip--hot">VISIT = UNSCHEDULED 5.1</span><span class="chip">VISITNUM = 5.1</span></li><li class="more">Sample: 3 of 8 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000270</span><span class="f-msg">VISITNUM value for planned visit does not match any VISITNUM value in the TV dataset.</span><span class="f-n">8</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1047, row 14</span><span class="chip">VISIT = UNSCHEDULED 6.1</span><span class="chip chip--hot">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-703-1197, row 126</span><span class="chip">VISIT = UNSCHEDULED 1.1</span><span class="chip chip--hot">VISITNUM = 1.1</span></li><li><span class="rec">Subject 01-705-1186, row 208</span><span class="chip">VISIT = UNSCHEDULED 5.1</span><span class="chip chip--hot">VISITNUM = 5.1</span></li><li class="more">Sample: 3 of 8 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000321</span><span class="f-msg">Study Day of Visit/Collection/Exam (DSDY) variable is missing when Date/Time of Collection (DSDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">DSDTC = 2014-07-02</span><span class="chip chip--hot">DSDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">596</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1023, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 596 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000793</span><span class="f-msg">Collection study day (DSDY) is missing when date/time of collection (DSDTC) is populated.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">DSDTC = 2014-07-02</span><span class="chip chip--hot">DSDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-000867</span><span class="f-msg">Text variable contains leading spaces.</span><span class="f-n">58</span></summary>
+            <ul><li><span class="rec">row 2424</span><span class="chip chip--hot">variable name = DSSPID</span><span class="chip chip--hot">variable value = 7</span></li><li><span class="rec">row 2493</span><span class="chip chip--hot">variable name = DSSPID</span><span class="chip chip--hot">variable value = 8</span></li><li><span class="rec">row 2495</span><span class="chip chip--hot">variable name = DSSPID</span><span class="chip chip--hot">variable value = 1</span></li><li class="more">Sample: 3 of 58 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">DS</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">3</span></summary>
+            <ul><li><span class="rec">row 248</span><span class="chip chip--hot">global max variable length = 63.0</span><span class="chip chip--hot">global min variable length = 63.0</span><span class="chip chip--hot">max variable value length = 27.0</span><span class="chip chip--hot">variable name = DSDECOD</span></li><li><span class="rec">row 251</span><span class="chip chip--hot">global max variable length = 90.0</span><span class="chip chip--hot">global min variable length = 19.0</span><span class="chip chip--hot">max variable value length = 19.0</span><span class="chip chip--hot">variable name = VISIT</span></li><li><span class="rec">row 252</span><span class="chip chip--hot">global max variable length = 19.0</span><span class="chip chip--hot">global min variable length = 19.0</span><span class="chip chip--hot">max variable value length = 16.0</span><span class="chip chip--hot">variable name = DSDTC</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">EX</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">591</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 591 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">EX</span><span class="f-id">CORE-002032</span><span class="f-msg">EXSTDTC does not fall on or between RFXSTDTC and RFXENDTC.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">Subject 01-704-1233, row 174</span><span class="chip chip--hot">EXSTDTC = 2013-04-05</span><span class="chip chip--hot">RFXENDTC = 2013-04-04</span><span class="chip chip--hot">RFXSTDTC = 2013-03-21</span></li><li><span class="rec">Subject 01-705-1031, row 199</span><span class="chip chip--hot">EXSTDTC = 2013-12-19</span><span class="chip chip--hot">RFXENDTC = 2013-12-18</span><span class="chip chip--hot">RFXSTDTC = 2013-11-27</span></li><li><span class="rec">Subject 01-705-1303, row 217</span><span class="chip chip--hot">EXSTDTC = 2013-12-31</span><span class="chip chip--hot">RFXENDTC = 2013-12-30</span><span class="chip chip--hot">RFXSTDTC = 2013-12-16</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">EX</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">row 208</span><span class="chip chip--hot">global max variable length = 90.0</span><span class="chip chip--hot">global min variable length = 19.0</span><span class="chip chip--hot">max variable value length = 19.0</span><span class="chip chip--hot">variable name = VISIT</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000168</span><span class="f-msg">VISITNUM does not match any of the VISITNUM values in the SV dataset.</span><span class="f-n">250</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1153, row 3434</span><span class="chip chip--hot">VISITNUM = 9.299999999999999</span></li><li><span class="rec">Subject 01-701-1153, row 3511</span><span class="chip chip--hot">VISITNUM = 9.299999999999999</span></li><li><span class="rec">Subject 01-701-1153, row 3578</span><span class="chip chip--hot">VISITNUM = 9.299999999999999</span></li><li class="more">Sample: 3 of 250 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000269</span><span class="f-msg">VISIT value for planned visit does not match any VISIT value in the TV dataset.</span><span class="f-n">1,560</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1047, row 1199</span><span class="chip chip--hot">VISIT = UNSCHEDULED 6.1</span><span class="chip">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1047, row 1203</span><span class="chip chip--hot">VISIT = UNSCHEDULED 6.1</span><span class="chip">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1047, row 1207</span><span class="chip chip--hot">VISIT = UNSCHEDULED 6.1</span><span class="chip">VISITNUM = 6.1</span></li><li class="more">Sample: 3 of 1,560 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000270</span><span class="f-msg">VISITNUM value for planned visit does not match any VISITNUM value in the TV dataset.</span><span class="f-n">1,310</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1047, row 1199</span><span class="chip">VISIT = UNSCHEDULED 6.1</span><span class="chip chip--hot">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1047, row 1203</span><span class="chip">VISIT = UNSCHEDULED 6.1</span><span class="chip chip--hot">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1047, row 1207</span><span class="chip">VISIT = UNSCHEDULED 6.1</span><span class="chip chip--hot">VISITNUM = 6.1</span></li><li class="more">Sample: 3 of 1,310 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['LBLOBXFL']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000542</span><span class="f-msg">LBSTRESC is numeric but LBSTRESN is not equal to LBSTRESC.</span><span class="f-n">9,310</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 42</span><span class="chip chip--hot">LBSTRESC = 0.05</span><span class="chip chip--hot">LBSTRESN = 0.049999999999999996</span><span class="chip">LBTESTCD = BASO</span></li><li><span class="rec">Subject 01-701-1015, row 45</span><span class="chip chip--hot">LBSTRESC = 0.04</span><span class="chip chip--hot">LBSTRESN = 0.039999999999999994</span><span class="chip">LBTESTCD = BASO</span></li><li><span class="rec">Subject 01-701-1015, row 46</span><span class="chip chip--hot">LBSTRESC = 0.05</span><span class="chip chip--hot">LBSTRESN = 0.049999999999999996</span><span class="chip">LBTESTCD = BASO</span></li><li class="more">Sample: 3 of 9,310 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation. (50000 of 59580 errors shown)</span><span class="f-n">50,000</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 50,000 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">LB</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 35</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 39.0</span><span class="chip chip--hot">variable name = LBTEST</span></li><li><span class="rec">row 40</span><span class="chip chip--hot">global max variable length = 7.0</span><span class="chip chip--hot">global min variable length = 7.0</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable name = LBORNRHI</span></li><li><span class="rec">row 46</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 8.0</span><span class="chip chip--hot">variable name = LBNRIND</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">MH</span><span class="f-id">CORE-000024</span><span class="f-msg">MHBODSYS is not empty but MHBDSYCD is empty or not present in dataset.</span><span class="f-n">1,564</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">MHBDSYCD = Not in dataset</span><span class="chip chip--hot">MHBODSYS = CARDIAC DISORDERS</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">MHBDSYCD = Not in dataset</span><span class="chip chip--hot">MHBODSYS = SURGICAL AND MEDICAL PROCEDURES</span></li><li><span class="rec">Subject 01-701-1015, row 4</span><span class="chip chip--hot">MHBDSYCD = Not in dataset</span><span class="chip chip--hot">MHBODSYS = NERVOUS SYSTEM DISORDERS</span></li><li class="more">Sample: 3 of 1,564 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">MH</span><span class="f-id">CORE-000236</span><span class="f-msg">MHSTDTC is populated but falls on or after RFSTDTC in the DM dataset.</span><span class="f-n">2</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1111, row 110</span><span class="chip chip--hot">MHSTDTC = 2012</span><span class="chip chip--hot">RFSTDTC = 2012-09-07</span></li><li><span class="rec">Subject 01-716-1071, row 1554</span><span class="chip chip--hot">MHSTDTC = 2013-06</span><span class="chip chip--hot">RFSTDTC = 2013-06-08</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">MH</span><span class="f-id">CORE-000328</span><span class="f-msg">Study Day of Start of Observation (MHSTDY) variable is missing when Start Date/Time of Observation (MHSTDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">MHSTDTC = 2010-04-30</span><span class="chip chip--hot">MHSTDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">MH</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 271</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 60.0</span><span class="chip chip--hot">variable name = MHLLT</span></li><li><span class="rec">row 273</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 8.0</span><span class="chip chip--hot">variable name = MHHLT</span></li><li><span class="rec">row 274</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 9.0</span><span class="chip chip--hot">variable name = MHHLGT</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000110</span><span class="f-msg">QSSTREFC is not populated when QSORREF is populated or QSDRVFL is equal to 'Y'.</span><span class="f-n">31,490</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 57</span><span class="chip chip--hot">QSDRVFL = Y</span><span class="chip chip--hot">QSORREF = Not in dataset</span><span class="chip chip--hot">QSSTREFC = Not in dataset</span><span class="chip">QSTEST = ADAS-COG(11) Subscore</span><span class="chip">QSTESTCD = ACTOT</span></li><li><span class="rec">Subject 01-701-1015, row 58</span><span class="chip chip--hot">QSDRVFL = Y</span><span class="chip chip--hot">QSORREF = Not in dataset</span><span class="chip chip--hot">QSSTREFC = Not in dataset</span><span class="chip">QSTEST = ADAS-COG(11) Subscore</span><span class="chip">QSTESTCD = ACTOT</span></li><li><span class="rec">Subject 01-701-1015, row 59</span><span class="chip chip--hot">QSDRVFL = Y</span><span class="chip chip--hot">QSORREF = Not in dataset</span><span class="chip chip--hot">QSSTREFC = Not in dataset</span><span class="chip">QSTEST = ADAS-COG(11) Subscore</span><span class="chip">QSTESTCD = ACTOT</span></li><li class="more">Sample: 3 of 31,490 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000200</span><span class="f-msg">QSSTAT is not populated and QSDRVFL is not equal to 'Y', but QSORRES is not populated.</span><span class="f-n">25</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1097, row 2715</span><span class="chip chip--hot">QSDRVFL = (empty)</span><span class="chip chip--hot">QSORRES = (empty)</span><span class="chip chip--hot">QSSTAT = Not in dataset</span></li><li><span class="rec">Subject 01-703-1175, row 23380</span><span class="chip chip--hot">QSDRVFL = (empty)</span><span class="chip chip--hot">QSORRES = (empty)</span><span class="chip chip--hot">QSSTAT = Not in dataset</span></li><li><span class="rec">Subject 01-704-1120, row 32064</span><span class="chip chip--hot">QSDRVFL = (empty)</span><span class="chip chip--hot">QSORRES = (empty)</span><span class="chip chip--hot">QSSTAT = Not in dataset</span></li><li class="more">Sample: 3 of 25 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['QSLOBXFL']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000542</span><span class="f-msg">QSSTRESC is numeric but QSSTRESN is not equal to QSSTRESC.</span><span class="f-n">24</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1097, row 2743</span><span class="chip chip--hot">QSSTRESC = 56.7</span><span class="chip chip--hot">QSSTRESN = 56.724137931034484</span><span class="chip">QSTESTCD = ACTOT</span></li><li><span class="rec">Subject 01-703-1175, row 23394</span><span class="chip chip--hot">QSSTRESC = 61.5</span><span class="chip chip--hot">QSSTRESN = 61.55172413793103</span><span class="chip">QSTESTCD = ACTOT</span></li><li><span class="rec">Subject 01-703-1258, row 24738</span><span class="chip chip--hot">QSSTRESC = 41.0</span><span class="chip chip--hot">QSSTRESN = 41.03448275862069</span><span class="chip">QSTESTCD = ACTOT</span></li><li class="more">Sample: 3 of 24 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000643</span><span class="f-msg">BLFL is set to 'Y', but no value for STRESC is provided.</span><span class="f-n">7</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1097, row 2715</span><span class="chip chip--hot">QSBLFL = Y</span><span class="chip chip--hot">QSSTRESC = (empty)</span></li><li><span class="rec">Subject 01-705-1186, row 40438</span><span class="chip chip--hot">QSBLFL = Y</span><span class="chip chip--hot">QSSTRESC = (empty)</span></li><li><span class="rec">Subject 01-708-1158, row 50440</span><span class="chip chip--hot">QSBLFL = Y</span><span class="chip chip--hot">QSSTRESC = (empty)</span></li><li class="more">Sample: 3 of 7 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000699</span><span class="f-msg">Standard unit (QSSTRESU) is not consistent within the same assessment (QSTESTCD, QSCAT, QSSCAT, QSSPEC, QSMETHOD).</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 37</span><span class="chip chip--hot">QSCAT = ALZHEIMER'S DISEASE ASSESSMENT SCALE</span><span class="chip chip--hot">QSMETHOD = Not in dataset</span><span class="chip chip--hot">QSSCAT = (empty)</span><span class="chip chip--hot">QSSPEC = Not in dataset</span><span class="chip">QSSTAT = Not in dataset</span><span class="chip chip--hot">QSTESTCD = ACITM10</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation. (50000 of 121749 errors shown)</span><span class="f-n">50,000</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 50,000 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">QS</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">5</span></summary>
+            <ul><li><span class="rec">row 228</span><span class="chip chip--hot">global max variable length = 70.0</span><span class="chip chip--hot">global min variable length = 70.0</span><span class="chip chip--hot">max variable value length = 57.0</span><span class="chip chip--hot">variable name = QSCAT</span></li><li><span class="rec">row 229</span><span class="chip chip--hot">global max variable length = 26.0</span><span class="chip chip--hot">global min variable length = 26.0</span><span class="chip chip--hot">max variable value length = 23.0</span><span class="chip chip--hot">variable name = QSSCAT</span></li><li><span class="rec">row 231</span><span class="chip chip--hot">global max variable length = 7.0</span><span class="chip chip--hot">global min variable length = 7.0</span><span class="chip chip--hot">max variable value length = 3.0</span><span class="chip chip--hot">variable name = QSORRESU</span></li><li class="more">Sample: 3 of 5 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">RELREC</span><span class="f-id">CORE-000206</span><span class="f-msg">IDVARVAL does not equal a value of the variable referenced by IDVAR where domain is equal to RDOMAIN.</span><span class="f-n">234</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1023, row 1</span><span class="chip chip--hot">IDVAR = AESEQ</span><span class="chip chip--hot">IDVARVAL = 2</span><span class="chip chip--hot">RDOMAIN = AE</span></li><li><span class="rec">Subject 01-701-1047, row 2</span><span class="chip chip--hot">IDVAR = AESEQ</span><span class="chip chip--hot">IDVARVAL = 4</span><span class="chip chip--hot">RDOMAIN = AE</span></li><li><span class="rec">Subject 01-701-1111, row 3</span><span class="chip chip--hot">IDVAR = AESEQ</span><span class="chip chip--hot">IDVARVAL = 7</span><span class="chip chip--hot">RDOMAIN = AE</span></li><li class="more">Sample: 3 of 234 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">RELREC</span><span class="f-id">CORE-000867</span><span class="f-msg">Text variable contains leading spaces.</span><span class="f-n">234</span></summary>
+            <ul><li><span class="rec">row 937</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 2</span></li><li><span class="rec">row 938</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 4</span></li><li><span class="rec">row 939</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 7</span></li><li class="more">Sample: 3 of 234 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">RELREC</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 159</span><span class="chip chip--hot">global max variable length = 8.0</span><span class="chip chip--hot">global min variable length = 8.0</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 160</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 8.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 161</span><span class="chip chip--hot">global max variable length = 30.0</span><span class="chip chip--hot">global min variable length = 30.0</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable name = RELTYPE</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">RELREC</span><span class="f-id">CORE-002062</span><span class="f-msg">Variable length is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 703</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 937</span><span class="chip chip--hot">max variable value length = 4.0</span><span class="chip chip--hot">variable length = 200.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 1171</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable length = 30.0</span><span class="chip chip--hot">variable name = RELTYPE</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SC</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">254</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1023, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1028, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 254 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SC</span><span class="f-id">CORE-000732</span><span class="f-msg">SCSTRESC is not numeric but SCSTRESN is populated.</span><span class="f-n">3</span></summary>
+            <ul><li><span class="rec">Subject 01-708-1171, row 112</span><span class="chip chip--hot">SCSTRESC = 09</span><span class="chip chip--hot">SCSTRESN = 9.0</span></li><li><span class="rec">Subject 01-708-1178, row 113</span><span class="chip chip--hot">SCSTRESC = 08</span><span class="chip chip--hot">SCSTRESN = 8.0</span></li><li><span class="rec">Subject 01-708-1236, row 116</span><span class="chip chip--hot">SCSTRESC = 08</span><span class="chip chip--hot">SCSTRESN = 8.0</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SC</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">2</span></summary>
+            <ul><li><span class="rec">row 187</span><span class="chip chip--hot">global max variable length = 8.0</span><span class="chip chip--hot">global min variable length = 8.0</span><span class="chip chip--hot">max variable value length = 7.0</span><span class="chip chip--hot">variable name = SCTESTCD</span></li><li><span class="rec">row 188</span><span class="chip chip--hot">global max variable length = 18.0</span><span class="chip chip--hot">global min variable length = 18.0</span><span class="chip chip--hot">max variable value length = 15.0</span><span class="chip chip--hot">variable name = SCTEST</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SE</span><span class="f-id">CORE-000328</span><span class="f-msg">Study Day of Start of Observation (SESTDY) variable is missing when Start Date/Time of Observation (SESTDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">SESTDTC = 2013-12-26</span><span class="chip chip--hot">SESTDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SE</span><span class="f-id">CORE-000535</span><span class="f-msg">SESEQ must be in consistent chronological order (based on SESTDTC) within USUBJID.</span><span class="f-n">443</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">SESEQ = 4.0</span><span class="chip chip--hot">SESTDTC = 2014-01-02</span></li><li><span class="rec">Subject 01-701-1023, row 4</span><span class="chip chip--hot">SESEQ = 4.0</span><span class="chip chip--hot">SESTDTC = 2012-08-05</span></li><li><span class="rec">Subject 01-701-1023, row 5</span><span class="chip chip--hot">SESEQ = 6.0</span><span class="chip chip--hot">SESTDTC = 2013-02-18</span></li><li class="more">Sample: 3 of 443 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SE</span><span class="f-id">CORE-000776</span><span class="f-msg">Study Day of End of Observation (SEENDY) variable is missing when End Date/Time of Observation (SEENDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">SEENDTC = 2014-01-02</span><span class="chip chip--hot">SEENDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SE</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">3</span></summary>
+            <ul><li><span class="rec">row 126</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 6.0</span><span class="chip chip--hot">variable name = ETCD</span></li><li><span class="rec">row 127</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 11.0</span><span class="chip chip--hot">variable name = ELEMENT</span></li><li><span class="rec">row 130</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 26.0</span><span class="chip chip--hot">variable name = SEUPDES</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPAE</span><span class="f-id">CORE-002062</span><span class="f-msg">Variable length is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">7</span></summary>
+            <ul><li><span class="rec">row 3574</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 4765</span><span class="chip chip--hot">max variable value length = 2.0</span><span class="chip chip--hot">variable length = 200.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 5956</span><span class="chip chip--hot">max variable value length = 7.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = QNAM</span></li><li class="more">Sample: 3 of 7 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPDM</span><span class="f-id">CORE-000211</span><span class="f-msg">Population flag must not be present in SUPPDM.</span><span class="f-n">508</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 5</span><span class="chip chip--hot">QNAM = ITT</span></li><li><span class="rec">Subject 01-701-1015, row 6</span><span class="chip chip--hot">QNAM = SAFETY</span></li><li><span class="rec">Subject 01-701-1023, row 8</span><span class="chip chip--hot">QNAM = ITT</span></li><li class="more">Sample: 3 of 508 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPDM</span><span class="f-id">CORE-002056</span><span class="f-msg">At least one Trial Design Dataset is missing.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing trial design domains = ['TD', 'TM']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPDM</span><span class="f-id">CORE-002062</span><span class="f-msg">Variable length is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">6</span></summary>
+            <ul><li><span class="rec">row 3592</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 4789</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable length = 200.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 7183</span><span class="chip chip--hot">max variable value length = 37.0</span><span class="chip chip--hot">variable length = 40.0</span><span class="chip chip--hot">variable name = QLABEL</span></li><li class="more">Sample: 3 of 6 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPDM</span><span class="f-id">CORE-002084</span><span class="f-msg">Missing Define-XML document.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPDS</span><span class="f-id">CORE-002062</span><span class="f-msg">Variable length is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">7</span></summary>
+            <ul><li><span class="rec">row 10</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 13</span><span class="chip chip--hot">max variable value length = 1.0</span><span class="chip chip--hot">variable length = 200.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 16</span><span class="chip chip--hot">max variable value length = 7.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = QNAM</span></li><li class="more">Sample: 3 of 7 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPLB</span><span class="f-id">CORE-000206</span><span class="f-msg">IDVARVAL does not equal a value of the variable referenced by IDVAR where domain is equal to RDOMAIN. (50000 of 64403 errors shown)</span><span class="f-n">50,000</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">IDVAR = LBSEQ</span><span class="chip chip--hot">IDVARVAL = 1</span><span class="chip chip--hot">RDOMAIN = LB</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">IDVAR = LBSEQ</span><span class="chip chip--hot">IDVARVAL = 2</span><span class="chip chip--hot">RDOMAIN = LB</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">IDVAR = LBSEQ</span><span class="chip chip--hot">IDVARVAL = 3</span><span class="chip chip--hot">RDOMAIN = LB</span></li><li class="more">Sample: 3 of 50,000 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPLB</span><span class="f-id">CORE-000867</span><span class="f-msg">Text variable contains leading spaces. (50000 of 64403 errors shown)</span><span class="f-n">50,000</span></summary>
+            <ul><li><span class="rec">row 257613</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 1</span></li><li><span class="rec">row 257614</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 2</span></li><li><span class="rec">row 257615</span><span class="chip chip--hot">variable name = IDVARVAL</span><span class="chip chip--hot">variable value = 3</span></li><li class="more">Sample: 3 of 50,000 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SUPPLB</span><span class="f-id">CORE-002062</span><span class="f-msg">Variable length is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">6</span></summary>
+            <ul><li><span class="rec">row 193210</span><span class="chip chip--hot">max variable value length = 5.0</span><span class="chip chip--hot">variable length = 8.0</span><span class="chip chip--hot">variable name = IDVAR</span></li><li><span class="rec">row 257613</span><span class="chip chip--hot">max variable value length = 8.0</span><span class="chip chip--hot">variable length = 200.0</span><span class="chip chip--hot">variable name = IDVARVAL</span></li><li><span class="rec">row 386419</span><span class="chip chip--hot">max variable value length = 32.0</span><span class="chip chip--hot">variable length = 40.0</span><span class="chip chip--hot">variable name = QLABEL</span></li><li class="more">Sample: 3 of 6 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-000269</span><span class="f-msg">VISIT value for planned visit does not match any VISIT value in the TV dataset.</span><span class="f-n">124</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1023, row 23</span><span class="chip chip--hot">VISIT = UNSCHEDULED 5.1</span><span class="chip">VISITNUM = 5.1</span></li><li><span class="rec">Subject 01-701-1047, row 75</span><span class="chip chip--hot">VISIT = UNSCHEDULED 6.1</span><span class="chip">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1115, row 107</span><span class="chip chip--hot">VISIT = UNSCHEDULED 5.1</span><span class="chip">VISITNUM = 5.1</span></li><li class="more">Sample: 3 of 124 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-000270</span><span class="f-msg">VISITNUM value for planned visit does not match any VISITNUM value in the TV dataset.</span><span class="f-n">124</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1023, row 23</span><span class="chip">VISIT = UNSCHEDULED 5.1</span><span class="chip chip--hot">VISITNUM = 5.1</span></li><li><span class="rec">Subject 01-701-1047, row 75</span><span class="chip">VISIT = UNSCHEDULED 6.1</span><span class="chip chip--hot">VISITNUM = 6.1</span></li><li><span class="rec">Subject 01-701-1115, row 107</span><span class="chip">VISIT = UNSCHEDULED 5.1</span><span class="chip chip--hot">VISITNUM = 5.1</span></li><li class="more">Sample: 3 of 124 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-000328</span><span class="f-msg">Study Day of Start of Observation (SVSTDY) variable is missing when Start Date/Time of Observation (SVSTDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">SVSTDTC = 2013-12-26</span><span class="chip chip--hot">SVSTDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['SVPRESP', 'SVOCCUR']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-000776</span><span class="f-msg">Study Day of End of Observation (SVENDY) variable is missing when End Date/Time of Observation (SVENDTC) is present.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">SVENDTC = 2013-12-26</span><span class="chip chip--hot">SVENDY = Not in dataset</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">SV</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">row 218</span><span class="chip chip--hot">global max variable length = 90.0</span><span class="chip chip--hot">global min variable length = 19.0</span><span class="chip chip--hot">max variable value length = 19.0</span><span class="chip chip--hot">variable name = VISIT</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TA</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">5</span></summary>
+            <ul><li><span class="rec">row 25</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 6.0</span><span class="chip chip--hot">variable name = ETCD</span></li><li><span class="rec">row 26</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 11.0</span><span class="chip chip--hot">variable name = ELEMENT</span></li><li><span class="rec">row 27</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 23.0</span><span class="chip chip--hot">variable name = TABRANCH</span></li><li class="more">Sample: 3 of 5 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TE</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">5</span></summary>
+            <ul><li><span class="rec">row 117</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 6.0</span><span class="chip chip--hot">variable name = ETCD</span></li><li><span class="rec">row 118</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 11.0</span><span class="chip chip--hot">variable name = ELEMENT</span></li><li><span class="rec">row 119</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 66.0</span><span class="chip chip--hot">variable name = TESTRL</span></li><li class="more">Sample: 3 of 5 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TI</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">2</span></summary>
+            <ul><li><span class="rec">row 286</span><span class="chip chip--hot">global max variable length = 16.0</span><span class="chip chip--hot">global min variable length = 16.0</span><span class="chip chip--hot">max variable value length = 6.0</span><span class="chip chip--hot">variable name = IETESTCD</span></li><li><span class="rec">row 289</span><span class="chip chip--hot">global max variable length = 40.0</span><span class="chip chip--hot">global min variable length = 40.0</span><span class="chip chip--hot">max variable value length = 0.0</span><span class="chip chip--hot">variable name = TIRL</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TS</span><span class="f-id">CORE-000294</span><span class="f-msg">TSVAL for TSPARMCD = 'AGEMAX' is populated but value is not ISO 8601 format.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">row 2</span><span class="chip chip--hot">TSPARMCD = AGEMAX</span><span class="chip chip--hot">TSVAL = No maximum</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TS</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['TSVALCD', 'TSVCDREF', 'TSVCDVER']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TS</span><span class="f-id">CORE-000737</span><span class="f-msg">At least one FDA Desired TSPARMCD is missing in the TS dataset or TSVAL is not populated.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">FDAdesired empty tsparmcds = (empty)</span><span class="chip chip--hot">FDAdesired missing tsparmcds = ['PDSTIND', 'STYPE', 'STOPRULE', 'SENDTC', 'SPREFID', 'FDATCHSP', 'PIPIND', 'NCOHORT', 'SDTIGVER', 'SDTMVER', 'PDPSTIND', 'SSTDTC', 'REGID', 'ONGOSIND', 'EXTTIND', 'NARMS', 'FCNTRY', 'DCUTDTC', 'HLTSUBJI', 'OUTMSPRI', 'ACTSUB', 'THERAREA', 'RDIND', 'DCUTDESC', 'ADAPT']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TS</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">3</span></summary>
+            <ul><li><span class="rec">row 112</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 7.0</span><span class="chip chip--hot">variable name = TSPARMCD</span></li><li><span class="rec">row 113</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 36.0</span><span class="chip chip--hot">variable name = TSPARM</span></li><li><span class="rec">row 114</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 179.0</span><span class="chip chip--hot">variable name = TSVAL</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TS</span><span class="f-id">CORE-002085</span><span class="f-msg">FDA Desired TSPARMCD = SSTDTC is missing in the TS dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">tsparmcd sstdtc count = 0</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">TV</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">3</span></summary>
+            <ul><li><span class="rec">row 14</span><span class="chip chip--hot">global max variable length = 90.0</span><span class="chip chip--hot">global min variable length = 19.0</span><span class="chip chip--hot">max variable value length = 19.0</span><span class="chip chip--hot">variable name = VISIT</span></li><li><span class="rec">row 18</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 101.0</span><span class="chip chip--hot">variable name = TVSTRL</span></li><li><span class="rec">row 19</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 64.0</span><span class="chip chip--hot">variable name = TVENRL</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000269</span><span class="f-msg">VISIT value for planned visit does not match any VISIT value in the TV dataset.</span><span class="f-n">10</span></summary>
+            <ul><li><span class="rec">Subject 01-716-1026, row 24321</span><span class="chip chip--hot">VISIT = UNSCHEDULED 3.1</span><span class="chip">VISITNUM = 3.1</span></li><li><span class="rec">Subject 01-716-1026, row 24322</span><span class="chip chip--hot">VISIT = UNSCHEDULED 3.1</span><span class="chip">VISITNUM = 3.1</span></li><li><span class="rec">Subject 01-716-1026, row 24323</span><span class="chip chip--hot">VISIT = UNSCHEDULED 3.1</span><span class="chip">VISITNUM = 3.1</span></li><li class="more">Sample: 3 of 10 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000270</span><span class="f-msg">VISITNUM value for planned visit does not match any VISITNUM value in the TV dataset.</span><span class="f-n">10</span></summary>
+            <ul><li><span class="rec">Subject 01-716-1026, row 24321</span><span class="chip">VISIT = UNSCHEDULED 3.1</span><span class="chip chip--hot">VISITNUM = 3.1</span></li><li><span class="rec">Subject 01-716-1026, row 24322</span><span class="chip">VISIT = UNSCHEDULED 3.1</span><span class="chip chip--hot">VISITNUM = 3.1</span></li><li><span class="rec">Subject 01-716-1026, row 24323</span><span class="chip">VISIT = UNSCHEDULED 3.1</span><span class="chip chip--hot">VISITNUM = 3.1</span></li><li class="more">Sample: 3 of 10 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000334</span><span class="f-msg">Expected variable is missing from the dataset.</span><span class="f-n">1</span></summary>
+            <ul><li><span class="rec">Whole dataset</span><span class="chip chip--hot">missing expected variables = ['VSLOBXFL']</span></li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000701</span><span class="f-msg">EPOCH is missing for clinical subject-level observation.</span><span class="f-n">29,643</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 1</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 2</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li><span class="rec">Subject 01-701-1015, row 3</span><span class="chip chip--hot">EPOCH = Not in dataset</span></li><li class="more">Sample: 3 of 29,643 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000774</span><span class="f-msg">VSSTAT = NOT DONE, but VSREASND is missing.</span><span class="f-n">8</span></summary>
+            <ul><li><span class="rec">Subject 01-702-1082, row 4965</span><span class="chip chip--hot">VSREASND = Not in dataset</span><span class="chip chip--hot">VSSTAT = NOT DONE</span><span class="chip">VSTESTCD = DIABP</span></li><li><span class="rec">Subject 01-702-1082, row 4996</span><span class="chip chip--hot">VSREASND = Not in dataset</span><span class="chip chip--hot">VSSTAT = NOT DONE</span><span class="chip">VSTESTCD = PULSE</span></li><li><span class="rec">Subject 01-702-1082, row 5026</span><span class="chip chip--hot">VSREASND = Not in dataset</span><span class="chip chip--hot">VSSTAT = NOT DONE</span><span class="chip">VSTESTCD = SYSBP</span></li><li class="more">Sample: 3 of 8 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-000914</span><span class="f-msg">There are multiple records per assigned baseline flag (VSBLFL).</span><span class="f-n">2,277</span></summary>
+            <ul><li><span class="rec">Subject 01-701-1015, row 7</span><span class="chip chip--hot">VSBLFL = Y</span><span class="chip">VSSTRESC = 56</span></li><li><span class="rec">Subject 01-701-1015, row 8</span><span class="chip chip--hot">VSBLFL = Y</span><span class="chip">VSSTRESC = 51</span></li><li><span class="rec">Subject 01-701-1015, row 9</span><span class="chip chip--hot">VSBLFL = Y</span><span class="chip">VSSTRESC = 61</span></li><li class="more">Sample: 3 of 2,277 records shown</li></ul>
+          </details>
+          <details class="finding">
+            <summary><span class="f-ds">VS</span><span class="f-id">CORE-002061</span><span class="f-msg">Variable length is different between datasets and/or is longer than the maximum length of the actual data contained by the variable.</span><span class="f-n">4</span></summary>
+            <ul><li><span class="rec">row 298</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 9.0</span><span class="chip chip--hot">variable name = VSORRESU</span></li><li><span class="rec">row 301</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 9.0</span><span class="chip chip--hot">variable name = VSSTRESU</span></li><li><span class="rec">row 303</span><span class="chip chip--hot">global max variable length = 200.0</span><span class="chip chip--hot">global min variable length = 200.0</span><span class="chip chip--hot">max variable value length = 11.0</span><span class="chip chip--hot">variable name = VSLOC</span></li><li class="more">Sample: 3 of 4 records shown</li></ul>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-label">Human Review</div>
+      <h2 class="section-title">The agent works alone. The decision isn’t its to make.</h2>
+      <p class="section-subtitle">The agent runs CORE without stopping for approval. Accepting a dataset is a judgement, so it belongs to a person in the reviewer role. The upload belongs to a separate data manager role.</p>
+    </div>
+  </section>
+
+  <!-- Demo Request Form -->
+  <section class="section section--alt walkthrough">
+    <div class="container">
+      <div class="section-label">See It Live</div>
+      <h2 class="section-title">Book a live walkthrough</h2>
+      <p class="section-subtitle">We'll show you the platform and its workflows, and tailor them to how your team works.</p>
+      <a href="../../contact.html" class="btn btn--cta">Talk to Our Experts</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Mediforce</span>
+      <nav class="footer-links">
+        <a href="../../index.html">Home</a>
+        <a href="../../case-studies/data-delivery/">Data Delivery</a>
+        <a href="../../case-studies/collecting-documents/">Collecting Documents</a>
+        <a href="../../validated-ai.html">Validation</a>
+        <a href="../../security.html">Security</a>
+        <a href="../../fda-principles.html">FDA Alignment</a>
+        <a href="../../news.html">News</a>
+        <a href="../../setup/">Self-host</a>
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../../contact.html">Talk to Our Experts</a>
+        <a href="https://appsilon.com" target="_blank" rel="noopener noreferrer">Appsilon.com</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="../../workflow-diagram.js?v=f0b623e4"></script>
+</body>
+</html>
