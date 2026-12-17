@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-MLDWFWKK');</script>
+  <!-- End Google Tag Manager -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Site Document Readiness, From Request to Record | Mediforce</title>
+  <meta name="description" content="A required site document is missing. Mediforce asks for it, reads it, checks it against the rules and brings a clinical research associate one clear decision." />
+  <link rel="canonical" href="https://mediforce.ai/case-studies/site-document-readiness/" />
+  <link rel="icon" type="image/x-icon" href="../../favicon.ico" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Mediforce" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://mediforce.ai/case-studies/site-document-readiness/" />
+  <meta property="og:title" content="Site Document Readiness, From Request to Record | Mediforce" />
+  <meta property="og:description" content="A required site document is missing. Mediforce asks for it, reads it, checks it against the rules and brings a clinical research associate one clear decision." />
+  <meta property="og:image" content="https://mediforce.ai/images/og/case-studies-site-document-readiness.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Site Document Readiness, From Request to Record — Mediforce social card" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Site Document Readiness, From Request to Record | Mediforce" />
+  <meta name="twitter:description" content="A required site document is missing. Mediforce asks for it, reads it, checks it against the rules and brings a clinical research associate one clear decision." />
+  <meta name="twitter:image" content="https://mediforce.ai/images/og/case-studies-site-document-readiness.png" />
+  <meta name="twitter:image:alt" content="Site Document Readiness, From Request to Record — Mediforce social card" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Mediforce", "item": "https://mediforce.ai/" },
+      { "@type": "ListItem", "position": 2, "name": "Case Studies", "item": "https://mediforce.ai/case-studies/" },
+      { "@type": "ListItem", "position": 3, "name": "Site Document Readiness, From Request to Record", "item": "https://mediforce.ai/case-studies/site-document-readiness/" }
+    ]
+  }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FFFFFF;
+      --bg-dark: #F8F9FA;
+      --bg-card: #F8F9FA;
+      --accent: hsl(161 94% 30%);
+      --accent-dim: hsl(161 94% 30% / 0.08);
+      --accent-dark: hsl(161 94% 24%);
+      --text: #111827;
+      --text-90: #1F2937;
+      --text-80: #374151;
+      --text-70: #4B5563;
+      --text-60: #6B7280;
+      --text-50: #9CA3AF;
+      --text-40: #D1D5DB;
+      --text-30: #E5E7EB;
+      --border: #E5E7EB;
+      --border-light: #D1D5DB;
+      --human: #EA580C;
+      --human-dim: rgba(234,88,12,0.1);
+      --script: #B45309;
+      --script-dim: rgba(251,191,36,0.15);
+      --agent: #7C3AED;
+      --agent-dim: rgba(124,58,237,0.1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 68rem;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Header styles live in theme.css, shared with every page */
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      padding: 6rem 0 5rem;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60rem;
+      height: 30rem;
+      background: radial-gradient(ellipse at center, hsl(161 94% 30% / 0.06) 0%, hsl(158 64% 52% / 0.04) 40%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.375rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid hsl(161 94% 30% / 0.2);
+      background: hsl(161 94% 30% / 0.06);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 2rem;
+    }
+    .hero-badge svg { width: 0.875rem; height: 0.875rem; }
+    .hero h1 {
+      position: relative;
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      max-width: 54rem;
+      margin: 0 auto;
+    }
+    .hero h1 .gradient {
+      background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent) 45%, hsl(158 64% 52%) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      position: relative;
+      margin: 1.25rem auto 0;
+      font-size: 1.125rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+    .hero-ctas {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 2.5rem;
+    }
+    @media (max-width: 639px) { .hero h1 { font-size: 1.75rem; } }
+    @media (min-width: 640px) {
+      .hero { padding: 6rem 0 4rem; }
+      .hero h1 { font-size: 3.25rem; }
+    }
+    @media (min-width: 1024px) {
+      .hero h1 { font-size: 3.75rem; }
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.6875rem 1.375rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem; font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+    .btn--cta { background: var(--accent-dark); color: #fff; }
+    .btn--cta:hover { background: var(--accent-darker); }
+    .btn--outline { background: transparent; color: var(--text-90); border-color: var(--text-30); }
+    .btn--outline:hover { background: #F1F3F5; border-color: var(--text-50); }
+    .btn--accent { background: var(--accent); color: #fff; }
+    .btn--accent:hover { background: var(--accent-dark); }
+
+    /* ── Section base ── */
+    .section { padding: 5rem 0; }
+    .section--alt { background: var(--bg-dark); }
+    .walkthrough .container { text-align: center; }
+    .diagram-note { margin-top: 1rem; font-size: 0.875rem; color: var(--text-60); }
+    .diagram-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
+    .walkthrough .section-subtitle { margin-left: auto; margin-right: auto; }
+    .walkthrough .btn { margin-top: 2rem; }
+    .section-label {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.25rem;
+      background: hsl(152 81% 96%);
+      border: 1px solid hsl(161 94% 30% / 0.2);
+    }
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .section-subtitle {
+      margin-top: 0.75rem;
+      font-size: 1rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+    @media (min-width: 640px) { .section-title { font-size: 2rem; } }
+
+    /* ── Problem grid ── */
+    .problem-grid {
+      display: grid;
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+    @media (min-width: 640px) { .problem-grid { grid-template-columns: repeat(2, 1fr); } }
+    .problem-item {
+      padding: 1.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .problem-icon {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 0.625rem;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.125rem;
+      flex-shrink: 0;
+    }
+    .problem-icon svg { width: 1.25rem; height: 1.25rem; }
+    .problem-icon--orange { background: rgba(249,115,22,0.1); color: #EA580C; }
+    .problem-icon--yellow { background: rgba(234,179,8,0.1); color: #CA8A04; }
+    .problem-icon--red { background: rgba(239,68,68,0.1); color: #DC2626; }
+    .problem-icon--purple { background: rgba(139,92,246,0.1); color: #7C3AED; }
+    .problem-item h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .problem-item p {
+      font-size: 0.875rem;
+      color: var(--text-60);
+      line-height: 1.7;
+    }
+
+    /* ── Data manager experience ── */
+    .dm-list {
+      margin-top: 3rem;
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 640px) { .dm-list { grid-template-columns: repeat(2, 1fr); } }
+    .dm-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .dm-item:hover { border-color: hsl(161 94% 30% / 0.2); }
+    .dm-icon {
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 0.625rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      background: var(--accent-dim);
+      border: 1px solid hsl(161 94% 30% / 0.15);
+      color: var(--accent);
+    }
+    .dm-icon svg { width: 1.125rem; height: 1.125rem; }
+    .dm-item-body h3 {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    .dm-item-body p {
+      font-size: 0.875rem;
+      color: var(--text-60);
+      line-height: 1.65;
+    }
+
+    /* ── Time ── */
+    .time-table { border: 1px solid var(--border); border-radius: 1rem; background: var(--bg); overflow: hidden; }
+    .time-table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+    .time-table th, .time-table td { padding: 0.75rem 1.25rem; text-align: left; font-weight: 400; border-bottom: 1px solid var(--border); }
+    .time-table tr:last-child > * { border-bottom: 0; }
+    .time-table tbody tr:last-child > * { border-bottom: 0; }
+    .time-table thead th { font-size: 0.8125rem; font-weight: 600; background: var(--bg-3); border-bottom: 1px solid var(--border); }
+    /* The platform's own colour for each kind of step. */
+    .who { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.625rem; border: 1px solid; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+    .who svg { width: 0.8125rem; height: 0.8125rem; flex-shrink: 0; }
+    .who--human { color: #c2410c; background: #fff7ed; border-color: #fed7aa; }
+    .who--script { color: #a16207; background: #fefce8; border-color: #fef08a; }
+    .who--agent { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
+    .who--action { color: #be185d; background: #fdf2f8; border-color: #fbcfe8; }
+    @media (max-width: 639px) { .time-table th, .time-table td { padding: 0.625rem 0.625rem; font-size: 0.8125rem; } .time-table .who { padding: 0.125rem 0.5rem; font-size: 0.75rem; } }
+
+    .glue { margin-top: 2.5rem; padding: 1.5rem; border: 1.5px solid var(--accent); border-radius: 1rem; background: var(--accent-dim); }
+    .glue + .dm-list { margin-top: 2rem; }
+    .glue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; margin-bottom: 1.25rem; }
+    .glue-head strong { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1.25rem; line-height: 1.3; color: var(--accent-dark); }
+    .glue-head span { font-size: 0.9375rem; color: var(--text-70); }
+    .glue-parts { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (min-width: 768px) { .glue-parts { grid-template-columns: repeat(4, 1fr); } }
+    .glue-parts li { padding: 1.25rem 1rem; text-align: center; font-size: 0.875rem; color: var(--text-60); background: var(--bg); border: 1px solid var(--border); border-radius: 0.75rem; }
+    .glue-parts strong { display: block; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1rem; color: var(--text); }
+    .time-table { margin-top: 2.5rem; }
+
+    /* ── One document, two rounds ── */
+    .rounds { display: inline-flex; gap: 0.25rem; margin-top: 2rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: 9999px; background: var(--bg); }
+    .round { padding: 0.5rem 1.125rem; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--text-60); background: none; border: 0; border-radius: 9999px; cursor: pointer; }
+    .round[aria-pressed="true"] { color: #fff; background: var(--accent-dark); }
+    .story { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+    @media (min-width: 860px) { .story { grid-template-columns: 1fr 1.15fr; align-items: stretch; } }
+    .story[hidden] { display: none; }
+    .paper { padding: 2rem 1.75rem; background: #fff; border: 1px solid var(--border-light); border-radius: 0.25rem; box-shadow: 0 12px 32px hsl(222 47% 11% / 0.1); }
+    .paper-kind { font-size: 0.75rem; color: var(--text-60); }
+    .paper-name { margin-bottom: 1.25rem; padding-bottom: 1rem; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1.375rem; font-weight: 700; line-height: 1.3; border-bottom: 2px solid var(--text-90); }
+    .paper-lines { display: grid; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .paper-lines i { height: 0.5rem; border-radius: 0.25rem; background: var(--bg-3); }
+    .paper dl > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .paper dt { color: var(--text-60); }
+    .paper dd { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; text-align: right; }
+    .mark { padding: 0.125rem 0.5rem; white-space: nowrap; border-radius: 0.25rem; background: hsl(48 96% 78%); }
+    .mark--good { background: hsl(152 76% 88%); }
+    .mark--blank { min-width: 7rem; text-align: center; background: hsl(48 96% 90%); outline: 1.5px dashed hsl(40 90% 50%); }
+    .pin { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.375rem; height: 1.375rem; border-radius: 50%; font-size: 0.75rem; font-weight: 700; color: #fff; background: #b45309; }
+    .signature { width: 7.5rem; height: 2.25rem; color: #1e3a8a; }
+    .verdict { display: flex; flex-direction: column; padding: 1.5rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--bg); }
+    .verdict-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .verdict-head h3 { font-size: 1.125rem; }
+    .sample-tag { padding: 0.125rem 0.5rem; border-radius: 0.25rem; background: var(--accent-dark); color: #fff; font-size: 0.75rem; font-weight: 600; }
+    .verdict ul { list-style: none; }
+    .verdict li { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 0; font-size: 0.9375rem; border-bottom: 1px solid var(--border); }
+    .verdict li > span:nth-child(2) { flex: 1; }
+    .sev { padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+    .sev--error { color: #991b1b; background: hsl(0 86% 95%); }
+    .sev--warning { color: #92400e; background: hsl(48 96% 89%); }
+    .clear { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 2rem 0; text-align: center; color: var(--text-70); }
+    .clear svg { width: 3.5rem; height: 3.5rem; padding: 0.875rem; color: #fff; background: var(--accent); border-radius: 50%; }
+    .clear strong { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 1.375rem; color: var(--text); }
+    .decision { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: auto; padding: 0.875rem 1rem; border-radius: 0.75rem; font-size: 0.9375rem; font-weight: 600; }
+    .decision--back { color: #9a3412; background: #fff0d9; }
+    .decision--ok { color: #047857; background: #e6fbf2; }
+    .trail { display: flex; flex-wrap: wrap; gap: 0.5rem 0.375rem; align-items: center; margin-top: 2rem; padding: 0; list-style: none; }
+    .trail li { display: inline-flex; align-items: center; gap: 0.375rem; opacity: 0.35; transition: opacity 250ms ease; }
+    .trail li.is-on { opacity: 1; }
+    .trail .who { color: var(--text-70); background: var(--bg); border-color: var(--border); font-weight: 500; }
+    .trail .who--human svg { color: #c2410c; } .trail .who--script svg { color: #a16207; } .trail .who--agent svg { color: #6d28d9; } .trail .who--action svg { color: #be185d; }
+    .trail li:not(:last-child)::after { content: '\203A'; margin-left: 0.125rem; color: var(--text-60); }
+
+    /* Mobile navigation injected by nav.js */
+  </style>
+  <link rel="stylesheet" href="../../theme.css?v=27158018" />
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MLDWFWKK"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="../../index.html" class="logo-group">
+        <div class="logo-mark"><img src="../../logo.png" alt="Mediforce logo" width="32" height="32" /></div>
+        <span class="logo-text">Mediforce</span>
+      </a>
+      <div class="header-links">
+        <a href="../../case-studies/" class="header-link">Case Studies</a>
+        <a href="../../validated-ai.html" class="header-link">Validation</a>
+        <a href="../../security.html" class="header-link">Security</a>
+        <a href="../../fda-principles.html" class="header-link">FDA Alignment</a>
+        <a href="../../news.html" class="header-link">News</a>
+        <a href="../../setup/" class="header-link">Self-host</a>
+        <a href="https://mediforce.ai/docs/" class="header-link" target="_blank" rel="noopener noreferrer">Docs</a>
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer" class="header-link">GitHub</a>
+        <a href="../../contact.html" class="header-link">Talk to Our Experts</a>
+      </div>
+    </div>
+  </header>
+  <script src="../../nav.js?v=6c9ab5e7" defer></script>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+        Site Essential Documents
+      </div>
+      <h1><span class="gradient">Site documents</span>,<br>from request to record</h1>
+      <p class="hero-subtitle">
+        A required site document is missing. One parent workflow runs four child workflows that ask for it, read it, check it and bring the clinical research associate (CRA) one clear decision.
+      </p>
+      <div class="hero-ctas">
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          View on GitHub
+        </a>
+        <a href="#how-it-works" class="btn btn--accent">
+          See How It Works
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+      </div>
+      <figure class="wf-figure">
+        <noscript><img src="workflow-diagram.webp" alt="Workflow diagram: a parent workflow runs four child workflows, Ask, Receive, Review and Close out, each drawn with its own steps, and returns to Receive when a corrected version is needed" width="1600" height="1600" style="max-width: 44rem; width: 100%; height: auto" /></noscript>
+        <script type="application/json">{
+          "alt": "Workflow diagram: a parent workflow runs four child workflows, Ask, Receive, Review and Close out, each drawn with its own steps, and returns to Receive when a corrected version is needed",
+          "title": "Site Document Readiness",
+          "subtitle": "One parent workflow runs four child workflows, and goes round again when a correction is needed.",
+          "file": "mediforce-site-document-readiness",
+          "view": {
+            "caption": "Parent workflow",
+            "columns": [
+              [
+                {"id": "a", "who": "action", "title": "Ask", "child": { "nodes": [
+                  {"id": "a1", "who": "script", "title": "Draft the request"},
+                  {"id": "a2", "who": "action", "title": "Email a preview"},
+                  {"id": "a3", "who": "human", "title": "Approve the request", "verdicts": [["ok", "Send"], ["plain", "Cancel"]]},
+                  {"id": "a4", "who": "action", "title": "Email the site"}
+                ] }}
+              ],
+              [
+                {"id": "b", "who": "action", "title": "Receive", "child": { "nodes": [
+                  {"id": "b1", "who": "human", "title": "Upload the document"},
+                  {"id": "b2", "who": "script", "title": "Check the file", "verdicts": [["ok", "Readable"], ["back", "Ask for it again"]]},
+                  {"id": "b3", "who": "action", "title": "Confirm receipt"},
+                  {"id": "b4", "who": "agent", "title": "Read the document"}
+                ], "retry": [1, 0] }}
+              ],
+              [
+                {"id": "c", "who": "action", "title": "Review", "child": { "nodes": [
+                  {"id": "c1", "who": "script", "title": "Check the rules"},
+                  {"id": "c2", "who": "agent", "title": "Suggest a decision"},
+                  {"id": "c3", "who": "script", "title": "Build the report"},
+                  {"id": "c4", "who": "human", "title": "Review and decide", "verdicts": [["ok", "Accept"], ["back", "Return it"]]}
+                ] }}
+              ],
+              [
+                {"id": "d", "who": "action", "title": "Close out", "child": { "nodes": [
+                  {"id": "d1", "who": "script", "title": "Use approved reply"},
+                  {"id": "d2", "who": "action", "title": "Email the outcome"},
+                  {"id": "d3", "who": "script", "title": "Record the outcome"},
+                  {"id": "d4", "who": "script", "title": "Store it, if chosen"}
+                ] }}
+              ]
+            ],
+            "loops": [{"from": "d", "to": "b", "label": "Needs a corrected version"}]
+          }
+        }</script>
+      </figure>
+      <p class="diagram-note">One parent workflow and four child workflows, each with its own people, agents and scripts.</p>
+    </div>
+  </section>
+
+  <section class="section section--alt">
+    <div class="container">
+      <div class="section-label">The Challenge</div>
+      <h2 class="section-title">One missing document.<br>A lot of back and forth.</h2>
+      <p class="section-subtitle">Before and during a trial, every site has to supply documents such as the investigator’s CV and the log of who may do which study task. Each one has to be requested and checked, and sometimes sent back.</p>
+      <div class="problem-grid">
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+          <h3>The chasing is manual</h3>
+          <p>Someone writes the request, waits, writes again, and has to remember where every site stands.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <h3>Problems are found late</h3>
+          <p>A missing signature or lapsed training is easy to overlook. When it’s found later, the whole exchange starts again.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <h3>Documents arrive in every form</h3>
+          <p>Typed, scanned or filled in by hand. A simple script can’t read them all, and reading each one closely takes time.</p>
+        </div>
+        <div class="problem-item">
+          <div class="problem-icon problem-icon--purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div>
+          <h3>The history is scattered</h3>
+          <p>Which version was accepted, by whom and why? The answer is usually spread across several inboxes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="one-document">
+    <div class="container">
+      <div class="section-label">One Document, Two Rounds</div>
+      <h2 class="section-title">It notices that 31 April doesn’t exist.</h2>
+      <p class="section-subtitle">Follow one investigator’s CV through the workflow. The CV is made up, but the findings aren’t: we ran both versions through the workflow’s own rules.</p>
+      <div class="rounds" role="group" aria-label="Choose a version">
+        <button type="button" class="round" data-round="1" aria-pressed="true">Round 1: returned</button>
+        <button type="button" class="round" data-round="2" aria-pressed="false">Round 2: accepted</button>
+      </div>
+      <div class="story" data-round="1">
+        <div class="paper">
+          <div class="paper-kind">Curriculum vitae, version 1</div>
+          <div class="paper-name">Dr. Elena Marsh</div>
+          <div class="paper-lines" aria-hidden="true"><i style="width: 82%"></i><i style="width: 94%"></i><i style="width: 61%"></i></div>
+          <dl>
+            <div><dt>GCP training completed</dt><dd><span class="pin">1</span><span class="mark">2022</span></dd></div>
+            <div><dt>Signature</dt><dd><span class="pin">2</span><span class="mark mark--blank">Empty</span></dd></div>
+            <div><dt>Date completed</dt><dd><span class="pin">3</span><span class="mark">31/APR/2026</span></dd></div>
+            <div><dt>Registration expires</dt><dd><span class="pin">4</span><span class="mark">20 Jan 2027</span></dd></div>
+          </dl>
+        </div>
+        <div class="verdict">
+          <div class="verdict-head"><h3>3 errors, 1 warning</h3><span class="sample-tag">Sample</span></div>
+          <ul>
+            <li><span class="pin">1</span><span>Most recent GCP training (2022) is older than 3 years.</span><span class="sev sev--error">Error</span></li>
+            <li><span class="pin">2</span><span>The CV is not signed.</span><span class="sev sev--error">Error</span></li>
+            <li><span class="pin">3</span><span>“31/APR/2026” is not a real calendar date.</span><span class="sev sev--error">Error</span></li>
+            <li><span class="pin">4</span><span>Professional registration expires within 90 days.</span><span class="sev sev--warning">Warning</span></li>
+          </ul>
+          <div class="decision decision--back"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>CRA</span>Sends it back and asks for a corrected version</div>
+        </div>
+      </div>
+      <div class="story" data-round="2">
+        <div class="paper">
+          <div class="paper-kind">Curriculum vitae, version 2</div>
+          <div class="paper-name">Dr. Elena Marsh</div>
+          <div class="paper-lines" aria-hidden="true"><i style="width: 82%"></i><i style="width: 94%"></i><i style="width: 61%"></i></div>
+          <dl>
+            <div><dt>GCP training completed</dt><dd><span class="mark mark--good">2026</span></dd></div>
+            <div><dt>Signature</dt><dd><svg class="signature" viewBox="0 0 120 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Signed"><path d="M6 24c8-18 15-20 14-8s-10 14-6 4 16-12 17-3 5 5 9-2 6 8 11 2 4-10 8-5 2 9 9 4 9-10 14-6-1 10 8 5 12-6 24-7"/></svg></dd></div>
+            <div><dt>Date completed</dt><dd><span class="mark mark--good">14 Dec 2026</span></dd></div>
+            <div><dt>Registration expires</dt><dd><span class="mark mark--good">20 Jan 2029</span></dd></div>
+          </dl>
+        </div>
+        <div class="verdict">
+          <div class="verdict-head"><h3>0 errors, 0 warnings</h3><span class="sample-tag">Sample</span></div>
+          <div class="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><strong>Nothing left to fix</strong><span>All four problems are gone, and the rules found nothing new.</span></div>
+          <div class="decision decision--ok"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>CRA</span>Accepts it, and the case is closed</div>
+        </div>
+      </div>
+      <ol class="trail" aria-label="What happened, in order">
+        <li data-round="1" class="is-on"><span class="who who--action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>Request sent</span></li>
+        <li data-round="1" class="is-on"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Version 1 uploaded</span></li>
+        <li data-round="1" class="is-on"><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Read</span></li>
+        <li data-round="1" class="is-on"><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>3 errors, 1 warning</span></li>
+        <li data-round="1" class="is-on"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Returned</span></li>
+        <li data-round="2"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Version 2 uploaded</span></li>
+        <li data-round="2"><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Read</span></li>
+        <li data-round="2"><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>No findings</span></li>
+        <li data-round="2"><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Accepted</span></li>
+        <li data-round="2"><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Case closed</span></li>
+      </ol>
+      <p class="section-subtitle" style="margin-top: 1.5rem">The same input always gets the same answer, because the rules are ordinary code that your team can change. This example shows the rules at work; the reading and the decisions are illustrated.</p>
+    </div>
+  </section>
+
+  <section class="section section--alt" id="how-it-works">
+    <div class="container">
+      <div class="section-label">The Child Workflows</div>
+      <h2 class="section-title">These aren’t steps. They’re whole workflows.</h2>
+      <p class="section-subtitle">A long process in one diagram is hard to read and risky to change. Here each part is a workflow that stands on its own, and the parent decides what runs next.</p>
+      <div class="dm-list">
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div><div class="dm-item-body"><h3>A team of their own</h3><p>Each child brings together the scripts, agents and people it needs. One may have an agent reading a PDF, another a person making a decision.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div><div class="dm-item-body"><h3>Loops inside loops</h3><p>A child can sort out its own problems. If an upload can’t be read, that child asks for it again and the parent never has to step in.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div><div class="dm-item-body"><h3>Their own version and history</h3><p>Every child is versioned separately, and each run has its own page and audit trail.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="dm-item-body"><h3>Safe to change</h3><p>Improve one child and the other three stay exactly as they were. You can also run it alone to test it.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></div><div class="dm-item-body"><h3>Ready to reuse</h3><p>Another parent can call the same child. A workflow that receives and reads a document is useful in more than one process.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="dm-item-body"><h3>Held to a deadline</h3><p>The parent gives every child a time limit. If one runs over, the case is closed as not completed, so it can’t be forgotten.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="time">
+    <div class="container">
+      <div class="section-label">Time</div>
+      <h2 class="section-title">Nine hands-on jobs become three.</h2>
+      <p class="section-subtitle">People approve the request, send in the document and make the decision. The rest happens without them.</p>
+      <div class="time-table">
+        <table>
+          <thead><tr><th scope="col">Job</th><th scope="col">By hand</th><th scope="col">This workflow</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Write the request</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Script</span></td></tr>
+            <tr><th scope="row">Approve the request</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+            <tr><th scope="row">Send in the document</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+            <tr><th scope="row">Check the file and number the version</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Script</span></td></tr>
+            <tr><th scope="row">Read every field</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+            <tr><th scope="row">Check it against the rules</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Script</span></td></tr>
+            <tr><th scope="row">Draft the reply</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+            <tr><th scope="row">Decide</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+            <tr><th scope="row">Log what happened</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Script</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt" id="mediforce">
+    <div class="container">
+      <div class="section-label">Where Mediforce Comes In</div>
+      <h2 class="section-title">Mediforce keeps the whole case together.</h2>
+      <p class="section-subtitle">The site, the CRA, the scripts and the agents all work on the same case, in order, with one record.</p>
+      <div class="glue">
+        <div class="glue-head"><img src="../../logo.png" alt="" width="28" height="28" /><strong>Mediforce</strong><span>runs it, routes it and records it</span></div>
+        <ul class="glue-parts">
+          <li><strong>Site</strong>Sends the document</li>
+          <li><strong>Agents</strong>Read and recommend</li>
+          <li><strong>Rules</strong>Check the details</li>
+          <li><strong>CRA</strong>Makes the decision</li>
+        </ul>
+      </div>
+      <div class="dm-list">
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="dm-item-body"><h3>Gives tasks to the right person</h3><p>CRA tasks go to the CRA named on the case, and an email links straight to the task.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div><div class="dm-item-body"><h3>Flags disagreement</h3><p>If the agent says accept but the rules found errors, the case is marked unclear so the CRA looks closely.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><div class="dm-item-body"><h3>Keeps one case record</h3><p>One summary covers every version, finding, recommendation and decision.</p></div></div>
+        <div class="dm-item"><div class="dm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div><div class="dm-item-body"><h3>Exports every event</h3><p>The event log is a CSV with one row per event, ready for your own analysis of where time goes.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-label">Human Review</div>
+      <h2 class="section-title">The agent recommends. The CRA decides every time.</h2>
+      <p class="section-subtitle">Even when nothing is wrong, the document isn’t accepted until the CRA says so. They also record separately whether the data was checked against its source, and can leave an internal note that the site never sees.</p>
+    </div>
+  </section>
+
+  <!-- Demo Request Form -->
+  <section class="section section--alt walkthrough">
+    <div class="container">
+      <div class="section-label">See It Live</div>
+      <h2 class="section-title">Book a live walkthrough</h2>
+      <p class="section-subtitle">We'll show you the platform and its workflows, and tailor them to how your team works.</p>
+      <a href="../../contact.html" class="btn btn--cta">Talk to Our Experts</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Mediforce</span>
+      <nav class="footer-links">
+        <a href="../../index.html">Home</a>
+        <a href="../../case-studies/data-delivery/">Data Delivery</a>
+        <a href="../../case-studies/collecting-documents/">Collecting Documents</a>
+        <a href="../../validated-ai.html">Validation</a>
+        <a href="../../security.html">Security</a>
+        <a href="../../fda-principles.html">FDA Alignment</a>
+        <a href="../../news.html">News</a>
+        <a href="../../setup/">Self-host</a>
+        <a href="https://github.com/Appsilon/mediforce" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../../contact.html">Talk to Our Experts</a>
+        <a href="https://appsilon.com" target="_blank" rel="noopener noreferrer">Appsilon.com</a>
+      </nav>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll('.round');
+      document.querySelector('.story[data-round="2"]').hidden = true;
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          var round = button.dataset.round;
+          buttons.forEach(function (other) { other.setAttribute('aria-pressed', String(other === button)); });
+          document.querySelectorAll('.story').forEach(function (story) { story.hidden = story.dataset.round !== round; });
+          document.querySelectorAll('.trail li').forEach(function (item) { item.classList.toggle('is-on', item.dataset.round <= round); });
+        });
+      });
+    })();
+  </script>
+  <script src="../../workflow-diagram.js?v=f0b623e4"></script>
+</body>
+</html>
