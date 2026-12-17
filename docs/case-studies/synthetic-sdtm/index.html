@@ -157,7 +157,7 @@
     }
     @media (max-width: 639px) { .hero h1 { font-size: 1.75rem; } }
     @media (min-width: 640px) {
-      .hero { padding: 8rem 0 6rem; }
+      .hero { padding: 6rem 0 4rem; }
       .hero h1 { font-size: 3.25rem; }
     }
     @media (min-width: 1024px) {
@@ -190,10 +190,8 @@
     .section { padding: 5rem 0; }
     .section--alt { background: var(--bg-dark); }
     .walkthrough .container { text-align: center; }
-    .workflow-diagram .container { text-align: center; }
-    .workflow-diagram .section-subtitle { margin-left: auto; margin-right: auto; }
-    .diagram-figure { max-width: 44rem; margin: 2.5rem auto 0; }
-    .diagram-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 0.75rem; cursor: zoom-in; }
+    .diagram-note { margin-top: 1rem; font-size: 0.875rem; color: var(--text-60); }
+    .diagram-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
     .walkthrough .section-subtitle { margin-left: auto; margin-right: auto; }
     .walkthrough .btn { margin-top: 2rem; }
     .section-label {
@@ -479,56 +477,6 @@
     }
     @media (min-width: 640px) { .showcase-text h2 { font-size: 1.75rem; } }
     .showcase-text p { font-size: 0.9375rem; color: var(--text-60); line-height: 1.75; }
-    .showcase-img {
-      width: 100%;
-      height: auto;
-      border-radius: 0.75rem;
-      border: 1px solid var(--border);
-      box-shadow: 0 8px 40px rgba(0,0,0,0.09);
-      display: block;
-      cursor: zoom-in;
-    }
-
-    /* ── Image modal ── */
-    .img-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: rgba(0,0,0,0.82);
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      cursor: zoom-out;
-    }
-    .img-modal.is-open { display: flex; }
-    .img-modal img {
-      max-width: 100%;
-      max-height: 90vh;
-      border-radius: 0.75rem;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
-      cursor: default;
-      display: block;
-    }
-    .img-modal-close {
-      position: fixed;
-      top: 1.25rem;
-      right: 1.25rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.2);
-      color: #fff;
-      font-size: 1.25rem;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
-    }
-    .img-modal-close:hover { background: rgba(255,255,255,0.22); }
 
     /* ── Video embed ── */
     .video-section { padding: 4rem 0; }
@@ -601,17 +549,30 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </a>
       </div>
-    </div>
-  </section>
-
-  <section class="section workflow-diagram">
-    <div class="container">
-      <div class="section-label">The Workflow</div>
-      <h2 class="section-title">Every step, and who does it</h2>
-      <p class="section-subtitle">Scripts, agents and people each take the part they're best at. Click the diagram to see it full size, or read the <a href="https://www.appsilon.com/post/synthetic-sdtm-from-nct-id" target="_blank" rel="noopener noreferrer">full write-up on the Appsilon blog</a>.</p>
-      <figure class="diagram-figure">
-        <img src="workflow-diagram.webp" alt="Workflow diagram for synthetic SDTM, from an NCT ID through fetching the study record, configuring the study and generating and validating data, with human reviews before and after generation" class="showcase-img" width="1600" height="1600" loading="eager" decoding="async" />
+      <figure class="wf-figure">
+        <noscript><img src="workflow-diagram.webp" alt="Workflow diagram for synthetic SDTM, from an NCT ID through fetching the study record, configuring the study and generating and validating data, with human reviews before and after generation" width="1600" height="1600" style="max-width: 44rem; width: 100%; height: auto" /></noscript>
+        <script type="application/json">{
+          "title": "Synthetic SDTM From an NCT ID",
+          "subtitle": "A model reads the protocol; deterministic code generates the data and CDISC CORE checks it.",
+          "alt": "Workflow diagram for synthetic SDTM, from an NCT ID through fetching the study record, configuring the study and generating and validating data, with human reviews before and after generation",
+          "file": "mediforce-synthetic-sdtm",
+          "view": {
+            "columns": [
+              [
+                {"id": "nct", "who": "human", "title": "Provide NCT ID"},
+                {"id": "fetch", "who": "script", "title": "Fetch study record"},
+                {"id": "config", "who": "agent", "title": "Build study config"}
+              ],
+              [
+                {"id": "gen", "who": "script", "title": "Generate and validate SDTM"},
+                {"id": "rev", "who": "human", "title": "Review generated data", "verdicts": [["back", "Revise"], ["ok", "Approve"]]}
+              ]
+            ],
+            "loops": [{"from": "rev", "to": "config"}]
+          }
+        }</script>
       </figure>
+      <p class="diagram-note">Scripts, agents and people each take the part they're best at. Read the <a href="https://www.appsilon.com/post/synthetic-sdtm-from-nct-id" target="_blank" rel="noopener noreferrer">full write-up on the Appsilon blog</a>.</p>
     </div>
   </section>
 
@@ -789,42 +750,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </nav>
     </div>
   </footer>
-
-  <!-- Image modal -->
-  <div id="img-modal" class="img-modal" role="dialog" aria-modal="true" aria-label="Image preview">
-    <button class="img-modal-close" id="img-modal-close" aria-label="Close">&#x2715;</button>
-    <img id="img-modal-img" src="" alt="" />
-  </div>
-
-  <script>
-    (function () {
-      var modal    = document.getElementById('img-modal');
-      var modalImg = document.getElementById('img-modal-img');
-      var closeBtn = document.getElementById('img-modal-close');
-
-      document.querySelectorAll('.showcase-img').forEach(function (img) {
-        img.addEventListener('click', function () {
-          modalImg.src = img.src;
-          modalImg.alt = img.alt;
-          modal.classList.add('is-open');
-          document.body.style.overflow = 'hidden';
-        });
-      });
-
-      function closeModal() {
-        modal.classList.remove('is-open');
-        document.body.style.overflow = '';
-      }
-
-      closeBtn.addEventListener('click', closeModal);
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeModal();
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeModal();
-      });
-    })();
-  </script>
-
+  <script src="../../workflow-diagram.js?v=f0b623e4"></script>
 </body>
 </html>
