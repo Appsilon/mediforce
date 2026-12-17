@@ -23,6 +23,7 @@ export const namespaceGetCommand = defineCommand({
       ['bio', result.namespace.bio ?? undefined],
       ['linkedUserId', result.namespace.linkedUserId ?? undefined],
       ['outputBudget', result.namespace.outputBudget ?? 'default'],
+      ['reasoningEffort', result.namespace.reasoningEffort ?? 'default'],
       ['defaultModel', result.namespace.defaultModel ?? 'platform'],
     ]);
     output.stdout('');
@@ -30,8 +31,9 @@ export const namespaceGetCommand = defineCommand({
     for (const member of result.members) {
       const name = member.displayName !== undefined ? ` (${member.displayName})` : '';
       const budget = member.outputBudget !== undefined ? ` [output budget: ${member.outputBudget}]` : '';
+      const effort = member.reasoningEffort !== undefined ? ` [reasoning effort: ${member.reasoningEffort}]` : '';
       const model = member.defaultModel !== undefined ? ` [default model: ${member.defaultModel}]` : '';
-      output.stdout(`  ${member.role.padEnd(6)} ${member.uid}${name}${budget}${model}`);
+      output.stdout(`  ${member.role.padEnd(6)} ${member.uid}${name}${budget}${effort}${model}`);
     }
     return 0;
   },

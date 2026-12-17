@@ -30,6 +30,7 @@ export interface ScriptedTurn {
 interface ChatRequest {
   messages: Array<{ role: string; content: string }>;
   tools?: Array<{ function: { name: string } }>;
+  reasoning?: { effort: string };
 }
 
 export interface MockOpenRouterHandle {

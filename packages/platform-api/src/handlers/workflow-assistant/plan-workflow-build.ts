@@ -46,6 +46,7 @@ export async function planWorkflowBuild(
     model,
     apiKey,
     maxTokens: await resolveOutputTokens(scope.models, modelSettings, { model, defaultTokens: PLAN_MAX_OUTPUT_TOKENS, raiseOnly: true }),
+    reasoningEffort: modelSettings.reasoningEffort,
     messages: [
       { role: 'system', content: buildPlanPrompt() },
       // The plan the person reads has to be the plan the build follows — a

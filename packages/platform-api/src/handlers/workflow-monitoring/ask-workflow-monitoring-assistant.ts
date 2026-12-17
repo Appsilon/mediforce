@@ -67,6 +67,7 @@ export async function askWorkflowMonitoringAssistant(
     executePlatformTool,
     maxIterations: MAX_TOOL_LOOP_ITERATIONS,
     maxTokens,
+    reasoningEffort: modelSettings.reasoningEffort,
     onProgress,
   });
 

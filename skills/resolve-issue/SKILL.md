@@ -4,7 +4,7 @@ description: Takes a GitHub issue or a task description to an open PR — plan y
 argument-hint: "<issue number | task description>"
 disable-model-invocation: true
 metadata:
-  version: "1.1"
+  version: "1.3"
 ---
 
 # Resolve issue
@@ -25,6 +25,10 @@ Merging, force-pushing and closing issues need a fresh yes.
 - Never paste diffs or full test output into the thread.
 - Research is `Explore`; anything that writes or runs is `general-purpose`;
   never `fork`. Give every subagent the note's absolute path.
+- When a `ponytail` skill is listed (e.g. `ponytail:ponytail`), tell every
+  subagent that writes code to load it first; not listed → skip it.
+- When `grug-grug:lead` is listed, review round 1 also runs it, so the code
+  gets more compact, not just correct; not listed → skip it.
 
 ## 1. Understand and plan
 
@@ -60,8 +64,8 @@ Merging, force-pushing and closing issues need a fresh yes.
 One subagent: "Read the intent note at `<path>` and implement it following
 AGENTS.md: `/new-test` RED first (a bug's red command from the note becomes
 the regression test), then GREEN, then `/sync-docs`, then get the note's
-**Proof** yourself and report what you observed, with any screenshot path
-in the scratchpad. Don't commit. A decision in the note turns out wrong →
+**Proof** yourself and report what you observed. Save every screenshot as
+a PNG in the scratchpad and report each absolute path. Don't commit. A decision in the note turns out wrong →
 stop and report, don't improvise."
 Its stop-and-report goes to the user before anything else runs.
 
@@ -69,7 +73,11 @@ Its stop-and-report goes to the user before anything else runs.
 
 - **Round 1 is full:** spawn the reviewer exactly as `/self-review` Step 1 —
   same prompt, nothing added. It returns findings, `## Gates`, `## Docs` and
-  a verdict.
+  a verdict. When `grug-grug:lead` is listed, spawn a second
+  `general-purpose` subagent at the same time, `run_in_background: true`:
+  "Load the skill `grug-grug:lead` and run it on the uncommitted changes and
+  the commits since `git merge-base HEAD origin/main`. Change no files.
+  Return The list, Your call and Dropped verbatim."
 - **Checkpoint** before the fix: `git add -A && git commit -m "wip: review
   round 1"` and keep the SHA; after the fix, `git add -A && git commit -m
   "wip: review fix"`. Both are squashed away in step 4.
@@ -83,14 +91,17 @@ Its stop-and-report goes to the user before anything else runs.
   or ITERATE verdict; a non-zero gate, stale docs or an unresolved finding
   are an ITERATE."
 - **Triage** each finding: blockers, should-fixes and stale docs → address;
-  a nit → address when trivial, else skip; a finding that contradicts a
-  **Decision** in the note → skip as a conflict. Every skip gets a one-line reason.
+  an item on grug's list → address, even when the other review calls it a
+  nit: it already survived two reviewers; grug's "Your call" or any other nit
+  → address when trivial, else skip; a finding that contradicts a
+  **Decision** in the note, or a simplification that changes what users see
+  (AGENTS.md §12) → skip as a conflict. Every skip gets a one-line reason.
 - **Fix:** one fresh subagent: "Read the intent note at `<path>`. Address
   exactly these findings: <verbatim list>. A fix that would contradict a
   Decision → don't make it, report the conflict. Rerun the gates the findings
   touch, unpiped, and report exit codes. A fix that changes behaviour → get
   the note's Proof again and report it."
-- Round 1 SHIP → step 4. Otherwise fix, then round 2. Round 2 SHIP → step 4;
+- Round 1 SHIP with grug's list empty or absent → step 4. Otherwise fix, then round 2. Round 2 SHIP → step 4;
   ITERATE → stop and show the user the open findings; no PR.
 
 ## 4. Ship
@@ -113,3 +124,7 @@ Its stop-and-report goes to the user before anything else runs.
   pushed (`UNKNOWN` mergeable → ask again once). Anything else → report it.
 - Reply with the PR link, the head SHA, the proof, the skipped findings, and
   one line: type `/steward` to watch CI and review comments.
+- **Screenshots:** list every screenshot from the Proof as a bare `file://`
+  URL on its own line, e.g. `file:///private/tmp/.../after.png` — a URL the
+  user clicks to open, never a path or bare filename. No UI change → say
+  "No screenshots: no UI change".

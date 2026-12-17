@@ -1,4 +1,5 @@
 import type { LlmAnswerSchema } from '@mediforce/agent-runtime';
+import type { ReasoningEffort } from '@mediforce/platform-core';
 
 /**
  * OpenRouter chat completions client (non-streaming).
@@ -63,6 +64,11 @@ export interface OpenRouterRequest {
   /** 0.7 when not given; null sends none, for a model that takes none. */
   temperature?: number | null;
   maxTokens?: number;
+  /**
+   * How hard the model thinks, sent as `reasoning.effort`. Absent or `default`
+   * sends no `reasoning` field; OpenRouter drops it for a model that doesn't reason.
+   */
+  reasoningEffort?: ReasoningEffort;
 }
 
 /** The connection to OpenRouter dropped or never completed (no HTTP response), even after one retry. */
@@ -115,6 +121,7 @@ export async function callOpenRouter(req: OpenRouterRequest): Promise<OpenRouter
   };
   if (req.temperature !== null) body.temperature = req.temperature ?? 0.7;
   if (req.tools !== undefined) body.tools = req.tools;
+  if (req.reasoningEffort !== undefined && req.reasoningEffort !== 'default') body.reasoning = { effort: req.reasoningEffort };
   if (req.answerSchema !== undefined) {
     body.response_format = { type: 'json_schema', json_schema: { ...req.answerSchema, strict: true } };
     body.provider = { require_parameters: true };

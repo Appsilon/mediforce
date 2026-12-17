@@ -1,15 +1,19 @@
-import { OutputBudgetSchema, type OutputBudget } from '@mediforce/platform-core';
+import { OutputBudgetSchema, ReasoningEffortSchema, type OutputBudget, type ReasoningEffort } from '@mediforce/platform-core';
 import { defineCommand } from '../define-command';
 import { printJson, printKv } from '../output';
 
 export const namespaceSetMyModelSettingsCommand = defineCommand({
   name: 'mediforce namespace set-my-model-settings',
-  description: 'Set your own default model and LLM output budget in a workspace you belong to, overriding the workspace.',
+  description: 'Set your own default model, LLM output budget and reasoning effort in a workspace you belong to, overriding the workspace.',
   args: {
     handle: { type: 'string', required: true, description: 'Workspace handle' },
     'output-budget': {
       type: 'string',
       description: 'low | default | high | max, or "workspace" to follow the workspace budget',
+    },
+    'reasoning-effort': {
+      type: 'string',
+      description: 'default | low | medium | high, or "workspace" to follow the workspace effort',
     },
     'default-model': {
       type: 'string',
@@ -17,8 +21,8 @@ export const namespaceSetMyModelSettingsCommand = defineCommand({
     },
   },
   async run({ args, output, mediforce, jsonMode }) {
-    if (args['output-budget'] === undefined && args['default-model'] === undefined) {
-      output.stderr('Pass --output-budget, --default-model, or both');
+    if (args['output-budget'] === undefined && args['reasoning-effort'] === undefined && args['default-model'] === undefined) {
+      output.stderr('Pass at least one of --output-budget, --reasoning-effort, --default-model');
       return 2;
     }
 
@@ -35,6 +39,18 @@ export const namespaceSetMyModelSettingsCommand = defineCommand({
       }
       input.outputBudget = outputBudget;
     }
+    if (args['reasoning-effort'] !== undefined) {
+      let reasoningEffort: ReasoningEffort | null = null;
+      if (args['reasoning-effort'] !== 'workspace') {
+        const parsed = ReasoningEffortSchema.safeParse(args['reasoning-effort']);
+        if (parsed.success === false) {
+          output.stderr(`Invalid reasoning effort '${args['reasoning-effort']}' — expected default, low, medium, high, or workspace`);
+          return 2;
+        }
+        reasoningEffort = parsed.data;
+      }
+      input.reasoningEffort = reasoningEffort;
+    }
     if (args['default-model'] !== undefined) {
       input.defaultModel = args['default-model'] === 'workspace' ? null : args['default-model'];
     }
@@ -49,6 +65,7 @@ export const namespaceSetMyModelSettingsCommand = defineCommand({
     output.stdout(`Updated your model settings in ${args.handle}`);
     printKv(output, [
       ['outputBudget', result.member.outputBudget ?? 'workspace'],
+      ['reasoningEffort', result.member.reasoningEffort ?? 'workspace'],
       ['defaultModel', result.member.defaultModel ?? 'workspace'],
     ]);
     return 0;

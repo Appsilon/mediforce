@@ -654,6 +654,13 @@ export {
 } from './output-budget';
 
 export {
+  ReasoningEffortSchema,
+  REASONING_EFFORTS,
+  REASONING_EFFORT_LABELS,
+  type ReasoningEffort,
+} from './reasoning-effort';
+
+export {
   HandleSchema,
   HANDLE_REGEX,
   HANDLE_MAX_LENGTH,

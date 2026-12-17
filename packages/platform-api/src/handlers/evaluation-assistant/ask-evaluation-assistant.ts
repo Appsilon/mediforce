@@ -116,6 +116,7 @@ export async function askEvaluationAssistant(
     reviewProposal: (toolName, args) => reviewEvaluationProposal(toolName, args, scope, step, previewed),
     maxIterations: MAX_TOOL_LOOP_ITERATIONS,
     maxTokens,
+    reasoningEffort: modelSettings.reasoningEffort,
     truncatedResponseNotice: TRUNCATED_RESPONSE_NOTICE,
     onProgress,
   });

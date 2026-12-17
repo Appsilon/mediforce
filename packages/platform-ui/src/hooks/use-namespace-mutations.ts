@@ -60,9 +60,11 @@ export function useUpdateNamespace(handle: string) {
           ...(input.brandAccentColor !== undefined ? { brandAccentColor: input.brandAccentColor } : {}),
           ...(input.bio !== undefined ? { bio: input.bio } : {}),
           ...(input.outputBudget !== undefined ? { outputBudget: input.outputBudget } : {}),
+          ...(input.reasoningEffort !== undefined ? { reasoningEffort: input.reasoningEffort } : {}),
           ...(input.defaultModel !== undefined ? { defaultModel: input.defaultModel ?? undefined } : {}),
         };
         if (namespace.outputBudget === 'default') delete namespace.outputBudget;
+        if (namespace.reasoningEffort === 'default') delete namespace.reasoningEffort;
         if (namespace.defaultModel === undefined) delete namespace.defaultModel;
         return { ...prev, namespace };
       });

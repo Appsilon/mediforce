@@ -64,6 +64,10 @@ placing and wiring blocks by hand.
   planning turn named for *this* workflow, with the time elapsed, and a stop
   button beside them ends the turn — the request is aborted, and nothing is applied,
   since the canvas only changes when a turn returns.
+- **A failed turn stays in the thread.** When the server refuses or fails a turn,
+  its error stays in the pane as a warning with a **Retry** button, which re-sends
+  that turn. A build that ran out of room also links to the Output budget in
+  Settings → Models, in a new tab so the thread stays; raise it there, then Retry.
 - **Validation & retry.** Every proposed change is validated against the same
   graph, reference, and schema gates as registration before it is applied; if the
   result would be invalid the assistant is told why and retries, so it does not
@@ -94,18 +98,17 @@ placing and wiring blocks by hand.
 
 ### Agent — the `/design-workflow` skill
 
-Deprecated for authoring. The skill exists for one reason: the canvas could not
-author the *package* — the scripts a step runs, the Dockerfile its image is
-built from, the skills its agents read — so anything past an inline script meant
-a git checkout, a second tool and a CLI hand-off.
-
-A workflow carries those files itself now
-([container-steps.md](../reference/container-steps.md)), the **Files** panel
-edits and uploads them, and the AI Assistant writes them, challenges the design
-and sets up the agents and Tool Catalog entries a workflow needs. Reach for the
-skill only for what still lives in a repository: generating a whole package into
-the canonical layout, running the behaviour tests it writes under `tests/`, and
-pinning `commit` SHAs. It is no longer listed in **Ways to author**.
+For authoring in a coding agent instead of the canvas, when the package should
+live in files you can diff, test and re-run. From a description, the skill
+proposes the step graph with defaults (`opencode-agent` via an
+`OPENROUTER_API_KEY` workspace secret), then writes the `.wd.json` (inline
+scripts on the default runtime images, or scripts carried in `artifacts` when
+they need more — [container-steps.md](../reference/container-steps.md)), mock
+trigger input under `mock/`, and behaviour tests under `tests/` for carried
+scripts. It
+validates the result and hands over the register and Dry Run commands. It
+pins `commit` SHAs only when a build context lives in a repository. The AI
+Assistant stays the in-app path; the skill is not listed in **Ways to author**.
 
 ### By hand — blocks on the canvas
 

@@ -66,11 +66,12 @@ describe('a preferred default model', () => {
 
 describe('effectiveModelSettings', () => {
   it('takes each of the member\'s own settings over the workspace\'s, field by field', () => {
-    expect(effectiveModelSettings({ outputBudget: 'low', defaultModel: 'openai/gpt-5.2' }, { outputBudget: 'max' }))
-      .toEqual({ outputBudget: 'max', defaultModel: 'openai/gpt-5.2' });
+    expect(effectiveModelSettings({ outputBudget: 'low', defaultModel: 'openai/gpt-5.2', reasoningEffort: 'low' }, { outputBudget: 'max' }))
+      .toEqual({ outputBudget: 'max', defaultModel: 'openai/gpt-5.2', reasoningEffort: 'low' });
+    expect(effectiveModelSettings({ reasoningEffort: 'low' }, { reasoningEffort: 'high' }).reasoningEffort).toBe('high');
   });
 
-  it('is the default budget and no model when nothing is set', () => {
-    expect(effectiveModelSettings(null, null)).toEqual({ outputBudget: 'default', defaultModel: undefined });
+  it('is the default budget, the model\'s own effort and no model when nothing is set', () => {
+    expect(effectiveModelSettings(null, null)).toEqual({ outputBudget: 'default', defaultModel: undefined, reasoningEffort: 'default' });
   });
 });

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
+import type { ReasoningEffort } from '@mediforce/platform-core';
 import { callOpenRouter, OpenRouterNetworkError, type OpenRouterChatMessage } from '../services/openrouter-client';
 import { toolDefinitions } from './tool-definitions';
 import { parseToolArguments } from './tool-arguments';
@@ -29,6 +30,8 @@ export interface ProposalToolLoopConfig<TPlatform extends string> {
   readonly reviewProposal?: (toolName: string, args: unknown) => Promise<ProposalReview>;
   readonly maxIterations: number;
   readonly maxTokens: number;
+  /** The caller's effective reasoning effort, sent on every model call the loop makes. */
+  readonly reasoningEffort: ReasoningEffort;
   /** Told to the model when a response is cut off with no tool call in it; says how to split this assistant's work. */
   readonly truncatedResponseNotice?: string;
   /** Told when a model round starts and as each tool call runs, so a person can watch the turn progress. */
@@ -126,6 +129,7 @@ export async function runProposalToolLoop<TPlatform extends string>(
         model: config.model,
         apiKey: config.apiKey,
         maxTokens: Math.min(config.maxTokens, 2000),
+        reasoningEffort: config.reasoningEffort,
         messages: [...messages, {
           role: 'user',
           content: `${reason} Stop using tools. Briefly summarize the verified findings, completed proposals and anything still unfinished. Include the relevant run IDs, files, preview outcomes and next trajectory offset so a follow-up can continue from this summary. Do not claim the request is complete if work remains. Proposals still require the person's acceptance.`,
@@ -150,6 +154,7 @@ export async function runProposalToolLoop<TPlatform extends string>(
         messages,
         tools,
         maxTokens: config.maxTokens,
+        reasoningEffort: config.reasoningEffort,
       });
     } catch (error) {
       if (error instanceof OpenRouterNetworkError) {

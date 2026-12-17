@@ -54,10 +54,12 @@ export class InMemoryNamespaceRepository implements NamespaceRepository {
   async updateNamespace(handle: string, updates: NamespaceUpdates): Promise<void> {
     const current = this.namespaces.get(handle);
     if (!current) return;
-    const { outputBudget, defaultModel, ...rest } = updates;
+    const { outputBudget, reasoningEffort, defaultModel, ...rest } = updates;
     const merged = NamespaceSchema.parse({ ...current, ...rest });
     if (outputBudget === null) delete merged.outputBudget;
     if (outputBudget !== undefined && outputBudget !== null) merged.outputBudget = outputBudget;
+    if (reasoningEffort === null) delete merged.reasoningEffort;
+    if (reasoningEffort !== undefined && reasoningEffort !== null) merged.reasoningEffort = reasoningEffort;
     if (defaultModel === null) delete merged.defaultModel;
     if (defaultModel !== undefined && defaultModel !== null) merged.defaultModel = defaultModel;
     this.namespaces.set(handle, merged);

@@ -863,7 +863,7 @@ function ProcessDefinitionPageMember({ name, handle }: { name: string; handle: s
         </Tabs.Content>
         {/* Monitoring tab */}
         <Tabs.Content value="monitoring" className="flex-1 p-6">
-          <WorkflowMonitoringTab handle={handle} workflowName={decodedName} />
+          <WorkflowMonitoringTab handle={handle} workflowName={decodedName} mayEdit={mayEdit} />
         </Tabs.Content>
       </Tabs.Root>
 

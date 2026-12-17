@@ -7,6 +7,7 @@ import {
   type ModelRegistryRepository,
   type NamespaceRepository,
   type OutputBudget,
+  type ReasoningEffort,
 } from '@mediforce/platform-core';
 
 type Models = Pick<ModelRegistryRepository, 'getById' | 'list'>;
@@ -15,6 +16,8 @@ type Models = Pick<ModelRegistryRepository, 'getById' | 'list'>;
 export interface ModelSettings {
   readonly outputBudget: OutputBudget;
   readonly defaultModel: string | undefined;
+  /** Sent as `reasoning.effort` on assistant calls; `default` sends none. */
+  readonly reasoningEffort: ReasoningEffort;
 }
 
 /**

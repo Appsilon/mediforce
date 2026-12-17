@@ -91,6 +91,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
       linkedUserId: parsed.linkedUserId ?? null,
       bio: parsed.bio ?? null,
       outputBudget: parsed.outputBudget ?? null,
+      reasoningEffort: parsed.reasoningEffort ?? null,
       defaultModel: parsed.defaultModel ?? null,
       createdAt: new Date(parsed.createdAt),
     });
@@ -117,6 +118,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
         linkedUserId: parsedNs.linkedUserId ?? null,
         bio: parsedNs.bio ?? null,
         outputBudget: parsedNs.outputBudget ?? null,
+        reasoningEffort: parsedNs.reasoningEffort ?? null,
         defaultModel: parsedNs.defaultModel ?? null,
         createdAt: new Date(parsedNs.createdAt),
       });
@@ -127,13 +129,14 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
         displayName: parsedMember.displayName ?? null,
         avatarUrl: parsedMember.avatarUrl ?? null,
         outputBudget: parsedMember.outputBudget ?? null,
+        reasoningEffort: parsedMember.reasoningEffort ?? null,
         defaultModel: parsedMember.defaultModel ?? null,
         joinedAt: new Date(parsedMember.joinedAt),
       });
     });
   }
 
-  async updateNamespace(handle: string, updates: NamespaceUpdates & Partial<Omit<Namespace, 'outputBudget' | 'defaultModel'>>): Promise<void> {
+  async updateNamespace(handle: string, updates: NamespaceUpdates & Partial<Omit<Namespace, 'outputBudget' | 'reasoningEffort' | 'defaultModel'>>): Promise<void> {
     const set: Record<string, unknown> = {};
     if (updates.type !== undefined) set.type = updates.type;
     if (updates.displayName !== undefined) set.displayName = updates.displayName;
@@ -145,6 +148,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     if (updates.linkedUserId !== undefined) set.linkedUserId = updates.linkedUserId;
     if (updates.bio !== undefined) set.bio = updates.bio;
     if (updates.outputBudget !== undefined) set.outputBudget = updates.outputBudget;
+    if (updates.reasoningEffort !== undefined) set.reasoningEffort = updates.reasoningEffort;
     if (updates.defaultModel !== undefined) set.defaultModel = updates.defaultModel;
     if (updates.createdAt !== undefined) set.createdAt = new Date(updates.createdAt);
     if (Object.keys(set).length === 0) return;
@@ -273,8 +277,9 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
     uid: string,
     settings: MemberModelSettingsUpdate,
   ): Promise<void> {
-    const set: { outputBudget?: string | null; defaultModel?: string | null } = {};
+    const set: { outputBudget?: string | null; reasoningEffort?: string | null; defaultModel?: string | null } = {};
     if (settings.outputBudget !== undefined) set.outputBudget = settings.outputBudget;
+    if (settings.reasoningEffort !== undefined) set.reasoningEffort = settings.reasoningEffort;
     if (settings.defaultModel !== undefined) set.defaultModel = settings.defaultModel;
     if (Object.keys(set).length === 0) return;
     await this.db
@@ -515,6 +520,7 @@ function toNamespace(row: typeof workspaces.$inferSelect): Namespace {
     linkedUserId: row.linkedUserId ?? undefined,
     bio: row.bio ?? undefined,
     outputBudget: row.outputBudget ?? undefined,
+    reasoningEffort: row.reasoningEffort ?? undefined,
     defaultModel: row.defaultModel ?? undefined,
   });
 }
@@ -527,6 +533,7 @@ function toMember(row: typeof workspaceMembers.$inferSelect): NamespaceMember {
     displayName: row.displayName ?? undefined,
     avatarUrl: row.avatarUrl ?? undefined,
     outputBudget: row.outputBudget ?? undefined,
+    reasoningEffort: row.reasoningEffort ?? undefined,
     defaultModel: row.defaultModel ?? undefined,
   });
 }

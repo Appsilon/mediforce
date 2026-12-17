@@ -136,6 +136,22 @@ describe('callOpenRouter', () => {
     expect(body.max_tokens).toBe(1024);
   });
 
+  it('sends reasoning.effort only for an effort other than the model default', async () => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 }),
+    );
+    const request = { model: 'm', messages: [{ role: 'user' as const, content: 'hi' }], apiKey: 'k' };
+
+    await callOpenRouter(request);
+    await callOpenRouter({ ...request, reasoningEffort: 'default' });
+    await callOpenRouter({ ...request, reasoningEffort: 'low' });
+
+    const bodies = fetchSpy.mock.calls.map((call: unknown[]) => JSON.parse((call[1] as RequestInit).body as string) as Record<string, unknown>);
+    expect('reasoning' in bodies[0]!).toBe(false);
+    expect('reasoning' in bodies[1]!).toBe(false);
+    expect(bodies[2]!.reasoning).toEqual({ effort: 'low' });
+  });
+
   it('exposes finishReason so callers can detect truncation', async () => {
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
