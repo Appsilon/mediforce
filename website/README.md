@@ -67,6 +67,8 @@ and every page links it **after** its own `<style>` so it wins the cascade. A
 page that needs to opt out of the dotted ground adds a third `<style>` after
 that link — see `docs/fda-principles.html`.
 
+`docs/workflow-diagram.js` draws the animated workflow diagram on every case study from the JSON inside its `<figure class="wf-figure">`, and renders the downloadable PNG. Change the workflow there, not in an image. The `workflow-diagram.webp` beside each page is the card picture and the no-script fallback, so it needs updating by hand. Pages load the script with a `?v=` hash, which `pnpm gen:og-cards` checks.
+
 ## Theming
 
 `src/css/custom.css` copies the app's tokens from
