@@ -715,9 +715,12 @@ run go by the version it was prepared for.
    / `run-estimate --agent-suite`, `suiteFromAgent: true` in the API, or the
    tab's *Run the Agent's suite* checkbox. The Step Fingerprint, Definition and
    verdict stay the Step's own — only the suite moves — so this is refused on
-   an Agent subject (already its own suite) and on a Step that is not its
-   workflow's entry step, since an Agent's Eval Case carries only
-   `triggerPayload`, never `previousStepOutputs`.
+   an Agent subject (already its own suite) and, on a Step that is not its
+   workflow's entry step, unless given `suiteFromAgentPreviousStepOutputs`
+   (`--agent-suite-previous-step-outputs <file.json>` on the CLI, or the tab's
+   field once a non-entry step checks the box): the `previousStepOutputs`
+   every trial runs with, since an Agent's Eval Case carries only
+   `triggerPayload`, never `previousStepOutputs`, of its own.
 2. **Start** (`run-start --confirm-budget <usd>`) needs the budget echoed back —
    the person confirming what the run may spend. Without it the start is
    refused, which is also how an assistant's attempt to start one ends. The

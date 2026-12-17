@@ -415,6 +415,8 @@ export const PrepareEvalRunInputSchema = EvaluationSubjectRefSchema.extend({
   variant: EvalVariantPatchSchema.optional(),
   /** A Step reads its Dataset, Evaluators and Acceptance Criteria from its Agent instead of its own (ADR-0029 D10). */
   suiteFromAgent: z.boolean().default(false),
+  /** A non-entry Step's `suiteFromAgent`: the previousStepOutputs every trial runs with, since the Agent's own Eval Cases carry none. */
+  suiteFromAgentPreviousStepOutputs: z.record(z.string(), z.unknown()).optional(),
 });
 
 /** What an Eval Run of the step would cost, before it is prepared. */

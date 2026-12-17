@@ -95,6 +95,15 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
     expect(report.trials).toMatchObject({ total: 4, inProgress: 4 });
   });
 
+  it('ignores suiteFromAgentPreviousStepOutputs when suiteFromAgent is not true', async () => {
+    const { evalRun } = await prepareEvalRun({
+      ...STEP, trialsPerCase: 2, concurrency: 2, budgetUsd: 5, suiteFromAgent: false,
+      suiteFromAgentPreviousStepOutputs: { extractedAes: [{ term: 'Sepsis' }] },
+    }, scope);
+
+    expect(evalRun.previousStepOutputs).toBeNull();
+  });
+
   it('runs the step over every case with its Fingerprint, freezing the criteria in force — and no Brief', async () => {
     await setEvaluationBrief({ ...STEP, text: 'Grades AEs for the DSMB.', origin: 'user' }, scope);
     await setAcceptanceCriteria({ ...STEP, criteria: { minPassRate: 0.9 }, origin: 'user' }, scope);
@@ -422,6 +431,16 @@ describe('Eval Runs (ADR-0023 D4, D10)', () => {
     it('refuses a Step that is not its workflow\'s entry step', async () => {
       await expect(prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: true }, scope))
         .rejects.toThrow(/entry step/);
+    });
+
+    it('prepares a non-entry Step\'s run from its Agent\'s suite when given previousStepOutputs', async () => {
+      const { evalRun } = await prepareEvalRun({
+        ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: true,
+        suiteFromAgentPreviousStepOutputs: { extractedAes: [{ term: 'Sepsis' }] },
+      }, scope);
+
+      expect(evalRun).toMatchObject({ workflowName: WORKFLOW, stepId: 'grade-aes', previousStepOutputs: { extractedAes: [{ term: 'Sepsis' }] } });
+      expect(evalRun.evaluators.map((evaluator) => evaluator.name)).toEqual(['agent-findings-present']);
     });
 
     it('refuses an Agent subject, which already runs its own suite', async () => {

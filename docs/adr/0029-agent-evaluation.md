@@ -176,6 +176,10 @@ point at.
     Agent, or a new version of it, since prepare invalidates the run, as
     today (decision 3). (Issue
     [#1552](https://github.com/Appsilon/mediforce/issues/1552).)
+    _Amended 2026-12-18: a non-entry Step may give `suiteFromAgentPreviousStepOutputs`
+    instead of being refused — the `previousStepOutputs` every trial runs with,
+    frozen onto `eval_runs.previousStepOutputs` (null on every other run) and
+    read in place of the Agent's own Eval Case's empty one._
 
 ## Considered options
 
@@ -205,3 +209,5 @@ point at.
   `/agents/definitions/:id/eval-runs/:evalRunId`. The CLI's `mediforce eval`
   commands take `--agent` in place of `--workflow` and `--step` where an Agent
   can be the subject.
+- Migration `0098_eval_run_previous_step_outputs` adds the nullable
+  `eval_runs.previous_step_outputs` decision 10's amendment freezes.

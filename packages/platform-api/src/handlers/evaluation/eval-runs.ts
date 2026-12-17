@@ -96,14 +96,14 @@ function defaultBudget(totalUsd: number): number {
  * The Agent to read the Dataset, Evaluators and Acceptance Criteria from
  * instead of the Step's own (ADR-0029 D10). Refused for an Agent subject
  * (it already runs its own suite) and for a Step that is not its workflow's
- * entry step: an Agent's Eval Case gives only `triggerPayload`, never
- * `previousStepOutputs`, which only the entry step is run with none of.
+ * entry step unless given `previousStepOutputs` of its own: an Agent's Eval
+ * Case gives only `triggerPayload`, never `previousStepOutputs`.
  */
-function agentSuiteSubjectOf(step: EvaluationSubject, definition: WorkflowDefinition, workflowStep: WorkflowStep): EvaluationSubject {
+function agentSuiteSubjectOf(step: EvaluationSubject, definition: WorkflowDefinition, workflowStep: WorkflowStep, hasPreviousStepOutputs: boolean): EvaluationSubject {
   if (step.kind === 'agent') throw new ValidationError(`${subjectName(step)} already runs its own suite`);
   if (workflowStep.agentId === undefined) throw new ValidationError(`${subjectName(step)} names no Agent to read a suite from`);
-  if (definition.steps[0]?.id !== workflowStep.id) {
-    throw new ValidationError(`${subjectName(step)} is not its workflow's entry step, so its Agent's Eval Cases have no previousStepOutputs to give it (ADR-0029 D10)`);
+  if (definition.steps[0]?.id !== workflowStep.id && hasPreviousStepOutputs === false) {
+    throw new ValidationError(`${subjectName(step)} is not its workflow's entry step, so its Agent's Eval Cases have no previousStepOutputs to give it — pass suiteFromAgentPreviousStepOutputs (ADR-0029 D10)`);
   }
   return { kind: 'agent', namespace: step.namespace, agentId: workflowStep.agentId };
 }
@@ -128,7 +128,9 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
   if (step.kind === 'step' && definition.archived === true) {
     throw new ValidationError(`'${step.workflowName}' v${definition.version} is archived; evaluate a version still in use`);
   }
-  const suiteSubject = input.suiteFromAgent === true ? agentSuiteSubjectOf(step, definition, workflowStep) : step;
+  const suiteSubject = input.suiteFromAgent === true
+    ? agentSuiteSubjectOf(step, definition, workflowStep, input.suiteFromAgentPreviousStepOutputs !== undefined)
+    : step;
 
   const dataset = input.datasetVersionId === undefined
     ? (await scope.evaluation.listDatasetVersions(suiteSubject))[0]
@@ -180,7 +182,22 @@ export async function planEvalRun(input: z.output<typeof EstimateEvalRunInputSch
     useHistory: variant?.model === undefined,
   });
   const suggestedBudgetUsd = estimate.totalUsd === null ? null : defaultBudget(estimate.totalUsd);
-  return { step, suiteSubject, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env: policy?.env ?? {}, fingerprint, caseIds, estimate, suggestedBudgetUsd };
+  return {
+    step,
+    suiteSubject,
+    definition,
+    evaluatedAgent,
+    variant,
+    dataset,
+    frozenEvaluators,
+    mcpPolicy,
+    env: policy?.env ?? {},
+    previousStepOutputs: input.suiteFromAgent === true ? (input.suiteFromAgentPreviousStepOutputs ?? null) : null,
+    fingerprint,
+    caseIds,
+    estimate,
+    suggestedBudgetUsd,
+  };
 }
 
 /**
@@ -210,7 +227,7 @@ export async function prepareEvalRun(
   scope: CallerScope,
   placement: { readonly evalRunId?: string; readonly comparisonId?: string } = {},
 ): Promise<EvalRunOutput> {
-  const { step, suiteSubject, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env, fingerprint, caseIds, estimate, suggestedBudgetUsd } = await planEvalRun(input, scope);
+  const { step, suiteSubject, definition, evaluatedAgent, variant, dataset, frozenEvaluators, mcpPolicy, env, previousStepOutputs, fingerprint, caseIds, estimate, suggestedBudgetUsd } = await planEvalRun(input, scope);
   const [criteria] = await scope.evaluation.listAcceptanceCriteria(suiteSubject);
   const trialCount = caseIds.length * input.trialsPerCase;
   const budgetUsd = input.budgetUsd ?? suggestedBudgetUsd;
@@ -243,6 +260,7 @@ export async function prepareEvalRun(
     acceptanceCriteria: criteria?.criteria ?? DEFAULT_ACCEPTANCE_CRITERIA,
     mcpPolicy,
     env,
+    previousStepOutputs,
     estimate,
     budgetUsd,
     spentUsd: 0,

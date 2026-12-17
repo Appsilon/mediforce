@@ -6,6 +6,9 @@ import { EvaluationTab, StepEvaluation } from '../evaluation-tab';
 const navigation = vi.hoisted(() => ({ search: '' }));
 const stepEvaluation = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const workflowDefinition = vi.hoisted(() => ({ current: null as unknown }));
+const agentDefinition = vi.hoisted(() => ({ current: undefined as { agent: { namespace?: string; foundationModel: string } } | undefined }));
+const agentSuiteDatasets = vi.hoisted(() => ({ current: undefined as { datasets: Array<{ caseIds: string[] }> } | undefined }));
+const agentSuiteEvaluators = vi.hoisted(() => ({ current: undefined as { evaluators: unknown[] } | undefined }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
@@ -15,7 +18,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-step-evaluation', () => ({
   useStepEvaluation: () => stepEvaluation.current,
   useWorkflowValidation: () => ({ data: undefined }),
-  useAgentDefinition: () => ({ data: undefined }),
+  useAgentDefinition: () => ({ data: agentDefinition.current }),
+  useStepDatasets: () => ({ data: agentSuiteDatasets.current }),
+  useStepEvaluators: () => ({ data: agentSuiteEvaluators.current }),
 }));
 vi.mock('../optimization-section', () => ({ OptimizationSection: () => null }));
 vi.mock('@/hooks/use-workflow-access', () => ({ useWorkflowRunGate: () => ({ mayRun: true, reason: undefined }) }));
@@ -27,7 +32,11 @@ vi.mock('../evaluation-assistant-panel', () => ({ EvaluationAssistantPanel: () =
 vi.mock('../guided-setup', () => ({
   SETUP_STAGES: ['brief', 'cases', 'evaluators', 'review'],
   GuidedSetup: () => <div data-testid="guided-setup" />,
-  SetupChoice: () => <div data-testid="evaluation-setup-choice" />,
+  SetupChoice: ({ onRunAgentSuite }: { onRunAgentSuite?: () => void }) => (
+    <div data-testid="evaluation-setup-choice">
+      {onRunAgentSuite !== undefined && <button data-testid="evaluation-setup-agent-suite" onClick={onRunAgentSuite} />}
+    </div>
+  ),
 }));
 vi.mock('../step-evaluation-sections', () => ({
   EvaluationStatusStrip: () => null,
@@ -46,6 +55,9 @@ function renderEvaluation(mayEdit: boolean) {
 beforeEach(() => {
   navigation.search = '';
   workflowDefinition.current = null;
+  agentDefinition.current = undefined;
+  agentSuiteDatasets.current = undefined;
+  agentSuiteEvaluators.current = undefined;
   stepEvaluation.current = {
     brief: { data: { brief: null }, isError: false },
     cases: { data: { cases: [] }, isError: false },
@@ -103,5 +115,49 @@ describe('EvaluationTab', () => {
     fireEvent.change(screen.getByTestId('evaluation-step-select'), { target: { value: 'grade-aes' } });
 
     expect(screen.getByTestId('evaluation-setup-choice')).toBeInTheDocument();
+  });
+
+  it('offers no "Run the Agent\'s suite" for a platform-global Agent, which has no Evaluation of its own', () => {
+    navigation.search = 'step=extract-aes';
+    workflowDefinition.current = {
+      steps: [
+        { id: 'extract-aes', name: 'Extract AEs', executor: 'agent', agentId: 'global-agent' },
+        { id: 'grade-aes', name: 'Grade AEs', executor: 'agent' },
+      ],
+    };
+    agentDefinition.current = { agent: { namespace: undefined, foundationModel: 'anthropic/claude-sonnet-4' } };
+    render(<EvaluationTab handle="acme" workflowName="safety" runnableVersion={1} mayEdit editReason={undefined} />);
+
+    expect(screen.queryByTestId('evaluation-setup-agent-suite')).toBeNull();
+  });
+
+  it('offers no "Run the Agent\'s suite" for an in-workspace Agent with no saved suite of its own', () => {
+    navigation.search = 'step=extract-aes';
+    workflowDefinition.current = {
+      steps: [
+        { id: 'extract-aes', name: 'Extract AEs', executor: 'agent', agentId: 'local-agent' },
+        { id: 'grade-aes', name: 'Grade AEs', executor: 'agent' },
+      ],
+    };
+    agentDefinition.current = { agent: { namespace: 'acme', foundationModel: 'anthropic/claude-sonnet-4' } };
+    render(<EvaluationTab handle="acme" workflowName="safety" runnableVersion={1} mayEdit editReason={undefined} />);
+
+    expect(screen.queryByTestId('evaluation-setup-agent-suite')).toBeNull();
+  });
+
+  it('offers "Run the Agent\'s suite" for a step whose Agent belongs to this workspace and has a saved suite', () => {
+    navigation.search = 'step=extract-aes';
+    workflowDefinition.current = {
+      steps: [
+        { id: 'extract-aes', name: 'Extract AEs', executor: 'agent', agentId: 'local-agent' },
+        { id: 'grade-aes', name: 'Grade AEs', executor: 'agent' },
+      ],
+    };
+    agentDefinition.current = { agent: { namespace: 'acme', foundationModel: 'anthropic/claude-sonnet-4' } };
+    agentSuiteDatasets.current = { datasets: [{ caseIds: ['case-1'] }] };
+    agentSuiteEvaluators.current = { evaluators: [{ name: 'agent-findings-present' }] };
+    render(<EvaluationTab handle="acme" workflowName="safety" runnableVersion={1} mayEdit editReason={undefined} />);
+
+    expect(screen.getByTestId('evaluation-setup-agent-suite')).toBeInTheDocument();
   });
 });
