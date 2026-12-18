@@ -22,8 +22,9 @@ export interface AssistantTurn {
 /**
  * Runs one assistant turn and saves it for the caller (#1940).
  *
- * The named conversation is checked before `run`, so a foreign or unknown id
- * costs no model call; the save happens only after `run` succeeds, so a failed
+ * The named conversation is checked before `run`, so a foreign or unknown id,
+ * or one whose stored workflow, step or agent differs from the one the ask
+ * names, costs no model call; the save happens only after `run` succeeds, so a failed
  * turn writes nothing, and a failed save still returns the reply, without an
  * id. A continued turn only updates, so a conversation deleted mid-turn is
  * not recreated: the reply comes back without an id. Clients send the whole thread every turn, so the saved messages are that
@@ -38,6 +39,11 @@ export async function saveAssistantConversation<Output extends { reply?: string 
   if (turn.conversationId !== undefined) {
     const existing = await scope.assistantConversations.get(turn.namespace, turn.conversationId);
     if (existing === null || existing.kind !== turn.kind) throw new NotFoundError('Assistant conversation not found');
+    const relinked = (['workflowName', 'stepId', 'agentId'] as const).some((link) => {
+      const asked = turn[link] ?? null;
+      return asked !== null && existing[link] !== null && asked !== existing[link];
+    });
+    if (relinked === true) throw new NotFoundError('Assistant conversation not found');
   }
   const output = await run();
   if (callerUserId(scope.caller) === null) return output;

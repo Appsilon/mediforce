@@ -103,13 +103,6 @@ export class PostgresAssistantConversationRepository implements AssistantConvers
         messages: [...record.messages],
         createdAt: now,
         updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: assistantConversations.id,
-        // App-side ms timestamp: the list cursor round-trips through toISOString, which drops Postgres' µs.
-        set: { messages: [...record.messages], updatedAt: now },
-        // Never another user's or workspace's row, even if handed its id.
-        setWhere: owned(record.namespace, record.uid),
       });
   }
 

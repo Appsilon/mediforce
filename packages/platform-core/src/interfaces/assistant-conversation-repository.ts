@@ -39,11 +39,7 @@ export interface AssistantConversationRepository {
     uid: string,
     options: ListAssistantConversationsOptions,
   ): Promise<{ items: AssistantConversationSummary[]; nextCursor?: string }>;
-  /**
-   * Insert, or replace the messages of the caller's own row with that id. The
-   * title and links are kept from the insert; a row with that id owned by
-   * someone else is left alone.
-   */
+  /** Insert a new row; rejects when the id is taken. */
   save(record: SaveAssistantConversationRecord): Promise<void>;
   /**
    * Replace the messages of the caller's own row; never inserts, so a row

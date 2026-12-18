@@ -293,7 +293,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
           }
         },
       });
-      setConversationId(result.conversationId ?? conversationId);
+      setConversationId(result.conversationId);
       setMessages([...thread, {
         role: 'assistant',
         content: result.reply,

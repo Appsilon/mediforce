@@ -181,14 +181,17 @@ through the partial path.
 inside `saveAssistantConversation` (`assistant-core/conversation.ts`). A
 `conversationId` in the input is looked up in the caller's own rows
 (`scope.assistantConversations`, keyed by workspace and uid) before the model
-runs; another user's, another workspace's or another assistant's id is a 404.
+runs; another user's, another workspace's or another assistant's id is a 404,
+as is one whose stored workflow, step or agent differs from the one the ask
+names.
 Only a successful turn writes: the row's `messages` become the thread the client
 sent plus the reply (clients send the whole thread every turn, so this is an
 overwrite, not an append), and the output carries `conversationId`. If the save
 fails after a successful turn, the error is logged and the reply comes back
 without `conversationId`. A continued turn only updates the existing row, so a
 conversation deleted while its turn ran stays deleted and the reply likewise
-comes back without `conversationId`. The title is
+comes back without `conversationId`; the panels then drop the id, so the next
+turn starts a new conversation with the whole thread. The title is
 the first user message, cut to 120 characters, set once. Links are what the
 handler already has — the Workflow Assistant's `workflowName`, the Monitoring
 step, the Evaluation subject; the Agent Assistant's conversations carry none. An

@@ -47,12 +47,7 @@ export class InMemoryAssistantConversationRepository implements AssistantConvers
 
   async save(record: SaveAssistantConversationRecord): Promise<void> {
     const now = new Date().toISOString();
-    const existing = this.rows.get(record.id);
-    if (existing !== undefined) {
-      if (existing.namespace !== record.namespace || existing.uid !== record.uid) return;
-      this.rows.set(record.id, { ...existing, messages: [...record.messages], updatedAt: now });
-      return;
-    }
+    if (this.rows.has(record.id) === true) throw new Error(`Assistant conversation '${record.id}' already exists`);
     this.rows.set(record.id, {
       id: record.id,
       namespace: record.namespace,

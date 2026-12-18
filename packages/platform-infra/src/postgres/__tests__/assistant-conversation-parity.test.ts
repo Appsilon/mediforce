@@ -41,16 +41,10 @@ function contract(name: string, factory: () => Promise<AssistantConversationRepo
       repo = await factory();
     });
 
-    it('replaces the messages on a second save and keeps the title and links', async () => {
+    it('rejects a second save of the same id and keeps the first', async () => {
       await repo.save(record('c-1'));
-      const thread = [
-        { role: 'user' as const, content: 'Why so slow?' },
-        { role: 'assistant' as const, content: 'Queueing.' },
-      ];
-      await repo.save(record('c-1', { title: 'ignored', workflowName: 'ignored', messages: thread }));
-      expect(await repo.get('acme', 'uid-ada', 'c-1')).toMatchObject({
-        id: 'c-1', kind: 'monitoring', title: 'Why so slow?', workflowName: 'intake', stepId: 'review', agentId: null, messages: thread,
-      });
+      await expect(repo.save(record('c-1', { uid: 'uid-bob', title: 'ignored', messages: [] }))).rejects.toThrow();
+      expect(await repo.get('acme', 'uid-ada', 'c-1')).toMatchObject({ title: 'Why so slow?', messages: [{ role: 'user', content: 'Why so slow?' }] });
     });
 
     it('updates only an existing row of the caller\'s, never creating one', async () => {
@@ -66,8 +60,8 @@ function contract(name: string, factory: () => Promise<AssistantConversationRepo
 
     it('never reads, overwrites or deletes another user\'s or workspace\'s row', async () => {
       await repo.save(record('c-1'));
-      await repo.save(record('c-1', { uid: 'uid-bob', messages: [] }));
-      await repo.save(record('c-1', { namespace: 'other', messages: [] }));
+      expect(await repo.updateMessages('acme', 'uid-bob', 'c-1', [])).toBe(false);
+      expect(await repo.updateMessages('other', 'uid-ada', 'c-1', [])).toBe(false);
       expect(await repo.get('acme', 'uid-bob', 'c-1')).toBeNull();
       expect(await repo.get('other', 'uid-ada', 'c-1')).toBeNull();
       expect(await repo.delete('acme', 'uid-bob', 'c-1')).toBe(false);
