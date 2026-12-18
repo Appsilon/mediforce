@@ -4,7 +4,7 @@ import { join, dirname, isAbsolute, resolve, posix, basename } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { AgentContext, WorkflowAgentContext, EmitFn } from '../interfaces/step-executor-plugin';
-import type { AgentConfig, StepConfig, PluginCapabilityMetadata, McpServerConfig, ResolvedMcpConfig, AgentTrajectoryEntry } from '@mediforce/platform-core';
+import type { AgentConfig, StepConfig, PluginCapabilityMetadata, McpServerConfig, ResolvedMcpConfig, AgentTrajectoryEntry, OutputSchemaShape } from '@mediforce/platform-core';
 import { resolveStepEnv, resolveValue, type ResolvedEnv } from './resolve-env';
 import { getDockerSpawnStrategy, type ImageBuildMeta } from './docker-spawn-strategy';
 import { ContainerPlugin, isWorkflowAgentContext, resolveImageBuild, formatExitInfo, missingExecutableHint, type ContainerPluginInit } from './container-plugin';
@@ -13,6 +13,7 @@ import { RetiredFileSkillError } from '../skills/resolve-skills-for-step';
 import { RESULT_FILE_NAME, readStepResultFile, writeStepInputFile, writeStepResultFile } from '../workspace/step-io-files';
 import type { OutputFileEntry } from '../workspace/workspace-reader';
 import { renderOAuthHeader } from '../oauth/resolve-oauth-token';
+import { mockResultForOutputSchema } from '../runner/output-schema';
 import { DEFAULT_STEP_TIMEOUT_MINUTES, isRecord, agentLogEntries, createLineStreamReader, offeredSkill, formatAgentLogLine, mcpReplayMissEntry, resolveStepTimeoutMinutes } from '@mediforce/platform-core';
 import { MCP_TAPE_DIR, MCP_TAPE_SCRIPT, readRecordedTape, readReplayMisses } from '../mcp/mcp-tape';
 import type { AgentLogFormat } from '@mediforce/platform-core';
@@ -153,14 +154,26 @@ export interface SpawnDockerResult {
  * there is none). Ends by printing `finalStdoutLine`, the CLI's last event,
  * for `parseAgentOutput`.
  */
-export function mockAgentDockerArgs(stepId: string, logLabel: string, finalStdoutLine: string): string[] {
+export function mockAgentDockerArgs(
+  stepId: string,
+  logLabel: string,
+  finalStdoutLine: string,
+  outputSchema?: OutputSchemaShape,
+): string[] {
+  // No fixture: a step that declares agent.outputSchema gets a result shaped
+  // like the schema, so the mock passes validation instead of escalating (or
+  // being reshaped by a real LLM call a mock run must never pay for).
+  const genericResult = outputSchema === undefined
+    ? { mock: true, summary: `Mock output for step ${stepId}` }
+    : mockResultForOutputSchema(outputSchema, stepId);
+  const genericJson = JSON.stringify(genericResult).replace(/'/g, "'\\''");
   const copyOutputCmd =
     `cp -r /mock-data/* /output/ 2>/dev/null; ` +
     `if [ -f "/mock-fixtures/${stepId}.json" ]; then ` +
       `cp /mock-fixtures/${stepId}.json /output/result.json && ` +
       `echo "[${logLabel}] step=${stepId}: copied data + fixture" >&2; ` +
     `else ` +
-      `echo '{"mock":true,"summary":"Mock output for step ${stepId}"}' > /output/result.json && ` +
+      `printf '%s' '${genericJson}' > /output/result.json && ` +
       `echo "[${logLabel}] step=${stepId}: no fixture, generic mock" >&2; ` +
     `fi`;
 
@@ -411,7 +424,7 @@ export abstract class BaseContainerAgentPlugin extends ContainerPlugin {
 
   /** Return docker command args for mock mode (MOCK_AGENT=true). The
    *  command must write `/output/result.json`, as a real agent does. */
-  abstract getMockDockerArgs(stepId: string): string[];
+  abstract getMockDockerArgs(stepId: string, outputSchema?: OutputSchemaShape): string[];
 
   /** Reduce raw stdout (all lines joined) to one JSON object carrying the
    *  CLI's token `usage` (`input_tokens`, `output_tokens`, optional cache and
@@ -1604,7 +1617,10 @@ export abstract class BaseContainerAgentPlugin extends ContainerPlugin {
 
     let promptViaStdin = false;
     if (isMockAgent) {
-      dockerArgs.push(...this.getMockDockerArgs(stepId));
+      const outputSchema = isWorkflowAgentContext(this.context)
+        ? this.context.step.agent?.outputSchema
+        : undefined;
+      dockerArgs.push(...this.getMockDockerArgs(stepId, outputSchema));
     } else {
       const commandSpec = this.getAgentCommand(`${CONTAINER_ENGINE_MOUNT}/prompt.txt`, containerOptions);
       dockerArgs.push(...commandSpec.args);
