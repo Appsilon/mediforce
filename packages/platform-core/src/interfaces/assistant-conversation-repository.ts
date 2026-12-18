@@ -43,13 +43,15 @@ export interface AssistantConversationRepository {
   save(record: SaveAssistantConversationRecord): Promise<void>;
   /**
    * Replace the messages of the caller's own row; never inserts, so a row
-   * deleted mid-turn stays deleted. `false` when no such row is the caller's.
+   * deleted mid-turn stays deleted. `agentId` fills a missing agent link and
+   * never replaces one. `false` when no such row is the caller's.
    */
   updateMessages(
     namespace: string,
     uid: string,
     id: string,
     messages: readonly AssistantConversationMessage[],
+    agentId?: string,
   ): Promise<boolean>;
   /** `false` when no such row is the caller's. */
   delete(namespace: string, uid: string, id: string): Promise<boolean>;

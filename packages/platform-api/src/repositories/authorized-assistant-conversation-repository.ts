@@ -50,10 +50,10 @@ export class AuthorizedAssistantConversationRepository extends AuthorizedScope {
     await this.raw.save({ ...record, uid });
   };
 
-  updateMessages = async (namespace: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> => {
+  updateMessages = async (namespace: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> => {
     this.assertNamespaceWrite(namespace);
     const uid = this.owner(namespace);
-    return uid === null ? false : this.raw.updateMessages(namespace, uid, id, messages);
+    return uid === null ? false : this.raw.updateMessages(namespace, uid, id, messages, agentId);
   };
 
   delete = async (namespace: string, id: string): Promise<boolean> => {

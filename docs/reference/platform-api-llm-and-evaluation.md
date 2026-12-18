@@ -194,10 +194,19 @@ comes back without `conversationId`; the panels then drop the id, so the next
 turn starts a new conversation with the whole thread. The title is
 the first user message, cut to 120 characters, set once. Links are what the
 handler already has — the Workflow Assistant's `workflowName`, the Monitoring
-step, the Evaluation subject; the Agent Assistant's conversations carry none. An
+step, the Evaluation subject. The Agent Assistant links a conversation to the
+existing agent its reply's first proposal names (a match, change, update or MCP
+binding; a new agent's draft names none), on the turn that first names one, and
+never relinks it (#1941). An
 apiKey caller has no uid: nothing is saved and no id comes back.
 `/api/assistant-conversations` lists (newest first, keyset-paginated), reads and
-deletes them; the CLI is `mediforce assistant conversations-list|get|delete`.
+deletes them; the CLI commands are `assistant conversations-list`,
+`assistant conversations-get` and `assistant conversations-delete`.
+In the UI, the Agent Assistant panel's History (`components/assistant/assistant-history.tsx`,
+built to serve every assistant panel) replaces the panel body with the first 50,
+grouped by day and filterable by agent; picking one restores its text — proposal
+cards and tool steps are not stored — and the next ask continues it. New chat
+starts a separate conversation; delete asks to confirm.
 
 ## Model settings
 
