@@ -61,6 +61,19 @@ describe('assistant conversations', () => {
     expect(ran).toBe(false);
   });
 
+  it('does not recreate a conversation deleted while its turn runs, and still returns the reply', async () => {
+    const { ada } = scopes();
+    const { conversationId } = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'agent', messages: [question] }, async () => ({ reply: 'Hi.' }));
+
+    const result = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'agent', conversationId, messages: [question] }, async () => {
+      await deleteAssistantConversation({ namespace: 'alpha', id: conversationId! }, ada);
+      return { reply: 'Again.' };
+    });
+
+    expect(result).toEqual({ reply: 'Again.' });
+    expect((await listAssistantConversations({ namespace: 'alpha' }, ada)).conversations).toEqual([]);
+  });
+
   it('still returns the reply, without an id, when saving fails', async () => {
     const assistantConversationRepo = new InMemoryAssistantConversationRepository();
     assistantConversationRepo.save = async () => {

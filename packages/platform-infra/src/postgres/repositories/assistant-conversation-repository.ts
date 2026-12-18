@@ -6,6 +6,7 @@ import {
   encodeAssistantConversationCursor,
   parseRow,
   type AssistantConversation,
+  type AssistantConversationMessage,
   type AssistantConversationRepository,
   type AssistantConversationSummary,
   type ListAssistantConversationsOptions,
@@ -110,6 +111,15 @@ export class PostgresAssistantConversationRepository implements AssistantConvers
         // Never another user's or workspace's row, even if handed its id.
         setWhere: owned(record.namespace, record.uid),
       });
+  }
+
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> {
+    const updated = await this.db
+      .update(assistantConversations)
+      .set({ messages: [...messages], updatedAt: new Date() })
+      .where(and(owned(namespace, uid), eq(assistantConversations.id, id)))
+      .returning({ id: assistantConversations.id });
+    return updated.length > 0;
   }
 
   async delete(namespace: string, uid: string, id: string): Promise<boolean> {

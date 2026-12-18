@@ -25,7 +25,8 @@ export interface AssistantTurn {
  * The named conversation is checked before `run`, so a foreign or unknown id
  * costs no model call; the save happens only after `run` succeeds, so a failed
  * turn writes nothing, and a failed save still returns the reply, without an
- * id. Clients send the whole thread every turn, so the saved messages are that
+ * id. A continued turn only updates, so a conversation deleted mid-turn is
+ * not recreated: the reply comes back without an id. Clients send the whole thread every turn, so the saved messages are that
  * thread plus the reply, not an append. An apiKey caller has no uid: nothing
  * is saved and no id comes back.
  */
@@ -43,17 +44,24 @@ export async function saveAssistantConversation<Output extends { reply?: string 
 
   const id = turn.conversationId ?? randomUUID();
   const reply = output.reply ?? '';
+  const messages = reply === '' ? turn.messages : [...turn.messages, { role: 'assistant' as const, content: reply }];
   try {
-    await scope.assistantConversations.save({
-      id,
-      namespace: turn.namespace,
-      kind: turn.kind,
-      title: assistantConversationTitle(turn.messages),
-      workflowName: turn.workflowName ?? null,
-      stepId: turn.stepId ?? null,
-      agentId: turn.agentId ?? null,
-      messages: reply === '' ? turn.messages : [...turn.messages, { role: 'assistant', content: reply }],
-    });
+    if (turn.conversationId !== undefined) {
+      // Update-only: a conversation deleted while the turn ran stays deleted.
+      const updated = await scope.assistantConversations.updateMessages(turn.namespace, id, messages);
+      if (updated === false) return output;
+    } else {
+      await scope.assistantConversations.save({
+        id,
+        namespace: turn.namespace,
+        kind: turn.kind,
+        title: assistantConversationTitle(turn.messages),
+        workflowName: turn.workflowName ?? null,
+        stepId: turn.stepId ?? null,
+        agentId: turn.agentId ?? null,
+        messages,
+      });
+    }
   } catch (err) {
     // The reply is already paid for; losing the saved copy beats losing the reply.
     console.error(`[assistant-conversation] failed to save ${turn.kind} conversation '${id}' (non-fatal):`, err);
