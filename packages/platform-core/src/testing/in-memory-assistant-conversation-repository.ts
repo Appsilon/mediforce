@@ -1,4 +1,5 @@
 import type {
+  AssistantConversationLinks,
   AssistantConversationRepository,
   ListAssistantConversationsOptions,
   SaveAssistantConversationRecord,
@@ -12,6 +13,10 @@ import {
 } from '../schemas/assistant-conversation';
 
 type Row = AssistantConversation & { uid: string };
+
+function filled(row: Row, links: AssistantConversationLinks): Pick<Row, 'workflowName' | 'agentId'> {
+  return { workflowName: row.workflowName ?? links.workflowName ?? null, agentId: row.agentId ?? links.agentId ?? null };
+}
 
 export class InMemoryAssistantConversationRepository implements AssistantConversationRepository {
   private readonly rows = new Map<string, Row>();
@@ -63,10 +68,17 @@ export class InMemoryAssistantConversationRepository implements AssistantConvers
     });
   }
 
-  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> {
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], links: AssistantConversationLinks = {}): Promise<boolean> {
     const row = this.own(namespace, uid, id);
     if (row === null) return false;
-    this.rows.set(id, { ...row, agentId: row.agentId ?? agentId ?? null, messages: [...messages], updatedAt: new Date().toISOString() });
+    this.rows.set(id, { ...row, ...filled(row, links), messages: [...messages], updatedAt: new Date().toISOString() });
+    return true;
+  }
+
+  async fillLinks(namespace: string, uid: string, id: string, links: AssistantConversationLinks): Promise<boolean> {
+    const row = this.own(namespace, uid, id);
+    if (row === null) return false;
+    this.rows.set(id, { ...row, ...filled(row, links) });
     return true;
   }
 

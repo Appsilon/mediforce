@@ -427,6 +427,12 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
       const { agent } = await mediforce.agents.create({
         ...agentFields, ...draft, namespace, visibility: 'private', skills: fullSkills,
       });
+      if (conversationId !== undefined) {
+        // The agent exists either way; a conversation already about another agent (409) just stays as it is.
+        mediforceSilent.assistant.linkConversation({ namespace, id: conversationId, agentId: agent.id })
+          .then(invalidateConversations)
+          .catch((err: unknown) => console.warn('[agent-assistant] could not link the conversation to the new agent:', err));
+      }
       onAccepted?.();
       return { createdAgentId: agent.id };
     });

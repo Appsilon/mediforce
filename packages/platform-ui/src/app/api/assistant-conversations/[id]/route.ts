@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { createRouteAdapter } from '@/lib/route-adapter';
-import { AssistantConversationRefSchema } from '@mediforce/platform-api/contract';
-import { deleteAssistantConversation, getAssistantConversation } from '@mediforce/platform-api/handlers';
+import { AssistantConversationRefSchema, LinkAssistantConversationInputSchema } from '@mediforce/platform-api/contract';
+import { deleteAssistantConversation, getAssistantConversation, linkAssistantConversation } from '@mediforce/platform-api/handlers';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -17,3 +17,10 @@ export const GET = createRouteAdapter(AssistantConversationRefSchema, parseRef, 
 
 /** DELETE /api/assistant-conversations/:id?namespace= — removes one of the caller's own. */
 export const DELETE = createRouteAdapter(AssistantConversationRefSchema, parseRef, deleteAssistantConversation);
+
+/** PATCH /api/assistant-conversations/:id?namespace= `{ workflowName } | { agentId }` — links one of the caller's own to what it created. */
+export const PATCH = createRouteAdapter(
+  LinkAssistantConversationInputSchema,
+  async (req: NextRequest, ctx: RouteContext) => ({ ...((await req.json().catch(() => ({}))) as Record<string, unknown>), ...(await parseRef(req, ctx)) }),
+  linkAssistantConversation,
+);

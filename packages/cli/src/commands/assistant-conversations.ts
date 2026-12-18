@@ -104,3 +104,28 @@ export const assistantConversationsDeleteCommand = defineCommand({
     return 0;
   },
 });
+
+export const assistantConversationsLinkCommand = defineCommand({
+  name: 'mediforce assistant conversations-link',
+  description: 'Link one of your saved assistant conversations to the workflow or agent it created.',
+  args: {
+    id: { type: 'positional', required: true, description: 'Conversation id (from conversations-list)' },
+    namespace: { type: 'string', required: true, description: 'Workspace handle' },
+    'workflow-name': { type: 'string', description: 'Workflow a Workflow Assistant conversation created' },
+    'agent-id': { type: 'string', description: 'Agent an Agent Assistant conversation created' },
+  },
+  async run({ args, output, mediforce, jsonMode }) {
+    const { conversation } = await mediforce.assistant.linkConversation({
+      namespace: args.namespace,
+      id: args.id,
+      workflowName: args['workflow-name'],
+      agentId: args['agent-id'],
+    });
+    if (jsonMode) {
+      printJson(output, { conversation });
+      return 0;
+    }
+    output.stdout(`Linked assistant conversation ${conversation.id} to ${conversation.workflowName ?? conversation.agentId}`);
+    return 0;
+  },
+});
