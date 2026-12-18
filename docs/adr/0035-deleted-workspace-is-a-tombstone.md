@@ -34,8 +34,8 @@ Workspace delete stamps `workspaces.deleted_at` instead of deleting the row
 2. **The handle is never re-issued.** Creating a workspace with a deleted
    handle is a `409 Conflict`.
 3. **Access and credentials go.** Members, process roles, join links, Skills,
-   resource shares, secrets, OAuth rows and webhook subscriptions (with their
-   queued deliveries) are deleted; personal access tokens restricted to the
+   resource shares, secrets, OAuth rows, webhook subscriptions (with their
+   queued deliveries) and saved assistant conversations (#1940) are deleted; personal access tokens restricted to the
    workspace are revoked, not deleted, so audit rows naming them still resolve.
 4. **In-flight work is stopped.** Unfinished runs fail with
    `Workspace deleted`, open Eval Runs and Comparisons are cancelled, triggers

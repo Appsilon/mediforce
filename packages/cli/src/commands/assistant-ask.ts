@@ -6,7 +6,7 @@ import type { AskWorkflowAssistantInput } from '@mediforce/platform-api';
 export const assistantAskCommand = defineCommand({
   name: 'mediforce assistant ask',
   description:
-    "Ask the canvas-first workflow designer's AI Assistant (ADR-0011) a single question, given the current canvas state. One-shot: sends a single user message, not a multi-turn conversation. Useful for testing the endpoint from the shell.",
+    "Ask the canvas-first workflow designer's AI Assistant (ADR-0011) a single question, given the current canvas state. Sends a single user message; with --conversation-id it continues that saved conversation, sending its messages first. Useful for testing the endpoint from the shell.",
   args: {
     message: {
       type: 'positional',
@@ -27,6 +27,10 @@ export const assistantAskCommand = defineCommand({
       type: 'string',
       description: 'Model ID override (default: the platform default)',
     },
+    'conversation-id': {
+      type: 'string',
+      description: 'Continue this saved conversation (the id a previous ask printed; needs a personal access token)',
+    },
   },
   async run({ args, output, mediforce, jsonMode }) {
     let workflowDefinition: AskWorkflowAssistantInput['workflowDefinition'];
@@ -38,11 +42,17 @@ export const assistantAskCommand = defineCommand({
       return 2;
     }
 
+    const conversationId = args['conversation-id'];
+    // The server saves the thread it is sent, so a continued turn re-sends what is saved.
+    const history = conversationId === undefined
+      ? []
+      : (await mediforce!.assistant.getConversation({ namespace: args.namespace, id: conversationId })).conversation.messages;
     const result = await mediforce!.assistant.ask(
       {
-        messages: [{ role: 'user', content: args.message }],
+        messages: [...history, { role: 'user', content: args.message }],
         model: args.model,
         workflowDefinition,
+        conversationId,
       },
       { namespace: args.namespace },
     );
@@ -62,6 +72,9 @@ export const assistantAskCommand = defineCommand({
       }
     } else if (!result.reply) {
       output.stdout('(no reply)');
+    }
+    if (result.conversationId !== undefined) {
+      output.stdout(`Conversation: ${result.conversationId}`);
     }
     return 0;
   },

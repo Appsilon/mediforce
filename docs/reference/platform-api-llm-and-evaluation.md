@@ -177,6 +177,23 @@ same partial-summary path. Each tool result sent back to the model is capped at
 a dropped connection to OpenRouter is retried once and then ends the turn
 through the partial path.
 
+**Saved conversations** (#1940). Each of the four ask handlers runs its turn
+inside `saveAssistantConversation` (`assistant-core/conversation.ts`). A
+`conversationId` in the input is looked up in the caller's own rows
+(`scope.assistantConversations`, keyed by workspace and uid) before the model
+runs; another user's, another workspace's or another assistant's id is a 404.
+Only a successful turn writes: the row's `messages` become the thread the client
+sent plus the reply (clients send the whole thread every turn, so this is an
+overwrite, not an append), and the output carries `conversationId`. If the save
+fails after a successful turn, the error is logged and the reply comes back
+without `conversationId`. The title is
+the first user message, cut to 120 characters, set once. Links are what the
+handler already has — the Workflow Assistant's `workflowName`, the Monitoring
+step, the Evaluation subject; the Agent Assistant's conversations carry none. An
+apiKey caller has no uid: nothing is saved and no id comes back.
+`/api/assistant-conversations` lists (newest first, keyset-paginated), reads and
+deletes them; the CLI is `mediforce assistant conversations-list|get|delete`.
+
 ## Model settings
 
 `services/model-settings.ts` owns the three settings. A handler calls
