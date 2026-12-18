@@ -524,7 +524,7 @@ importers:
         version: 6.0.0
       jose:
         specifier: ^6.2.2
-        version: 6.3.0
+        version: 6.3.1
       lucide-react:
         specifier: ^1.0.0
         version: 1.89.0(@types/react@19.2.18)(react@19.2.8)
@@ -6453,8 +6453,8 @@ packages:
   jose@6.2.18:
     resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
 
-  jose@6.3.0:
-    resolution: {integrity: sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -9283,7 +9283,7 @@ snapshots:
   '@auth/core@0.41.3(nodemailer@10.6.5)':
     dependencies:
       '@panva/hkdf': 1.2.1
-      jose: 6.3.0
+      jose: 6.3.1
       oauth4webapi: 3.8.6
       preact: 10.24.3
       preact-render-to-string: 6.5.11(preact@10.24.3)
@@ -15795,7 +15795,7 @@ snapshots:
 
   jose@6.2.18: {}
 
-  jose@6.3.0: {}
+  jose@6.3.1: {}
 
   js-tokens@10.0.0: {}
 
