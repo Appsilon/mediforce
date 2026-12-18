@@ -74,7 +74,7 @@ describe('Step Qualification (ADR-0023 D5, D10, D11)', () => {
     const kicksBefore = kicker.kicks.length;
     const stepId = subject.kind === 'agent' ? AGENT_EVAL_STEP_ID : STEP.stepId;
     const { evalRun } = await prepareEvalRun({
-      ...subject, definitionVersion, trialsPerCase: 1, concurrency: 4, budgetUsd: 5,
+      ...subject, definitionVersion, trialsPerCase: 1, concurrency: 4, budgetUsd: 5, suiteFromAgent: false,
     }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const kicked = kicker.kicks.slice(kicksBefore);
@@ -211,13 +211,13 @@ describe('Step Qualification (ADR-0023 D5, D10, D11)', () => {
   });
 
   it('signs only a finished run', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await expect(signStepQualification({ evalRunId: evalRun.id, decision: 'confirmed' }, scope))
       .rejects.toBeInstanceOf(ConflictError);
   });
 
   it('does not sign a cancelled run', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await cancelEvalRun({ evalRunId: evalRun.id }, scope);
     await expect(signStepQualification({ evalRunId: evalRun.id, decision: 'confirmed' }, scope))
       .rejects.toThrow(/cancelled/);
@@ -388,7 +388,7 @@ describe('Step Qualification (ADR-0023 D5, D10, D11)', () => {
     });
 
     it('says when a run is under way', async () => {
-      const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+      const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
       await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
       expect((await getStepQualification(STEP, scope)).validation).toMatchObject({ status: 'not_verified', runInProgress: true });
     });

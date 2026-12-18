@@ -250,6 +250,7 @@ export const evalRuns = pgTable(
     acceptanceCriteria: jsonb('acceptance_criteria'),
     mcpPolicy: jsonb('mcp_policy').notNull(),
     env: jsonb('env').notNull().default({}),
+    previousStepOutputs: jsonb('previous_step_outputs'),
     estimate: jsonb('estimate').notNull(),
     budgetUsd: doublePrecision('budget_usd').notNull(),
     spentUsd: doublePrecision('spent_usd').notNull().default(0),

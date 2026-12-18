@@ -45,7 +45,7 @@ import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { AgentRunLog } from '@/components/agents/agent-log-panel';
 import { useAgentRun } from '@/hooks/use-agent-runs';
-import { useAgentEvalPolicy, useAgentRunIo, useEvalRunEstimate, useStepEvaluation, useStepEvaluationMutation } from '@/hooks/use-step-evaluation';
+import { useAgentEvalPolicy, useAgentRunIo, useEvalRunEstimate, useStepDatasets, useStepEvaluation, useStepEvaluationMutation } from '@/hooks/use-step-evaluation';
 import { usePinnedDefaultModel } from '@/hooks/use-model-registry';
 import { formatCostUsd } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -1878,6 +1878,15 @@ export function parseBudgetUsd(text: string): number | null {
   return text.trim() !== '' && Number.isFinite(budget) && budget > 0 ? budget : null;
 }
 
+export function parsePreviousStepOutputs(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === 'object' && parsed !== null && Array.isArray(parsed) === false ? parsed as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
 const ENV_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 interface EnvRow { key: string; value: string }
@@ -2005,21 +2014,38 @@ function AgentTrialEnv({ step, mayEdit }: { step: Extract<EvaluationSubject, { k
  * its estimate; Start asks the person to confirm the cap (D15). Prepared and
  * started in one go.
  */
-export function StartEvalRunControls({ step, definitionVersion, datasets, cases, onStarted }: {
+export function StartEvalRunControls({ step, definitionVersion, datasets, cases, agentSuiteSubject, agentSuiteEntryStep = false, onStarted }: {
   step: EvaluationSubject;
   definitionVersion: number | null;
   datasets: StepEvaluation['datasets'];
   cases: readonly EvalCase[];
+  /** This step's Agent, when the step has one — lets it run the Agent's own suite (ADR-0029 D10). */
+  agentSuiteSubject?: EvaluationSubject;
+  agentSuiteEntryStep?: boolean;
   onStarted?: () => void;
 }) {
   const [trialsText, setTrialsText] = React.useState('3');
   const [budgetText, setBudgetText] = React.useState('');
   const [confirming, setConfirming] = React.useState(false);
+  const [suiteFromAgent, setSuiteFromAgent] = React.useState(false);
+  const [previousStepOutputsText, setPreviousStepOutputsText] = React.useState('{}');
   const trials = parseTrialsPerCase(trialsText);
   const budgetUsd = parseBudgetUsd(budgetText);
-  const [nextDataset] = datasets.data?.datasets ?? [];
-  const casesUnsaved = hasUnsavedCases(cases, nextDataset);
-  const estimate = useEvalRunEstimate(step, definitionVersion, nextDataset !== undefined && casesUnsaved === false ? trials : null);
+  // Falls back to `step` so the hook is always called the same way; unused unless suiteFromAgent reads it below.
+  const agentDatasets = useStepDatasets(agentSuiteSubject ?? step);
+  const suiteDatasets = suiteFromAgent && agentSuiteSubject !== undefined ? agentDatasets : datasets;
+  const [nextDataset] = suiteDatasets.data?.datasets ?? [];
+  const casesUnsaved = suiteFromAgent ? false : hasUnsavedCases(cases, nextDataset);
+  const previousStepOutputsNeeded = suiteFromAgent && agentSuiteEntryStep === false;
+  const previousStepOutputs = previousStepOutputsNeeded ? parsePreviousStepOutputs(previousStepOutputsText) : undefined;
+  const previousStepOutputsInvalid = previousStepOutputsNeeded && previousStepOutputs === null;
+  const estimate = useEvalRunEstimate(
+    step,
+    definitionVersion,
+    nextDataset !== undefined && casesUnsaved === false && previousStepOutputsInvalid === false ? trials : null,
+    suiteFromAgent,
+    previousStepOutputs ?? undefined,
+  );
   const budget: BudgetChoice = budgetUsd === null
     ? { kind: 'auto', suggestedUsd: estimate.data?.suggestedBudgetUsd ?? null }
     : { kind: 'set', budgetUsd };
@@ -2030,6 +2056,8 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
       ...(definitionVersion === null ? {} : { definitionVersion }),
       trialsPerCase: trials ?? undefined,
       ...(budgetUsd === null ? {} : { budgetUsd }),
+      ...(suiteFromAgent ? { suiteFromAgent: true } : {}),
+      ...(previousStepOutputs !== undefined && previousStepOutputs !== null ? { suiteFromAgentPreviousStepOutputs: previousStepOutputs } : {}),
     });
     const confirmedBudgetUsd = budget.kind === 'set' ? budget.budgetUsd : budget.suggestedUsd ?? undefined;
     return mediforce.evaluation.startRun({ evalRunId: prepared.evalRun.id, confirmedBudgetUsd });
@@ -2048,17 +2076,41 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
         <label className="flex items-center gap-1">Budget $
           <input type="number" min={0} step={0.01} className={cn(inputClass, 'w-24')} placeholder="auto" value={budgetText} onChange={(event) => setBudgetText(event.target.value)} />
         </label>
+        {agentSuiteSubject !== undefined && (
+          <label className="flex basis-full items-center gap-1 sm:basis-auto">
+            <input type="checkbox" checked={suiteFromAgent} onChange={(event) => setSuiteFromAgent(event.target.checked)} data-testid="eval-run-agent-suite" />
+            Run the Agent's suite
+          </label>
+        )}
+        {agentSuiteSubject !== undefined && (
+          <span className="basis-full text-muted-foreground">Reads the Dataset, Evaluators and Acceptance Criteria from this step's Agent instead of its own.</span>
+        )}
+        {previousStepOutputsNeeded && (
+          <label className="flex basis-full flex-col gap-1">
+            <span>Previous step outputs for these trials — the Agent's Eval Cases carry none, since this is not the entry step</span>
+            <textarea
+              rows={3}
+              className={cn(inputClass, 'w-full font-mono text-xs', previousStepOutputsInvalid ? 'border-destructive' : '')}
+              value={previousStepOutputsText}
+              onChange={(event) => setPreviousStepOutputsText(event.target.value)}
+              data-testid="eval-run-agent-suite-previous-step-outputs"
+            />
+            {previousStepOutputsInvalid && <span className="text-destructive">Must be a JSON object.</span>}
+          </label>
+        )}
         {estimateLabel !== null && (
           <span className="tabular-nums text-muted-foreground" data-testid="eval-run-estimate">{estimateLabel}</span>
         )}
         <button
           type="button"
           className={primaryButtonClass}
-          disabled={trials === null || casesUnsaved || nextDataset === undefined || start.isPending || (budgetUsd === null && estimate.isPlaceholderData)}
+          disabled={trials === null || casesUnsaved || nextDataset === undefined || previousStepOutputsInvalid || start.isPending || (budgetUsd === null && estimate.isPlaceholderData)}
           onClick={() => { start.reset(); setConfirming(true); }}
         >Start</button>
         <span className={nextDataset === undefined || casesUnsaved ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'} data-testid="eval-run-dataset">
-          {nextDataset === undefined ? 'Save your cases to run.' : casesUnsaved ? `Save your cases to run: Dataset v${nextDataset.version} is behind the list.` : `Runs Dataset v${nextDataset.version} (${nextDataset.caseIds.length} case(s)).`}
+          {nextDataset === undefined
+            ? (suiteFromAgent ? "This step's Agent has no saved Eval Dataset yet." : 'Save your cases to run.')
+            : casesUnsaved ? `Save your cases to run: Dataset v${nextDataset.version} is behind the list.` : `Runs Dataset v${nextDataset.version} (${nextDataset.caseIds.length} case(s)).`}
         </span>
         {trials === null && <span className="text-destructive">Trials per case must be a whole number from 1 to 10.</span>}
         {estimate.error instanceof Error && <span className="text-destructive" data-testid="eval-run-estimate-error">{estimate.error.message}</span>}
@@ -2084,7 +2136,7 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
  * the workflow's `run` verb; signing a qualification from a report is its
  * `edit` verb.
  */
-export function EvalRunsSection({ step, definitionVersion, data, datasets, cases, mayRun, runReason }: {
+export function EvalRunsSection({ step, definitionVersion, data, datasets, cases, agentSuiteSubject, agentSuiteEntryStep, mayRun, runReason }: {
   step: EvaluationSubject;
   /**
    * The workflow version whose step a new run runs. Its finished runs are
@@ -2098,6 +2150,9 @@ export function EvalRunsSection({ step, definitionVersion, data, datasets, cases
   datasets: StepEvaluation['datasets'];
   /** The Step's live Eval Cases: a run takes the saved Dataset, so it waits while they differ. */
   cases: readonly EvalCase[];
+  /** This step's Agent, when the step has one (ADR-0029 D10). */
+  agentSuiteSubject?: EvaluationSubject;
+  agentSuiteEntryStep?: boolean;
   mayRun: boolean;
   runReason: string | undefined;
 }) {
@@ -2124,7 +2179,7 @@ export function EvalRunsSection({ step, definitionVersion, data, datasets, cases
   return (
     <Section title="Eval Runs">
       {step.kind === 'agent' && <AgentTrialEnv step={step} mayEdit={mayRun} />}
-      {mayRun && <StartEvalRunControls step={step} definitionVersion={definitionVersion} datasets={datasets} cases={cases} />}
+      {mayRun && <StartEvalRunControls step={step} definitionVersion={definitionVersion} datasets={datasets} cases={cases} agentSuiteSubject={agentSuiteSubject} agentSuiteEntryStep={agentSuiteEntryStep} />}
       {waiting.map((run) => <StartEvalRunCard key={run.prepared.evalRunId} step={step} prepared={run.prepared} otherVersion={run.otherVersion} mayRun={mayRun} runReason={runReason} />)}
       {data.isLoading ? <Loading /> : runs.length === 0 ? (
         <p className="text-sm text-muted-foreground">{step.kind === 'agent' ? 'No Eval Runs of this agent yet.' : `No Eval Runs of v${definitionVersion} yet.`}</p>

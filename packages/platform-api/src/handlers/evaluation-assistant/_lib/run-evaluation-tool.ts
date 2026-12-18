@@ -467,6 +467,7 @@ export async function executeEvaluationTool(
         ...(step.kind === 'step' ? { definitionVersion: definition.version } : {}),
         trialsPerCase: trialsPerCase ?? 3,
         concurrency: 2,
+        suiteFromAgent: false,
         ...(budgetUsd === undefined ? {} : { budgetUsd }),
       }, scope);
       return {

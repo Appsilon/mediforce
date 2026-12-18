@@ -36,7 +36,7 @@ describe('driveEvalRun', () => {
   });
 
   it('never starts more than the concurrency, however often it is called', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 3, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 3, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     await driveEvalRun(scope, evalRun.id);
     await driveEvalRun(scope, evalRun.id);
@@ -45,7 +45,7 @@ describe('driveEvalRun', () => {
   });
 
   it('fails a trial whose run ended without an Agent Run, with the run\'s error', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const instanceId = kicker.kicks[0]!.instanceId;
     await fixture.instanceRepo.update(instanceId, { status: 'paused', pauseReason: 'missing_env', error: 'OPENROUTER_API_KEY missing' });
@@ -58,7 +58,7 @@ describe('driveEvalRun', () => {
   });
 
   it('fails a trial whose Agent Run errored before giving any result, with the run\'s error, and records no Score', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const instanceId = kicker.kicks[0]!.instanceId;
     await fixture.agentRunRepo.create(buildAgentRun({
@@ -75,7 +75,7 @@ describe('driveEvalRun', () => {
   });
 
   it('creates each trial\'s run under the id it claimed the trial with', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
@@ -85,8 +85,8 @@ describe('driveEvalRun', () => {
 
   it('starts a Variant\'s trial with the Definition it patched, and a baseline\'s with the stored one', async () => {
     const variant = { model: 'openai/gpt-5', prompt: 'Grade each AE by CTCAE v5.' };
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, variant }, scope);
-    const { evalRun: baseline } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, variant, suiteFromAgent: false }, scope);
+    const { evalRun: baseline } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     await startEvalRun({ evalRunId: baseline.id, confirmedBudgetUsd: 5 }, scope);
 
@@ -106,7 +106,7 @@ describe('driveEvalRun', () => {
         },
       },
     });
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
 
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
@@ -115,7 +115,7 @@ describe('driveEvalRun', () => {
   });
 
   it('fails a claimed trial whose run was never created once its claim goes stale, and waits while it is fresh', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 2, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await fixture.evaluationRepo.transitionEvalRun(evalRun.id, 'prepared', { status: 'running' });
     const [stale, fresh] = await fixture.evaluationRepo.listTrials(evalRun.id);
     // Two drivers died between claiming a trial and creating its run.
@@ -130,7 +130,7 @@ describe('driveEvalRun', () => {
   });
 
   it('takes over a scoring claim whose driver died, without scoring an Evaluator twice', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
     const instanceId = trial!.processInstanceId!;
@@ -157,7 +157,7 @@ describe('driveEvalRun', () => {
     const agentTrajectoryRepo = new InMemoryAgentTrajectoryRepository(fixture.agentRunRepo);
     scope = fixture.scope(undefined, { agentTrajectoryRepo });
     Object.assign(scope.system, { engine: new WorkflowEngine(fixture.processRepo, fixture.instanceRepo, fixture.auditRepo), runKicker: kicker });
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
     const instanceId = trial!.processInstanceId!;
@@ -179,7 +179,7 @@ describe('driveEvalRun', () => {
   });
 
   it('fails a trial whose scoring was abandoned too often rather than pay for its judges again', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
     await fixture.evaluationRepo.transitionTrial(trial!.id, 'running', { status: 'scoring', scoringStartedAt: AN_HOUR_AGO(), scoringAttempts: 3 });
@@ -191,7 +191,7 @@ describe('driveEvalRun', () => {
   });
 
   it('leaves a fresh scoring claim to the driver holding it', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 5 }, scope);
     const [trial] = await fixture.evaluationRepo.listTrials(evalRun.id);
     await fixture.evaluationRepo.transitionTrial(trial!.id, 'running', { status: 'scoring', scoringStartedAt: new Date().toISOString() });
@@ -202,7 +202,7 @@ describe('driveEvalRun', () => {
   });
 
   it('leaves a run that is not running alone', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scope);
     await driveEvalRun(scope, evalRun.id);
     expect(kicker.kicks).toEqual([]);
   });

@@ -92,14 +92,14 @@ describe('Comparisons (ADR-0024 D4, D5)', () => {
   it('refuses an empty or repeated Variant, and a named baseline that differs in a frozen input', async () => {
     await expect(prepareComparison({ ...STEP, variants: [{}], trialsPerCase: 1, concurrency: 1, budgetUsdPerRun: 1 }, scope)).rejects.toThrow(/must change/);
     await expect(prepareComparison({ ...STEP, variants: [VARIANT, VARIANT], trialsPerCase: 1, concurrency: 1, budgetUsdPerRun: 1 }, scope)).rejects.toThrow(/the same/);
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1, suiteFromAgent: false }, scope);
     await expect(prepareComparison({ ...STEP, variants: [VARIANT], baselineEvalRunId: evalRun.id, trialsPerCase: 2, concurrency: 1, budgetUsdPerRun: 1 }, scope))
       .rejects.toThrow(/not completed.*trials per case/);
     expect((await listComparisons(STEP, scope)).comparisons).toEqual([]);
   });
 
   it('reuses a finished matching baseline, starts on the confirmed sum only, and reads completed without writing it', async () => {
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 2, budgetUsd: 1 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 2, budgetUsd: 1, suiteFromAgent: false }, scope);
     await startEvalRun({ evalRunId: evalRun.id, confirmedBudgetUsd: 1 }, scope);
     await finishKickedTrials(new Set());
     expect((await getEvalRun({ evalRunId: evalRun.id }, scope)).evalRun.status).toBe('completed');

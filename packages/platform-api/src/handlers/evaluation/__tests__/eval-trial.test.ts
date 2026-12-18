@@ -122,7 +122,7 @@ describe('getEvalTrial (ADR-0023)', () => {
 
   it('lists each run with how it fared on the Acceptance Criteria, none while it is prepared', async () => {
     const evalRunId = await finishedRun();
-    const { evalRun: prepared } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5 }, scenario.scope);
+    const { evalRun: prepared } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 5, suiteFromAgent: false }, scenario.scope);
 
     const { evalRuns } = await listEvalRuns(STEP, scenario.scope);
 

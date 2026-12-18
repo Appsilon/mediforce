@@ -3,9 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { AgentRunChangeNote, EvaluationStatusStrip, CasesSection, EvalRunsSection, DriftAlert, EvaluatorsSection, caseFromFile, datasetDrift, toEvaluatorName } from '../step-evaluation-sections';
 
 const verdicts = vi.hoisted((): Record<string, 'positive' | 'negative'> => ({}));
+const agentSuiteDatasets = vi.hoisted(() => ({ data: undefined as { datasets: unknown[] } | undefined }));
 
 vi.mock('@/hooks/use-step-evaluation', () => ({
   useEvalRunEstimate: () => ({ data: undefined, isError: false, isPlaceholderData: false, error: null }),
+  useStepDatasets: (subject: { kind: string }) => (subject.kind === 'agent' ? agentSuiteDatasets : { data: undefined }),
   useAgentRunIo: (agentRunId: string | null) => ({
     isError: false,
     error: null,
@@ -936,6 +938,72 @@ describe('Starting an Eval Run', () => {
     renderRuns([evalCaseOf({ id: 'c-1' })], [dataset]);
 
     expect(startButton().disabled).toBe(false);
+  });
+
+  it('offers no "Run the Agent\'s suite" checkbox when the step cannot use one', () => {
+    renderRuns([], []);
+
+    expect(screen.queryByTestId('eval-run-agent-suite')).toBeNull();
+  });
+
+  describe('running the Agent\'s suite (ADR-0029 D10)', () => {
+    const agentSuiteSubject = { kind: 'agent', namespace: 'acme', agentId: 'drafting-agent' } as const;
+    const renderWithAgentSuite = (cases: unknown[], datasets: unknown[], entryStep = true) => render(
+      <EvalRunsSection
+        step={step}
+        definitionVersion={1}
+        data={{ isLoading: false, data: { evalRuns: [] } } as never}
+        datasets={{ data: { datasets } } as never}
+        cases={cases as never}
+        agentSuiteSubject={agentSuiteSubject}
+        agentSuiteEntryStep={entryStep}
+        mayRun={true}
+        runReason={undefined}
+      />,
+    );
+
+    it("stays locked, naming the Agent, while its suite is checked but it has no saved Dataset", () => {
+      agentSuiteDatasets.data = undefined;
+      renderWithAgentSuite([], []);
+      fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
+
+      expect(startButton().disabled).toBe(true);
+      expect(screen.getByTestId('eval-run-dataset').textContent).toBe("This step's Agent has no saved Eval Dataset yet.");
+    });
+
+    it("unlocks Start from the Agent's own Dataset even though the step has no cases of its own", () => {
+      agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
+      renderWithAgentSuite([], []);
+      expect(startButton().disabled).toBe(true); // unchecked still runs the step's own (empty) suite
+
+      fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
+
+      expect(startButton().disabled).toBe(false);
+      expect(screen.getByTestId('eval-run-dataset').textContent).toBe('Runs Dataset v2 (2 case(s)).');
+    });
+
+    describe('on a non-entry step', () => {
+      it('asks for previousStepOutputs, and blocks Start on invalid JSON', () => {
+        agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
+        renderWithAgentSuite([], [], false);
+        fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
+        expect(startButton().disabled).toBe(false);
+
+        fireEvent.change(screen.getByTestId('eval-run-agent-suite-previous-step-outputs'), { target: { value: 'not json' } });
+
+        expect(startButton().disabled).toBe(true);
+      });
+
+      it('unlocks Start once previousStepOutputs is a JSON object', () => {
+        agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
+        renderWithAgentSuite([], [], false);
+        fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
+
+        fireEvent.change(screen.getByTestId('eval-run-agent-suite-previous-step-outputs'), { target: { value: '{"extractedAes": []}' } });
+
+        expect(startButton().disabled).toBe(false);
+      });
+    });
   });
 });
 

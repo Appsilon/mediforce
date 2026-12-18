@@ -39,6 +39,24 @@ function variantFrom(args: { variant?: string; model?: string; 'prompt-file'?: s
   return Object.keys(variant).length === 0 ? {} : { variant };
 }
 
+function previousStepOutputsFile(path: string): Record<string, unknown> {
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf-8'));
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) throw new Error(`${path} must be a JSON object`);
+  return json as Record<string, unknown>;
+}
+
+function agentSuiteFrom(args: { 'agent-suite'?: boolean; 'agent-suite-previous-step-outputs'?: string }): { suiteFromAgent?: true; suiteFromAgentPreviousStepOutputs?: Record<string, unknown> } {
+  return {
+    ...(args['agent-suite'] === true ? { suiteFromAgent: true as const } : {}),
+    ...(args['agent-suite-previous-step-outputs'] !== undefined ? { suiteFromAgentPreviousStepOutputs: previousStepOutputsFile(args['agent-suite-previous-step-outputs']) } : {}),
+  };
+}
+
 export function describeVariant(variant: EvalVariantPatch): string {
   const parts = [
     ...(variant.model !== undefined ? [`model ${variant.model}`] : []),
@@ -85,6 +103,8 @@ export const evalRunEstimateCommand = defineCommand({
     version: { type: 'string', description: 'Workflow Definition version whose step runs (default: the runnable one)' },
     dataset: { type: 'string', description: 'Eval Dataset version id (default: the newest)' },
     trials: { type: 'string', description: 'Trials per case (default: 3)' },
+    'agent-suite': { type: 'boolean', description: 'Read the Dataset, Evaluators and Acceptance Criteria from the step\'s Agent instead of its own (ADR-0029 D10); on a non-entry step needs --agent-suite-previous-step-outputs' },
+    'agent-suite-previous-step-outputs': { type: 'string', description: 'With --agent-suite on a non-entry step: a JSON file of the previousStepOutputs every trial runs with' },
     ...VARIANT_ARGS,
   },
   async run({ args, output, mediforce, jsonMode }) {
@@ -99,6 +119,7 @@ export const evalRunEstimateCommand = defineCommand({
       ...(version !== undefined ? { definitionVersion: version } : {}),
       ...(args.dataset !== undefined ? { datasetVersionId: args.dataset } : {}),
       ...(trials !== undefined ? { trialsPerCase: trials } : {}),
+      ...agentSuiteFrom(args),
       ...variantFrom(args),
     });
     if (jsonMode) {
@@ -122,6 +143,8 @@ export const evalRunPrepareCommand = defineCommand({
     trials: { type: 'string', description: 'Trials per case (default: 3)' },
     concurrency: { type: 'string', description: 'Trials at once (default: 2)' },
     budget: { type: 'string', description: 'Spend cap in USD (default: 1.5× the estimate)' },
+    'agent-suite': { type: 'boolean', description: 'Read the Dataset, Evaluators and Acceptance Criteria from the step\'s Agent instead of its own (ADR-0029 D10); on a non-entry step needs --agent-suite-previous-step-outputs' },
+    'agent-suite-previous-step-outputs': { type: 'string', description: 'With --agent-suite on a non-entry step: a JSON file of the previousStepOutputs every trial runs with' },
     ...VARIANT_ARGS,
   },
   async run({ args, output, mediforce, jsonMode }) {
@@ -139,6 +162,7 @@ export const evalRunPrepareCommand = defineCommand({
       ...(trials !== undefined ? { trialsPerCase: trials } : {}),
       ...(concurrency !== undefined ? { concurrency } : {}),
       ...(args.budget !== undefined ? { budgetUsd: Number(args.budget) } : {}),
+      ...agentSuiteFrom(args),
       ...variantFrom(args),
     });
     if (jsonMode) {

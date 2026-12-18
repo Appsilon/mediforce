@@ -168,7 +168,7 @@ describe('reviewEvaluationProposal', () => {
       expectation: 'positive', expectedOutput: null, comparison: 'exact', agreementInstructions: null, evaluatorIds: null, split: 'dev', containsProductionData: false, origin: 'user',
     }, scope);
     await saveEvalDataset(STEP, scope);
-    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1 }, scope);
+    const { evalRun } = await prepareEvalRun({ ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1, suiteFromAgent: false }, scope);
     const propose = (step: EvaluationSubject = STEP) => reviewEvaluationProposal('propose_control_settings', {
       evalRunId: evalRun.id, autonomyLevel: 'L3', rationale: 'Criteria missed.',
     }, scope, step, []);
@@ -187,7 +187,7 @@ describe('reviewEvaluationProposal', () => {
       }, scope);
       await saveEvalDataset(STEP, scope);
       const { evalRun } = await prepareEvalRun({
-        ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1,
+        ...STEP, trialsPerCase: 1, concurrency: 1, budgetUsd: 1, suiteFromAgent: false,
       }, scope);
       return { scope, evalRun, trials: await fixture.evaluationRepo.listTrials(evalRun.id) };
     }

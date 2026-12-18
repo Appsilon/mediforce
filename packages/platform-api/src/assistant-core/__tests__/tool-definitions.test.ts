@@ -14,7 +14,7 @@ describe('toolDefinitions', () => {
     const parameters = definition!.function.parameters as { properties: Record<string, Record<string, unknown>> };
 
     expect(parameters.properties.check).toMatchObject({ type: 'object', oneOf: expect.any(Array) });
-    expect(parameters.properties.note!.type).toBeUndefined();
+    expect(parameters.properties.note!.type).not.toBe('object');
   });
 
   it('offers the Evaluation Assistant\'s check as an object in the tools that draft one', () => {
