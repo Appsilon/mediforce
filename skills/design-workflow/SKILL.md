@@ -64,7 +64,7 @@ Push back on the design, citing golden-rules §5 / ADR-0008:
 | Choice | Default | Offer instead when |
 |---|---|---|
 | Agent runtime | `"plugin": "opencode-agent"`, any provider via OpenRouter | the user wants `claude-code-agent`. It runs Anthropic models only and needs `ANTHROPIC_API_KEY`, or `OPENROUTER_API_KEY` + `ANTHROPIC_BASE_URL` |
-| Agent key | `OPENROUTER_API_KEY` **workspace secret**; the plugin reads it, so no step `env` | the key is per workflow: `secret set --workflow <name>` |
+| Agent key | `OPENROUTER_API_KEY` **workspace secret**; the plugin reads it, so no step `env` | the key is per workflow: a workflow-scoped secret, which the user sets |
 | Model | a concrete ID, e.g. `anthropic/claude-sonnet-5.5`. Never a `~…-latest` alias, nor `sonnet` / `opus` / `haiku` | `model list` shows a better fit |
 | Agent image | `mediforce-golden-image` | it needs tools the image lacks |
 | Agent contract | `agent.outputSchema` + `timeoutMinutes`; `L3` when a person approves | `L4` for low-risk steps |
@@ -181,13 +181,19 @@ MANUAL setup, and this block filled with the user's values. Leave placeholders
 for anything they did not give you. Register child workflows before the parent
 that spawns them.
 
+**Never write a `secret set` command** in the handoff, README or anywhere else,
+not even with placeholders or behind a "once per workspace" comment. A pasted
+`secret set` silently overwrites a secret the workspace already holds, and
+there is no undo. List the secrets the workflow needs, by name only, under
+MANUAL setup, and point to the read-only `secret list` below. The user sets any
+missing ones themselves.
+
 ```bash
 export MEDIFORCE_BASE_URL=<https://your-mediforce-host>   # default http://localhost:9003
 export MEDIFORCE_API_KEY=<mf_pat_… personal access token from workspace settings>
 
-# once per workspace, per secret in the README (stdin keeps it out of shell history)
-printf '%s' '<your-openrouter-key>' | pnpm exec mediforce secret set \
-  --namespace <ns> --key OPENROUTER_API_KEY --stdin
+# read-only: which of the README's secrets the workspace already has
+pnpm exec mediforce secret list --namespace <ns>
 
 pnpm exec mediforce workflow register --file <target>/<name>/src/<name>.wd.json --namespace <ns>
 
