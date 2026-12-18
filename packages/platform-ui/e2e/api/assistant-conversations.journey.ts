@@ -249,6 +249,37 @@ test.describe('assistant conversations — API E2E', () => {
     expect((await getConversation(request, sessionCookieHeaders(owner), conversationId)).status()).toBe(404);
   });
 
+  test('an Agent Assistant conversation links to the agent its first proposal names, once', async ({ request }) => {
+    const question = `Which agent grades AEs? ${randomUUID()}`;
+    await scriptOpenRouter(question, [
+      { content: 'Tell me more.' },
+      { toolCalls: [{ name: 'propose_agent_match', arguments: { agentId, rationale: 'It grades AEs.' } }] },
+      { content: 'Use the grader.' },
+    ]);
+    const created = await ask(request, sessionCookieHeaders(owner), 'agent', [{ role: 'user', content: question }]);
+    expect(created.status(), await created.text()).toBe(200);
+    const { conversationId } = (await created.json()) as { conversationId: string };
+    const linked = async () => ((await (await getConversation(request, sessionCookieHeaders(owner), conversationId)).json()) as {
+      conversation: { agentId: string | null };
+    }).conversation.agentId;
+    expect(await linked()).toBeNull();
+
+    const thread: Message[] = [
+      { role: 'user', content: question },
+      { role: 'assistant', content: 'Tell me more.' },
+      { role: 'user', content: 'CTCAE v5' },
+    ];
+    const followUp = await ask(request, sessionCookieHeaders(owner), 'agent', thread, { conversationId });
+    expect(followUp.status(), await followUp.text()).toBe(200);
+    expect(await linked()).toBe(agentId);
+
+    const res = await request.get(`/api/assistant-conversations?namespace=${WORKSPACE}&kind=agent&agentId=${agentId}`, {
+      headers: sessionCookieHeaders(owner),
+    });
+    const { conversations } = (await res.json()) as { conversations: Array<{ id: string }> };
+    expect(conversations.map((conversation) => conversation.id)).toEqual([conversationId]);
+  });
+
   test('deleting the workspace removes its conversations', async ({ request }) => {
     const handle = `conversations-${randomUUID().slice(0, 8)}`;
     await seedPostgresOrganizationNamespace(handle, TEST_USER_ID, 'Conversations Delete E2E');

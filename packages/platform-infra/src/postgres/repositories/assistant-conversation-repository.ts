@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, lt, or } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, lt, or, sql } from 'drizzle-orm';
 import {
   AssistantConversationSchema,
   AssistantConversationSummarySchema,
@@ -106,10 +106,14 @@ export class PostgresAssistantConversationRepository implements AssistantConvers
       });
   }
 
-  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> {
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> {
     const updated = await this.db
       .update(assistantConversations)
-      .set({ messages: [...messages], updatedAt: new Date() })
+      .set({
+        messages: [...messages],
+        updatedAt: new Date(),
+        ...(agentId === undefined ? {} : { agentId: sql`coalesce(${assistantConversations.agentId}, ${agentId})` }),
+      })
       .where(and(owned(namespace, uid), eq(assistantConversations.id, id)))
       .returning({ id: assistantConversations.id });
     return updated.length > 0;

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Bot, Check, ChevronLeft, ChevronRight, Loader2, Send, Settings, Sparkles, Square, User, X } from 'lucide-react';
 import Link from 'next/link';
-import type { AgentAssistantPlatformToolName, AgentAssistantProposalToolName, WorkflowDefinition } from '@mediforce/platform-core';
+import { assistantConversationTitle, type AgentAssistantPlatformToolName, type AgentAssistantProposalToolName, type AssistantConversation, type WorkflowDefinition } from '@mediforce/platform-core';
 import type { AgentAssistantProgress, AgentProposalEvidence, AskAgentAssistantOutput } from '@mediforce/platform-api/contract';
 import { mediforce, mediforceSilent } from '@/lib/mediforce';
 import { routes } from '@/lib/routes';
@@ -17,6 +17,11 @@ import { selectAgentPatch } from '@/components/workflows/workflow-editor-utils';
 import { buildRegisterBody } from '@/lib/workflow-save-utils';
 import { VALIDATION_STATUS } from '@/components/evaluation/validation-status';
 import { MarkdownPresentation } from '@/components/tasks/markdown-presentation';
+import { AssistantConversationButtons, AssistantHistory, RestoredFromHistoryNote, type AssistantHistoryFilter } from '@/components/assistant/assistant-history';
+import { useInvalidateAssistantConversations } from '@/hooks/use-assistant-conversations';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/query-keys';
+import { stopRetryOn4xx } from '@/lib/retry';
 
 type Proposal = AskAgentAssistantOutput['proposals'][number];
 
@@ -236,12 +241,28 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
   const [elapsed, setElapsed] = React.useState(0);
   const [assistantModel, setAssistantModel] = React.useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [restored, setRestored] = React.useState(false);
+  const invalidateConversations = useInvalidateAssistantConversations(namespace);
+  const agents = useQuery({
+    queryKey: queryKeys.agentDefinitions(namespace),
+    queryFn: async () => (await mediforce.agents.list({ namespace })).agents,
+    enabled: historyOpen,
+    retry: stopRetryOn4xx,
+  });
+  const agentFilter: AssistantHistoryFilter = {
+    link: 'agentId',
+    label: 'Agent',
+    allLabel: 'All agents',
+    noneLabel: 'No agent',
+    options: (agents.data ?? []).map((agent) => ({ value: agent.id, label: agent.name })),
+  };
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const abortRef = React.useRef<AbortController | null>(null);
 
   React.useEffect(() => {
     scrollRef.current?.scrollTo?.({ top: scrollRef.current.scrollHeight });
-  }, [messages.length, pending]);
+  }, [messages.length, pending, historyOpen]);
 
   // Advance the status label and the elapsed counter while a turn is in flight.
   React.useEffect(() => {
@@ -258,6 +279,23 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
 
   function haltAssistant() {
     abortRef.current?.abort();
+  }
+
+  function newChat() {
+    setMessages([]);
+    setConversationId(undefined);
+    setError(null);
+    setRestored(false);
+    onActivityChange?.({ scanningId: null, matchedId: null });
+  }
+
+  function restore(conversation: AssistantConversation) {
+    setMessages(conversation.messages);
+    setConversationId(conversation.id);
+    setError(null);
+    setRestored(true);
+    setHistoryOpen(false);
+    onActivityChange?.({ scanningId: null, matchedId: null });
   }
 
   async function send(message: string) {
@@ -294,6 +332,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
         },
       });
       setConversationId(result.conversationId);
+      if (result.conversationId !== undefined) invalidateConversations();
       setMessages([...thread, {
         role: 'assistant',
         content: result.reply,
@@ -415,11 +454,25 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
   return (
     <aside className="flex h-full min-h-0 flex-col rounded-xl border bg-card shadow-lg" data-testid="agent-assistant">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">Agent Assistant</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Agent Assistant</p>
+            <p className="truncate text-xs text-muted-foreground" data-testid="agent-assistant-conversation-title">
+              {messages.length === 0 ? 'New conversation' : assistantConversationTitle(messages)}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          <AssistantConversationButtons
+            historyOpen={historyOpen}
+            onToggleHistory={() => setHistoryOpen((current) => !current)}
+            onNew={() => {
+              newChat();
+              setHistoryOpen(false);
+            }}
+            disabled={pending}
+          />
           <button
             type="button"
             onClick={() => setSettingsOpen((current) => !current)}
@@ -456,7 +509,19 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
           />
         </div>
       )}
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      {historyOpen && (
+        <AssistantHistory
+          namespace={namespace}
+          kind="agent"
+          filter={agentFilter}
+          activeId={conversationId}
+          onSelect={restore}
+          onNew={newChat}
+          onBack={() => setHistoryOpen(false)}
+        />
+      )}
+      <div ref={scrollRef} className={cn('min-h-0 flex-1 space-y-3 overflow-y-auto p-3', historyOpen && 'hidden')}>
+        {restored && <RestoredFromHistoryNote />}
         {messages.length === 0 && (
           <p className="text-xs text-muted-foreground">
             Describe the agent or the task it should do. It searches the catalog first — reuse, extend or a new draft.
@@ -750,7 +815,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
         )}
         {error !== null && <p className="text-xs text-destructive">{error}</p>}
       </div>
-      <div className="flex shrink-0 gap-2 border-t p-2">
+      <div className={cn('flex shrink-0 gap-2 border-t p-2', historyOpen && 'hidden')}>
         <textarea
           data-testid="agent-assistant-input"
           className="min-h-9 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-sm"

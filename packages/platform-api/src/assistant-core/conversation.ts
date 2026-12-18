@@ -24,17 +24,20 @@ export interface AssistantTurn {
  *
  * The named conversation is checked before `run`, so a foreign or unknown id,
  * or one whose stored workflow, step or agent differs from the one the ask
- * names, costs no model call; the save happens only after `run` succeeds, so a failed
- * turn writes nothing, and a failed save still returns the reply, without an
- * id. A continued turn only updates, so a conversation deleted mid-turn is
- * not recreated: the reply comes back without an id. Clients send the whole thread every turn, so the saved messages are that
- * thread plus the reply, not an append. An apiKey caller has no uid: nothing
- * is saved and no id comes back.
+ * names, costs no model call; the save happens only after `run` succeeds, so
+ * a failed turn writes nothing, and a failed save still returns the reply,
+ * without an id. A continued turn only updates, so a conversation deleted mid-turn is
+ * not recreated: the reply comes back without an id. Clients send the whole
+ * thread every turn, so the saved messages are that thread plus the reply, not
+ * an append. An apiKey caller has no uid: nothing is saved and no id comes
+ * back. `agentOf` names the Agent a turn's output is about; it links a
+ * conversation that has no agent yet and never relinks one.
  */
 export async function saveAssistantConversation<Output extends { reply?: string }>(
   scope: CallerScope,
   turn: AssistantTurn,
   run: () => Promise<Output>,
+  agentOf?: (output: Output) => string | undefined,
 ): Promise<Output & { conversationId?: string }> {
   if (turn.conversationId !== undefined) {
     const existing = await scope.assistantConversations.get(turn.namespace, turn.conversationId);
@@ -51,10 +54,10 @@ export async function saveAssistantConversation<Output extends { reply?: string 
   const id = turn.conversationId ?? randomUUID();
   const reply = output.reply ?? '';
   const messages = reply === '' ? turn.messages : [...turn.messages, { role: 'assistant' as const, content: reply }];
+  const agentId = turn.agentId ?? agentOf?.(output);
   try {
     if (turn.conversationId !== undefined) {
-      // Update-only: a conversation deleted while the turn ran stays deleted.
-      const updated = await scope.assistantConversations.updateMessages(turn.namespace, id, messages);
+      const updated = await scope.assistantConversations.updateMessages(turn.namespace, id, messages, agentId ?? undefined);
       if (updated === false) return output;
     } else {
       await scope.assistantConversations.save({
@@ -64,7 +67,7 @@ export async function saveAssistantConversation<Output extends { reply?: string 
         title: assistantConversationTitle(turn.messages),
         workflowName: turn.workflowName ?? null,
         stepId: turn.stepId ?? null,
-        agentId: turn.agentId ?? null,
+        agentId: agentId ?? null,
         messages,
       });
     }
