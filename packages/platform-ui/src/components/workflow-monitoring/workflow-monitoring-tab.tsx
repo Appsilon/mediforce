@@ -293,6 +293,7 @@ export function WorkflowMonitoringTab({ handle, workflowName, mayEdit }: { handl
             </div>
           </div>
           <WorkflowMonitoringAssistantPanel
+            key={selectedStep.id}
             namespace={handle}
             workflowName={workflowName}
             stepId={selectedStep.id}

@@ -17,7 +17,7 @@ import {
 } from '../../contract/evaluation-assistant';
 import type { PreviewEvaluatorOutput } from '../../contract/evaluation';
 import type { CallerScope } from '../../repositories/index';
-import { recordAssistantPrompt, runProposalToolLoop } from '../../assistant-core';
+import { recordAssistantPrompt, runProposalToolLoop, saveAssistantConversation } from '../../assistant-core';
 import { requireOpenRouterApiKey } from '../../services/openrouter-key';
 import { loadEvaluationSubject, subjectRef, subjectKey, subjectName } from '../evaluation/_lib/evaluation-subject';
 import { EVALUATION_ASSISTANT_SYSTEM_PROMPTS, briefMessage, unattendedBudgetMessage } from './_lib/system-prompt';
@@ -58,7 +58,8 @@ function preparedRun(result: unknown): PreparedEvalRun | null {
  * person granted one for the request (D15). Failures are diagnosed and fixes
  * proposed as cards; nothing is applied to the step. The
  * Step's Evaluation Brief is sent every turn. `onProgress` hears each model
- * round and tool call as it runs.
+ * round and tool call as it runs. Saved to the caller's conversation about
+ * its subject.
  */
 export async function askEvaluationAssistant(
   input: AskEvaluationAssistantInput,
@@ -66,6 +67,20 @@ export async function askEvaluationAssistant(
   onProgress?: (event: EvaluationAssistantProgress) => void,
 ): Promise<AskEvaluationAssistantOutput> {
   const step = subjectRef(input);
+  const links = step.kind === 'step' ? { workflowName: step.workflowName, stepId: step.stepId } : { agentId: step.agentId };
+  return saveAssistantConversation(
+    scope,
+    { namespace: step.namespace, kind: 'evaluation', conversationId: input.conversationId, messages: input.messages, ...links },
+    () => runEvaluationAssistant(input, step, scope, onProgress),
+  );
+}
+
+async function runEvaluationAssistant(
+  input: AskEvaluationAssistantInput,
+  step: EvaluationSubject,
+  scope: CallerScope,
+  onProgress?: (event: EvaluationAssistantProgress) => void,
+): Promise<AskEvaluationAssistantOutput> {
   const { definition, step: workflowStep, agent } = await loadEvaluationSubject(scope, step, 'read', step.kind === 'step' ? input.definitionVersion : undefined);
   const apiKey = await requireOpenRouterApiKey(scope, step.namespace);
   const modelSettings = await loadModelSettings(scope.workspaces, { namespace: step.namespace, userId: callerUserId(scope.caller) });

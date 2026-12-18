@@ -15,6 +15,11 @@
 import { assistantAskCommand } from './commands/assistant-ask';
 import { assistantInstructionsGetCommand } from './commands/assistant-instructions-get';
 import { assistantInstructionsSetCommand } from './commands/assistant-instructions-set';
+import {
+  assistantConversationsDeleteCommand,
+  assistantConversationsGetCommand,
+  assistantConversationsListCommand,
+} from './commands/assistant-conversations';
 import { workflowRegisterCommand } from './commands/workflow-register';
 import { workflowValidateCommand } from './commands/workflow-validate';
 import { workflowSchemaCommand } from './commands/workflow-schema';
@@ -226,6 +231,12 @@ export const TREE: Record<string, BranchEntry> = {
         description: 'Replace them, usually from a file (--file)',
         fn: assistantInstructionsSetCommand,
       },
+      'conversations-list': {
+        description: 'List your saved conversations with any assistant (needs a personal access token)',
+        fn: assistantConversationsListCommand,
+      },
+      'conversations-get': { description: 'Show one saved conversation with its messages', fn: assistantConversationsGetCommand },
+      'conversations-delete': { description: 'Delete one saved conversation', fn: assistantConversationsDeleteCommand },
     },
   },
   workflow: {

@@ -31,6 +31,7 @@ export {
 } from '../cursors/agent-run-cursor';
 export { InMemoryUserProfileRepository } from './in-memory-user-profile-repository';
 export { InMemoryWorkflowAssistantInstructionsRepository } from './in-memory-workflow-assistant-instructions-repository';
+export { InMemoryAssistantConversationRepository } from './in-memory-assistant-conversation-repository';
 export { InMemoryCredentialsRepository } from './in-memory-credentials-repository';
 export { InMemoryPersonalAccessTokenRepository } from './in-memory-personal-access-token-repository';
 export { InMemoryWebhookRepository } from './in-memory-webhook-repository';

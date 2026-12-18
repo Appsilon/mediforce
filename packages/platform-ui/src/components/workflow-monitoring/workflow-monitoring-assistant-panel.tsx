@@ -32,6 +32,7 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
   const [assistantModel, setAssistantModel] = React.useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [messages, setMessages] = React.useState<PanelMessage[]>([]);
+  const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [input, setInput] = React.useState('');
   const [pending, setPending] = React.useState(false);
   const [phase, setPhase] = React.useState(0);
@@ -69,8 +70,10 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
         since,
         until,
         messages: thread,
+        ...(conversationId === undefined ? {} : { conversationId }),
         ...(assistantModel === undefined ? {} : { model: assistantModel }),
       }, { signal: controller.signal });
+      setConversationId(result.conversationId ?? conversationId);
       setMessages([...thread, { role: 'assistant', content: result.reply }]);
     } catch (err) {
       // Halted on purpose: said in the thread rather than as an error, same as the other Assistant panes.

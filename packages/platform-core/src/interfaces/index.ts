@@ -61,6 +61,11 @@ export type {
 } from './webhook-repository';
 export type { WorkflowSecretsRepository } from './workflow-secrets-repository';
 export type {
+  AssistantConversationRepository,
+  ListAssistantConversationsOptions,
+  SaveAssistantConversationRecord,
+} from './assistant-conversation-repository';
+export type {
   WorkflowAssistantInstructions,
   WorkflowAssistantInstructionsRepository,
 } from './workflow-assistant-instructions-repository';

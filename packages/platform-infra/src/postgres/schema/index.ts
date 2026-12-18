@@ -27,6 +27,7 @@ export * from './personal-access-token';
 export * from './user-role';
 export * from './workflow-access';
 export * from './workflow-assistant-instructions';
+export * from './assistant-conversation';
 export * from './agent-trajectory';
 export * from './score';
 export * from './evaluation';

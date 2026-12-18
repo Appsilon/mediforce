@@ -186,6 +186,20 @@ export {
 } from './workflow-assistant';
 
 export {
+  ConversationIdSchema,
+  ListAssistantConversationsInputSchema,
+  ListAssistantConversationsOutputSchema,
+  AssistantConversationRefSchema,
+  GetAssistantConversationOutputSchema,
+  DeleteAssistantConversationOutputSchema,
+  type ListAssistantConversationsInput,
+  type ListAssistantConversationsOutput,
+  type AssistantConversationRef,
+  type GetAssistantConversationOutput,
+  type DeleteAssistantConversationOutput,
+} from './assistant-conversations';
+
+export {
   DockerImageInfoSchema,
   DockerDiskInfoSchema,
   DockerInfoResponseSchema,
