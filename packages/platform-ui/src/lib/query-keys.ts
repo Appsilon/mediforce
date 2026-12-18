@@ -192,6 +192,11 @@ export const queryKeys = {
    *  workspace. The authenticated uid partitions this private cache across
    *  session changes in the same browser tab. */
   assistantInstructions: (handle: string, uid: string) => ['assistant-instructions', handle, uid] as const,
+  /** One person's saved assistant conversations in a workspace (#1940), one
+   *  slice per uid, kind and link filter; `['assistant-conversations', handle]`
+   *  invalidates every slice after an ask or a delete. */
+  assistantConversations: (handle: string, uid?: string, filters?: { kind?: string; workflowName?: string; stepId?: string; agentId?: string }) =>
+    uid === undefined ? ['assistant-conversations', handle] as const : ['assistant-conversations', handle, uid, filters ?? {}] as const,
   agentRuns: {
     /** Prefix matcher — `['agent-runs']` invalidates every list slice. */
     all: () => ['agent-runs'] as const,
@@ -243,8 +248,10 @@ export const queryKeys = {
   skills: (handle: string) => ['skills', handle] as const,
   skill: (namespace: string, id: string) => ['skill', namespace, id] as const,
   skillShares: (namespace: string, id: string) => ['skill-shares', namespace, id] as const,
-  /** Every agent definition the caller can see — what "used by" counts. */
-  agentDefinitions: () => ['agent-definitions'] as const,
+  /** Every agent definition the caller can see — what "used by" counts —
+   *  or, with a namespace, only that workspace's. */
+  agentDefinitions: (namespace?: string) =>
+    namespace === undefined ? ['agent-definitions'] as const : ['agent-definitions', namespace] as const,
   /** One agent definition (singular `agent-definition`). */
   agentDefinition: (agentId: string) => ['agent-definition', agentId] as const,
   agentShares: (agentId: string) => ['agent-shares', agentId] as const,

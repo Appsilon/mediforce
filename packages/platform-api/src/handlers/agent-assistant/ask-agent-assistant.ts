@@ -121,9 +121,18 @@ function agentSummary(agent: AgentDefinition) {
   };
 }
 
+/** The existing agent a reply's first proposal names, if any — what its conversation links to. */
+function proposedAgentId(output: AskAgentAssistantOutput): string | undefined {
+  for (const proposal of output.proposals) {
+    if ('agentId' in proposal.arguments && typeof proposal.arguments.agentId === 'string') return proposal.arguments.agentId;
+  }
+  return undefined;
+}
+
 /**
  * One turn with the namespace's Agent Assistant. Read-only: it can only research the catalog so far.
- * Saved to the caller's conversation with no link: no reliable way yet to tie it to a new or existing Agent.
+ * Saved to the caller's conversation, linked to the existing agent its first proposal names (a new
+ * agent's proposal names none until it is created).
  */
 export async function askAgentAssistant(
   input: AskAgentAssistantInput,
@@ -134,6 +143,7 @@ export async function askAgentAssistant(
     scope,
     { namespace: input.namespace, kind: 'agent', conversationId: input.conversationId, messages: input.messages },
     () => runAgentAssistant(input, scope, onProgress),
+    proposedAgentId,
   );
 }
 

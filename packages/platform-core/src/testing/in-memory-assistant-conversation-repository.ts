@@ -63,10 +63,10 @@ export class InMemoryAssistantConversationRepository implements AssistantConvers
     });
   }
 
-  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> {
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> {
     const row = this.own(namespace, uid, id);
     if (row === null) return false;
-    this.rows.set(id, { ...row, messages: [...messages], updatedAt: new Date().toISOString() });
+    this.rows.set(id, { ...row, agentId: row.agentId ?? agentId ?? null, messages: [...messages], updatedAt: new Date().toISOString() });
     return true;
   }
 
