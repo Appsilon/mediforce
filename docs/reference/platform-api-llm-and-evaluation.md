@@ -202,11 +202,16 @@ apiKey caller has no uid: nothing is saved and no id comes back.
 `/api/assistant-conversations` lists (newest first, keyset-paginated), reads and
 deletes them; the CLI commands are `assistant conversations-list`,
 `assistant conversations-get` and `assistant conversations-delete`.
-In the UI, the Agent Assistant panel's History (`components/assistant/assistant-history.tsx`,
-built to serve every assistant panel) replaces the panel body with the first 50,
-grouped by day and filterable by agent; picking one restores its text — proposal
-cards and tool steps are not stored — and the next ask continues it. New chat
-starts a separate conversation; delete asks to confirm.
+In the UI, every assistant panel has History (`components/assistant/assistant-history.tsx`):
+it replaces the panel body with the first 50, grouped by day. The Agent Assistant
+filters by agent, starting unfiltered; the Workflow, Evaluation and Monitoring
+Assistants (#1942) open filtered to the panel's own workflow, step or agent, with
+an "All" choice that lists every conversation of that kind (an unsaved workflow
+has no filter). Picking one restores its text only — proposal cards, tool steps,
+canvas changes and prepared Eval Runs are not stored, and restoring never changes
+the canvas — and the next ask continues it. A conversation linked to another
+subject restores read-only, since the server would refuse to continue it here.
+New chat starts a separate conversation; delete asks to confirm.
 
 ## Model settings
 
