@@ -45,8 +45,26 @@ export const GetAssistantConversationOutputSchema = z.object({
 
 export const DeleteAssistantConversationOutputSchema = z.object({ ok: z.literal(true) });
 
+/**
+ * `PATCH /api/assistant-conversations/:id?namespace=` — links one of the
+ * caller's own conversations to what it created once that exists: a Workflow
+ * Assistant conversation to the workflow saved from the new-workflow canvas,
+ * an Agent Assistant one to the agent created from its proposal. Fills a
+ * missing link only: the same value again is a no-op, a different one a 409.
+ */
+export const LinkAssistantConversationInputSchema = AssistantConversationRefSchema.extend({
+  workflowName: z.string().min(1).max(200).optional(),
+  agentId: z.string().min(1).optional(),
+}).refine((input) => (input.workflowName === undefined) !== (input.agentId === undefined), {
+  message: 'Give exactly one of workflowName or agentId',
+});
+
+export const LinkAssistantConversationOutputSchema = GetAssistantConversationOutputSchema;
+
 export type ListAssistantConversationsInput = z.infer<typeof ListAssistantConversationsInputSchema>;
 export type ListAssistantConversationsOutput = z.infer<typeof ListAssistantConversationsOutputSchema>;
 export type AssistantConversationRef = z.infer<typeof AssistantConversationRefSchema>;
 export type GetAssistantConversationOutput = z.infer<typeof GetAssistantConversationOutputSchema>;
 export type DeleteAssistantConversationOutput = z.infer<typeof DeleteAssistantConversationOutputSchema>;
+export type LinkAssistantConversationInput = z.infer<typeof LinkAssistantConversationInputSchema>;
+export type LinkAssistantConversationOutput = z.infer<typeof LinkAssistantConversationOutputSchema>;

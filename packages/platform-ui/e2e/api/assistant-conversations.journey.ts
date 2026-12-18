@@ -280,6 +280,50 @@ test.describe('assistant conversations — API E2E', () => {
     expect(conversations.map((conversation) => conversation.id)).toEqual([conversationId]);
   });
 
+  test('link fills a new workflow or agent link once, on the caller\'s own conversation of that kind', async ({ request }) => {
+    const link = (headers: Record<string, string>, id: string, data: Record<string, unknown>) =>
+      request.patch(`/api/assistant-conversations/${id}?namespace=${WORKSPACE}`, { headers, data });
+
+    // A workflow built on the new-workflow canvas has no name until it is saved.
+    const build = `Build a new SAE workflow ${randomUUID()}`;
+    await scriptOpenRouter(build, [{ content: 'Built it.' }]);
+    const built = await ask(request, sessionCookieHeaders(owner), 'workflow', [{ role: 'user', content: build }]);
+    const workflowConversation = ((await built.json()) as { conversationId: string }).conversationId;
+    expect((await link(sessionCookieHeaders(colleague), workflowConversation, { workflowName: 'sae-intake' })).status()).toBe(404);
+    expect((await link(sessionCookieHeaders(owner), workflowConversation, { agentId })).status()).toBe(400);
+    const linked = await link(sessionCookieHeaders(owner), workflowConversation, { workflowName: 'sae-intake' });
+    expect(linked.status(), await linked.text()).toBe(200);
+    expect(await linked.json()).toMatchObject({ conversation: { id: workflowConversation, workflowName: 'sae-intake' } });
+    expect((await link(sessionCookieHeaders(owner), workflowConversation, { workflowName: 'other' })).status()).toBe(409);
+    expect((await link(sessionCookieHeaders(owner), workflowConversation, { workflowName: 'sae-intake' })).status()).toBe(200);
+
+    // An agent the Agent Assistant proposed is created in the browser after the turn.
+    const design = `Design a narrative writer ${randomUUID()}`;
+    await scriptOpenRouter(design, [{ content: 'Here is the proposal.' }]);
+    const designed = await ask(request, sessionCookieHeaders(owner), 'agent', [{ role: 'user', content: design }]);
+    const agentConversation = ((await designed.json()) as { conversationId: string }).conversationId;
+    expect((await link(sessionCookieHeaders(owner), agentConversation, { workflowName: 'sae-intake' })).status()).toBe(400);
+    const agentLinked = await link(sessionCookieHeaders(owner), agentConversation, { agentId });
+    expect(agentLinked.status(), await agentLinked.text()).toBe(200);
+    expect(await agentLinked.json()).toMatchObject({ conversation: { agentId, workflowName: null } });
+  });
+
+  test('a continued workflow turn fills the workflow the conversation had none for', async ({ request }) => {
+    const first = `Draft a workflow ${randomUUID()}`;
+    await scriptOpenRouter(first, [{ content: 'Drafted.' }, { content: 'Renamed.' }]);
+    const created = await ask(request, sessionCookieHeaders(owner), 'workflow', [{ role: 'user', content: first }]);
+    const { conversationId } = (await created.json()) as { conversationId: string };
+    const thread: Message[] = [
+      { role: 'user', content: first },
+      { role: 'assistant', content: 'Drafted.' },
+      { role: 'user', content: 'Rename a step' },
+    ];
+    const continued = await ask(request, sessionCookieHeaders(owner), 'workflow', thread, { workflowName: 'drafted', conversationId });
+    expect(continued.status(), await continued.text()).toBe(200);
+    expect(await (await getConversation(request, sessionCookieHeaders(owner), conversationId)).json())
+      .toMatchObject({ conversation: { workflowName: 'drafted' } });
+  });
+
   test('deleting the workspace removes its conversations', async ({ request }) => {
     const handle = `conversations-${randomUUID().slice(0, 8)}`;
     await seedPostgresOrganizationNamespace(handle, TEST_USER_ID, 'Conversations Delete E2E');

@@ -1,5 +1,6 @@
 import type {
   AssistantConversation,
+  AssistantConversationLinks,
   AssistantConversationMessage,
   AssistantConversationRepository,
   AssistantConversationSummary,
@@ -50,10 +51,16 @@ export class AuthorizedAssistantConversationRepository extends AuthorizedScope {
     await this.raw.save({ ...record, uid });
   };
 
-  updateMessages = async (namespace: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> => {
+  updateMessages = async (namespace: string, id: string, messages: readonly AssistantConversationMessage[], links?: AssistantConversationLinks): Promise<boolean> => {
     this.assertNamespaceWrite(namespace);
     const uid = this.owner(namespace);
-    return uid === null ? false : this.raw.updateMessages(namespace, uid, id, messages, agentId);
+    return uid === null ? false : this.raw.updateMessages(namespace, uid, id, messages, links);
+  };
+
+  fillLinks = async (namespace: string, id: string, links: AssistantConversationLinks): Promise<boolean> => {
+    this.assertNamespaceWrite(namespace);
+    const uid = this.owner(namespace);
+    return uid === null ? false : this.raw.fillLinks(namespace, uid, id, links);
   };
 
   delete = async (namespace: string, id: string): Promise<boolean> => {
