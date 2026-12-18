@@ -53,6 +53,17 @@ function contract(name: string, factory: () => Promise<AssistantConversationRepo
       });
     });
 
+    it('updates only an existing row of the caller\'s, never creating one', async () => {
+      const thread = [{ role: 'user' as const, content: 'Again?' }];
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread)).toBe(false);
+      expect(await repo.get('acme', 'uid-ada', 'c-1')).toBeNull();
+      await repo.save(record('c-1'));
+      expect(await repo.updateMessages('acme', 'uid-bob', 'c-1', thread)).toBe(false);
+      expect(await repo.updateMessages('other', 'uid-ada', 'c-1', thread)).toBe(false);
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread)).toBe(true);
+      expect((await repo.get('acme', 'uid-ada', 'c-1'))?.messages).toEqual(thread);
+    });
+
     it('never reads, overwrites or deletes another user\'s or workspace\'s row', async () => {
       await repo.save(record('c-1'));
       await repo.save(record('c-1', { uid: 'uid-bob', messages: [] }));

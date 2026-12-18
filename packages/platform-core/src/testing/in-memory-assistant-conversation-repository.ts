@@ -7,6 +7,7 @@ import {
   decodeAssistantConversationCursor,
   encodeAssistantConversationCursor,
   type AssistantConversation,
+  type AssistantConversationMessage,
   type AssistantConversationSummary,
 } from '../schemas/assistant-conversation';
 
@@ -65,6 +66,13 @@ export class InMemoryAssistantConversationRepository implements AssistantConvers
       createdAt: now,
       updatedAt: now,
     });
+  }
+
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> {
+    const row = this.own(namespace, uid, id);
+    if (row === null) return false;
+    this.rows.set(id, { ...row, messages: [...messages], updatedAt: new Date().toISOString() });
+    return true;
   }
 
   async delete(namespace: string, uid: string, id: string): Promise<boolean> {

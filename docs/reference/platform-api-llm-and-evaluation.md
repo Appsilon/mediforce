@@ -186,7 +186,9 @@ Only a successful turn writes: the row's `messages` become the thread the client
 sent plus the reply (clients send the whole thread every turn, so this is an
 overwrite, not an append), and the output carries `conversationId`. If the save
 fails after a successful turn, the error is logged and the reply comes back
-without `conversationId`. The title is
+without `conversationId`. A continued turn only updates the existing row, so a
+conversation deleted while its turn ran stays deleted and the reply likewise
+comes back without `conversationId`. The title is
 the first user message, cut to 120 characters, set once. Links are what the
 handler already has — the Workflow Assistant's `workflowName`, the Monitoring
 step, the Evaluation subject; the Agent Assistant's conversations carry none. An

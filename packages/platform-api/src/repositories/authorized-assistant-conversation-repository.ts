@@ -1,5 +1,6 @@
 import type {
   AssistantConversation,
+  AssistantConversationMessage,
   AssistantConversationRepository,
   AssistantConversationSummary,
   ListAssistantConversationsOptions,
@@ -47,6 +48,12 @@ export class AuthorizedAssistantConversationRepository extends AuthorizedScope {
     const uid = this.owner(record.namespace);
     if (uid === null) return;
     await this.raw.save({ ...record, uid });
+  };
+
+  updateMessages = async (namespace: string, id: string, messages: readonly AssistantConversationMessage[]): Promise<boolean> => {
+    this.assertNamespaceWrite(namespace);
+    const uid = this.owner(namespace);
+    return uid === null ? false : this.raw.updateMessages(namespace, uid, id, messages);
   };
 
   delete = async (namespace: string, id: string): Promise<boolean> => {
