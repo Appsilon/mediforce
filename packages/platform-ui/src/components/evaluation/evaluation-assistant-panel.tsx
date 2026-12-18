@@ -219,7 +219,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           setActivity(turnActivity);
         },
       });
-      setConversationId(result.conversationId ?? conversationId);
+      setConversationId(result.conversationId);
       if (result.preparedEvalRuns.length > 0 || result.startedEvalRuns.length > 0) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.evaluation.subject(step) });
       }

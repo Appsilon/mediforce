@@ -679,7 +679,7 @@ export function WorkflowEditorCanvas({
         },
         { namespace, signal: controller.signal },
       );
-      setAssistantConversationId(result.conversationId ?? assistantConversationId);
+      setAssistantConversationId(result.conversationId);
       const applied = result.toolCalls
         ? applyAssistantToolCalls(result.toolCalls)
         : { summary: '', error: null, steps: null };

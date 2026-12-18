@@ -73,7 +73,7 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
         ...(conversationId === undefined ? {} : { conversationId }),
         ...(assistantModel === undefined ? {} : { model: assistantModel }),
       }, { signal: controller.signal });
-      setConversationId(result.conversationId ?? conversationId);
+      setConversationId(result.conversationId);
       setMessages([...thread, { role: 'assistant', content: result.reply }]);
     } catch (err) {
       // Halted on purpose: said in the thread rather than as an error, same as the other Assistant panes.

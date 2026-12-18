@@ -61,6 +61,39 @@ describe('assistant conversations', () => {
     expect(ran).toBe(false);
   });
 
+  it('runs no turn that continues a conversation under another step\'s, workflow\'s or agent\'s link', async () => {
+    const { ada } = scopes();
+    const monitoring = { namespace: 'alpha', kind: 'monitoring' as const, workflowName: 'intake', stepId: 'review' };
+    const { conversationId } = await saveAssistantConversation(ada, { ...monitoring, messages: [question] }, async () => ({ reply: 'Queueing.' }));
+    const { conversationId: agentConversationId } = await saveAssistantConversation(
+      ada,
+      { namespace: 'alpha', kind: 'evaluation', agentId: 'agent-1', messages: [question] },
+      async () => ({ reply: 'Fine.' }),
+    );
+    let ran = false;
+    const run = async () => {
+      ran = true;
+      return { reply: 'Overwritten.' };
+    };
+
+    await expect(saveAssistantConversation(ada, { ...monitoring, stepId: 'approve', conversationId, messages: [question] }, run))
+      .rejects.toBeInstanceOf(NotFoundError);
+    await expect(saveAssistantConversation(ada, { ...monitoring, workflowName: 'discharge', conversationId, messages: [question] }, run))
+      .rejects.toBeInstanceOf(NotFoundError);
+    await expect(saveAssistantConversation(ada, { namespace: 'alpha', kind: 'evaluation', agentId: 'agent-2', conversationId: agentConversationId, messages: [question] }, run))
+      .rejects.toBeInstanceOf(NotFoundError);
+    expect(ran).toBe(false);
+    expect((await getAssistantConversation({ namespace: 'alpha', id: conversationId! }, ada)).conversation.messages).toHaveLength(2);
+
+    // An Agent Assistant ask carries no agentId, so the stored link never blocks it.
+    const { conversationId: continued } = await saveAssistantConversation(
+      ada,
+      { namespace: 'alpha', kind: 'evaluation', conversationId: agentConversationId, messages: [question] },
+      async () => ({ reply: 'Still fine.' }),
+    );
+    expect(continued).toBe(agentConversationId);
+  });
+
   it('does not recreate a conversation deleted while its turn runs, and still returns the reply', async () => {
     const { ada } = scopes();
     const { conversationId } = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'agent', messages: [question] }, async () => ({ reply: 'Hi.' }));
