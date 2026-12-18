@@ -24,6 +24,16 @@ import {
   type GetAssistantInstructionsOutput,
   type SetAssistantInstructionsInput,
   type SetAssistantInstructionsOutput,
+  ListAssistantConversationsInputSchema,
+  ListAssistantConversationsOutputSchema,
+  AssistantConversationRefSchema,
+  GetAssistantConversationOutputSchema,
+  DeleteAssistantConversationOutputSchema,
+  type ListAssistantConversationsInput,
+  type ListAssistantConversationsOutput,
+  type AssistantConversationRef,
+  type GetAssistantConversationOutput,
+  type DeleteAssistantConversationOutput,
   ValidateWorkflowOutputSchema,
   GetWorkflowSchemaOutputSchema,
   ListWorkflowsInputSchema,
@@ -1028,6 +1038,10 @@ export class Mediforce {
     setInstructions: (
       input: SetAssistantInstructionsInput,
     ) => Promise<SetAssistantInstructionsOutput>;
+    /** The caller's own saved conversations with any of the four assistants, newest first, no messages. */
+    listConversations: (input: ListAssistantConversationsInput) => Promise<ListAssistantConversationsOutput>;
+    getConversation: (input: AssistantConversationRef) => Promise<GetAssistantConversationOutput>;
+    deleteConversation: (input: AssistantConversationRef) => Promise<DeleteAssistantConversationOutput>;
   };
 
   readonly workflows: {
@@ -1728,6 +1742,30 @@ export class Mediforce {
           { ...validated } as Record<string, unknown>,
           SetAssistantInstructionsOutputSchema,
           'mediforce.assistant.setInstructions',
+        );
+      },
+      listConversations: async (input) => {
+        const validated = ListAssistantConversationsInputSchema.parse(input);
+        const res = await this.request(`/api/assistant-conversations${toSearchParams({ ...validated, limit: validated.limit?.toString() })}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.assistant.listConversations');
+        return ListAssistantConversationsOutputSchema.parse(body);
+      },
+      getConversation: async (input) => {
+        const validated = AssistantConversationRefSchema.parse(input);
+        const qs = toSearchParams({ namespace: validated.namespace });
+        const res = await this.request(`/api/assistant-conversations/${encodeURIComponent(validated.id)}${qs}`);
+        const body = await parseJsonOrThrow(res, 'mediforce.assistant.getConversation');
+        return GetAssistantConversationOutputSchema.parse(body);
+      },
+      deleteConversation: async (input) => {
+        const validated = AssistantConversationRefSchema.parse(input);
+        const qs = toSearchParams({ namespace: validated.namespace });
+        return this.sendJson(
+          'DELETE',
+          `/api/assistant-conversations/${encodeURIComponent(validated.id)}${qs}`,
+          undefined,
+          DeleteAssistantConversationOutputSchema,
+          'mediforce.assistant.deleteConversation',
         );
       },
     };

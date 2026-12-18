@@ -50,6 +50,7 @@ import type { AuthorizedWorkflowDefinitionRepository } from './authorized-workfl
 import type { AuthorizedWorkflowRunRepository } from './authorized-workflow-run-repository';
 import type { AuthorizedWorkflowSecretRepository } from './authorized-workflow-secret-repository';
 import type { AuthorizedWorkflowAssistantInstructionsRepository } from './authorized-workflow-assistant-instructions-repository';
+import type { AuthorizedAssistantConversationRepository } from './authorized-assistant-conversation-repository';
 import type { AuthorizedWorkspaceSecretRepository } from './authorized-workspace-secret-repository';
 
 /**
@@ -98,6 +99,8 @@ export interface CallerScope {
   readonly workflowSecrets: AuthorizedWorkflowSecretRepository;
   /** The caller's own standing instructions for the workflow assistant, per workspace. Gated on `(workspace, uid)` — never another member's. */
   readonly assistantInstructions: AuthorizedWorkflowAssistantInstructionsRepository;
+  /** The caller's own saved assistant conversations, per workspace. Gated on `(workspace, uid)`. */
+  readonly assistantConversations: AuthorizedAssistantConversationRepository;
   readonly triggers: AuthorizedTriggerRepository;
 
   // Deployment-global pass-throughs

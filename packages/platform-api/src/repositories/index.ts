@@ -26,4 +26,5 @@ export { AuthorizedOAuthProviderRepository } from './authorized-oauth-provider-r
 export { AuthorizedAgentOAuthTokenRepository } from './authorized-agent-oauth-token-repository';
 export { AuthorizedWorkspaceSecretRepository } from './authorized-workspace-secret-repository';
 export { AuthorizedWorkflowAssistantInstructionsRepository } from './authorized-workflow-assistant-instructions-repository';
+export { AuthorizedAssistantConversationRepository } from './authorized-assistant-conversation-repository';
 export { AuthorizedWorkflowSecretRepository } from './authorized-workflow-secret-repository';
