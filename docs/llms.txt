@@ -36,6 +36,7 @@ The project's canonical identifiers are the domain mediforce.ai, the repository 
 - [Automated Submission Document Collection](https://mediforce.ai/case-studies/collecting-documents/): an agent requests submission documents from stakeholder teams, tracks deliveries, reviews content and drafts every reminder.
 - [Synthetic SDTM From an NCT ID](https://mediforce.ai/case-studies/synthetic-sdtm/): an agent turns a ClinicalTrials.gov protocol into a study spec, a person approves it, and a seeded R package generates conformant SDTM that is the same on every run.
 - [Traceable TFLs, Protocol to Table](https://mediforce.ai/case-studies/traceable-tfls/): agents plan and audit the TFLs, scripts derive ADaM and check CDISC conformance, three human gates decide, and every table traces back to its objective and its SDTM sources.
+- [CDISC CORE Validation, Packaged as an Agent](https://mediforce.ai/case-studies/cdisc-core-validation/): an agent checks uploaded SDTM datasets with the new open-source CDISC CORE engine from CDISC and Verisian (v1.0.0) using a pinned Docker image and a skill, and a reviewer accepts the report or requests corrected data.
 
 ## Documentation
 
