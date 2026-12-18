@@ -8,6 +8,9 @@ import { MarkdownPresentation } from '@/components/tasks/markdown-presentation';
 import { ModelPicker } from '@/components/workflows/workflow-editor/model-picker';
 import { useDefaultModel } from '@/hooks/use-model-registry';
 import { selectBase } from '@/components/workflows/workflow-editor/step-editor-fields';
+import type { AssistantConversation } from '@mediforce/platform-core';
+import { AssistantConversationButtons, AssistantHistory, RestoredFromHistoryNote, linkedElsewhere } from '@/components/assistant/assistant-history';
+import { useInvalidateAssistantConversations } from '@/hooks/use-assistant-conversations';
 
 interface PanelMessage {
   readonly role: 'user' | 'assistant';
@@ -37,12 +40,16 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
   const [pending, setPending] = React.useState(false);
   const [phase, setPhase] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [restored, setRestored] = React.useState<{ linkedTo: string | null } | null>(null);
+  const invalidateConversations = useInvalidateAssistantConversations(namespace);
+  const readOnly = restored !== null && restored.linkedTo !== null;
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const abortRef = React.useRef<AbortController | null>(null);
 
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages.length, pending]);
+  }, [messages.length, pending, historyOpen]);
 
   React.useEffect(() => {
     if (!pending) return;
@@ -50,9 +57,24 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
     return () => clearInterval(timer);
   }, [pending]);
 
+  function newChat() {
+    setMessages([]);
+    setConversationId(undefined);
+    setError(null);
+    setRestored(null);
+  }
+
+  function restore(conversation: AssistantConversation) {
+    setMessages(conversation.messages);
+    setConversationId(conversation.id);
+    setError(null);
+    setRestored({ linkedTo: linkedElsewhere(conversation, { workflowName, stepId }) });
+    setHistoryOpen(false);
+  }
+
   const send = async () => {
     const content = input.trim();
-    if (content === '' || pending) return;
+    if (content === '' || pending || readOnly) return;
     const thread: PanelMessage[] = [...messages, { role: 'user', content }];
     setMessages(thread);
     setInput('');
@@ -74,6 +96,7 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
         ...(assistantModel === undefined ? {} : { model: assistantModel }),
       }, { signal: controller.signal });
       setConversationId(result.conversationId);
+      if (result.conversationId !== undefined) invalidateConversations();
       setMessages([...thread, { role: 'assistant', content: result.reply }]);
     } catch (err) {
       // Halted on purpose: said in the thread rather than as an error, same as the other Assistant panes.
@@ -95,16 +118,27 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
           <Sparkles className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">Monitoring Assistant</span>
         </div>
-        <button
-          type="button"
-          onClick={() => setSettingsOpen((current) => !current)}
-          className={cn('rounded-md p-1 transition-colors hover:bg-muted', settingsOpen ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')}
-          title="Assistant settings"
-          aria-label="Assistant settings"
-          aria-expanded={settingsOpen}
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <AssistantConversationButtons
+            historyOpen={historyOpen}
+            onToggleHistory={() => setHistoryOpen((current) => !current)}
+            onNew={() => {
+              newChat();
+              setHistoryOpen(false);
+            }}
+            disabled={pending}
+          />
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((current) => !current)}
+            className={cn('rounded-md p-1 transition-colors hover:bg-muted', settingsOpen ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')}
+            title="Assistant settings"
+            aria-label="Assistant settings"
+            aria-expanded={settingsOpen}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        </div>
       </div>
       {settingsOpen && (
         <div className="shrink-0 space-y-1.5 border-b px-4 py-2">
@@ -123,7 +157,26 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
           />
         </div>
       )}
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      {historyOpen && (
+        <AssistantHistory
+          namespace={namespace}
+          kind="monitoring"
+          filter={{
+            link: 'stepId',
+            label: 'Step',
+            allLabel: 'All steps',
+            noneLabel: 'No step',
+            options: [{ value: stepId, label: stepName, links: { workflowName, stepId } }],
+            defaultValue: stepId,
+          }}
+          activeId={conversationId}
+          onSelect={restore}
+          onNew={newChat}
+          onBack={() => setHistoryOpen(false)}
+        />
+      )}
+      <div ref={scrollRef} className={cn('min-h-0 flex-1 space-y-3 overflow-y-auto p-3', historyOpen && 'hidden')}>
+        {restored !== null && <RestoredFromHistoryNote linkedTo={restored.linkedTo} />}
         {messages.length === 0 && (
           <p className="text-xs text-muted-foreground">
             Ask about this step&apos;s run count, acceptance rate or duration — it reads the numbers for the window above.
@@ -156,12 +209,13 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
         )}
         {error !== null && <p className="text-xs text-destructive">{error}</p>}
       </div>
-      <div className="flex shrink-0 gap-2 border-t p-2">
+      <div className={cn('flex shrink-0 gap-2 border-t p-2', historyOpen && 'hidden')}>
         <textarea
           data-testid="workflow-monitoring-assistant-input"
           className="min-h-9 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-sm"
           rows={2}
           placeholder="Ask about this step's numbers"
+          disabled={readOnly}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
@@ -176,7 +230,7 @@ export function WorkflowMonitoringAssistantPanel({ namespace, workflowName, step
           data-testid="workflow-monitoring-assistant-send"
           aria-label="Send"
           className="rounded-md bg-primary px-2.5 text-primary-foreground disabled:opacity-50"
-          disabled={pending || input.trim() === ''}
+          disabled={pending || readOnly || input.trim() === ''}
           onClick={() => void send()}
         >
           <Send className="h-4 w-4" />

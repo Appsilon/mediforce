@@ -9,6 +9,10 @@ vi.mock('@/hooks/use-model-registry', () => ({
   useModelRegistry: () => ({ data: [], isLoading: false, isError: false, error: null }),
 }));
 
+vi.mock('@/hooks/use-assistant-conversations', () => ({
+  useInvalidateAssistantConversations: () => () => undefined,
+}));
+
 vi.mock('@/lib/mediforce', () => ({
   mediforce: { workflowMonitoring: { askAssistant: (...args: unknown[]) => askAssistantMock(...args) } },
 }));

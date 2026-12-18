@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Bot, Check, Loader2, Send, Settings, Sparkles, User, X } from 'lucide-react';
 import type {
   AgentOutputSchema,
+  AssistantConversation,
   EvaluationSubject,
   EvaluationAssistantPlatformToolName,
   EvaluationAssistantProposalToolName,
@@ -18,6 +19,8 @@ import { ModelPicker } from '@/components/workflows/workflow-editor/model-picker
 import { useDefaultModel } from '@/hooks/use-model-registry';
 import { selectBase } from '@/components/workflows/workflow-editor/step-editor-fields';
 import { OutputBudgetNotice } from '@/components/namespace/output-budget-notice';
+import { AssistantConversationButtons, AssistantHistory, RestoredFromHistoryNote, linkedElsewhere, type AssistantHistoryFilter } from '@/components/assistant/assistant-history';
+import { useInvalidateAssistantConversations } from '@/hooks/use-assistant-conversations';
 import { StartEvalRunCard } from './step-evaluation-sections';
 import { primaryButtonClass } from './evaluation-styles';
 import { EvaluationBriefField, EvaluationBriefToggle, type BriefQuery } from './evaluation-brief-field';
@@ -171,6 +174,14 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
   const [unattendedBudget, setUnattendedBudget] = React.useState('');
   const [assistantSettingsOpen, setAssistantSettingsOpen] = React.useState(false);
   const [briefOpen, setBriefOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [restored, setRestored] = React.useState<{ linkedTo: string | null } | null>(null);
+  const invalidateConversations = useInvalidateAssistantConversations(step.namespace);
+  const readOnly = restored !== null && restored.linkedTo !== null;
+  const subjectLinks = step.kind === 'step' ? { workflowName: step.workflowName, stepId: step.stepId } : { agentId: step.agentId };
+  const subjectFilter: AssistantHistoryFilter = step.kind === 'step'
+    ? { link: 'stepId', label: 'Step', allLabel: 'All steps', noneLabel: 'No step', options: [{ value: step.stepId, label: 'This step', links: subjectLinks }], defaultValue: step.stepId }
+    : { link: 'agentId', label: 'Agent', allLabel: 'All agents', noneLabel: 'No agent', options: [{ value: step.agentId, label: 'This agent' }], defaultValue: step.agentId };
   const assistantScrollRef = React.useRef<HTMLDivElement>(null);
   const followLatest = React.useRef(true);
   const queryClient = useQueryClient();
@@ -181,7 +192,22 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
     const element = assistantScrollRef.current;
     if (element === null || followLatest.current === false) return;
     element.scrollTo({ top: element.scrollHeight });
-  }, [messages.length, pending, activity]);
+  }, [messages.length, pending, activity, historyOpen]);
+
+  const newChat = () => {
+    setMessages([]);
+    setConversationId(undefined);
+    setError(null);
+    setRestored(null);
+  };
+
+  const restore = (conversation: AssistantConversation) => {
+    setMessages(conversation.messages);
+    setConversationId(conversation.id);
+    setError(null);
+    setRestored({ linkedTo: linkedElsewhere(conversation, subjectLinks) });
+    setHistoryOpen(false);
+  };
 
   const decide = (messageIndex: number, proposalIndex: number, status: ProposalStatus) => {
     setMessages((current) => current.map((message, index) => index !== messageIndex ? message : {
@@ -193,7 +219,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
   /** Sends a message; one from a card leaves whatever the person is typing in the input. */
   const send = async (message: string, from: 'input' | 'card') => {
     const content = message.trim();
-    if (content === '' || pending) return;
+    if (content === '' || pending || readOnly) return;
     const thread: PanelMessage[] = [...messages, { role: 'user', content }];
     setMessages(thread);
     if (from === 'input') setInput('');
@@ -220,6 +246,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
         },
       });
       setConversationId(result.conversationId);
+      if (result.conversationId !== undefined) invalidateConversations();
       if (result.preparedEvalRuns.length > 0 || result.startedEvalRuns.length > 0) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.evaluation.subject(step) });
       }
@@ -247,6 +274,15 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           <span className="text-sm font-semibold">Evaluation Assistant</span>
         </div>
         <div className="flex items-center gap-1">
+          <AssistantConversationButtons
+            historyOpen={historyOpen}
+            onToggleHistory={() => setHistoryOpen((current) => !current)}
+            onNew={() => {
+              newChat();
+              setHistoryOpen(false);
+            }}
+            disabled={pending}
+          />
           <EvaluationBriefToggle brief={brief} open={briefOpen} onToggle={() => setBriefOpen((current) => !current)} />
           <button
             type="button"
@@ -298,14 +334,26 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           </details>
         </div>
       )}
+      {historyOpen && (
+        <AssistantHistory
+          namespace={step.namespace}
+          kind="evaluation"
+          filter={subjectFilter}
+          activeId={conversationId}
+          onSelect={restore}
+          onNew={newChat}
+          onBack={() => setHistoryOpen(false)}
+        />
+      )}
       <div
         ref={assistantScrollRef}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"
+        className={cn('min-h-0 flex-1 space-y-3 overflow-y-auto p-3', historyOpen && 'hidden')}
         onScroll={(event) => {
           const element = event.currentTarget;
           followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_LATEST_THRESHOLD;
         }}
       >
+        {restored !== null && <RestoredFromHistoryNote linkedTo={restored.linkedTo} />}
         {hasStarter === false && messages.length === 0 && (
           <p className="text-xs text-muted-foreground">
             Ask for an evaluation plan, turn a rule into a check tried on real runs,
@@ -402,12 +450,13 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           </div>
         )}
       </div>
-      <div className="flex shrink-0 gap-2 border-t p-2">
+      <div className={cn('flex shrink-0 gap-2 border-t p-2', historyOpen && 'hidden')}>
         <textarea
           data-testid="evaluation-assistant-input"
           className="min-h-9 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-sm"
           rows={2}
           placeholder="What should I check on this step?"
+          disabled={readOnly}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
@@ -417,7 +466,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
             }
           }}
         />
-        <button type="button" data-testid="evaluation-assistant-send" aria-label="Send" className="rounded-md bg-primary px-2.5 text-primary-foreground disabled:opacity-50" disabled={pending || input.trim() === ''} onClick={() => void send(input, 'input')}>
+        <button type="button" data-testid="evaluation-assistant-send" aria-label="Send" className="rounded-md bg-primary px-2.5 text-primary-foreground disabled:opacity-50" disabled={pending || readOnly || input.trim() === ''} onClick={() => void send(input, 'input')}>
           <Send className="h-4 w-4" />
         </button>
       </div>

@@ -17,6 +17,7 @@ import {
 } from '@/hooks/use-assistant-conversations';
 
 type ConversationLink = 'agentId' | 'workflowName' | 'stepId';
+type ConversationLinks = Partial<Record<ConversationLink, string>>;
 
 /** A choice of one link to narrow History by, e.g. the agent a conversation is about. */
 export interface AssistantHistoryFilter {
@@ -27,7 +28,24 @@ export interface AssistantHistoryFilter {
   readonly allLabel: string;
   /** What a row with no such link shows, e.g. "No agent". */
   readonly noneLabel: string;
-  readonly options: readonly { value: string; label: string }[];
+  /** `links` narrows by several links at once, e.g. a step's workflow and id; else `{ [link]: value }`. */
+  readonly options: readonly { value: string; label: string; links?: ConversationLinks }[];
+  /** The option History opens on; the unfiltered choice when absent. */
+  readonly defaultValue?: string;
+}
+
+/**
+ * What a restored conversation is linked to when it is not `links` — the
+ * panel's own subject — so the next ask would be refused; null when it may
+ * continue here. Mirrors the server's check: a link either side lacks counts as compatible.
+ */
+export function linkedElsewhere(conversation: AssistantConversation, links: ConversationLinks): string | null {
+  const differs = (Object.keys(links) as ConversationLink[])
+    .some((link) => conversation[link] !== null && links[link] !== undefined && conversation[link] !== links[link]);
+  if (differs === false) return null;
+  if (conversation.stepId !== null) return `step '${conversation.stepId}' of '${conversation.workflowName ?? ''}'`;
+  if (conversation.workflowName !== null) return `workflow '${conversation.workflowName}'`;
+  return `agent '${conversation.agentId ?? ''}'`;
 }
 
 const iconButton = 'rounded-md p-1 transition-colors hover:bg-muted disabled:opacity-50 disabled:pointer-events-none';
@@ -59,9 +77,14 @@ export function AssistantConversationButtons({ historyOpen, onToggleHistory, onN
   );
 }
 
-/** Shown above a restored thread: proposals and tool steps are not stored. */
-export function RestoredFromHistoryNote() {
-  return <p className="rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">Restored from History · text only</p>;
+/** Shown above a restored thread: proposals and tool steps are not stored. `linkedTo`: it belongs to another subject, so it is read-only here. */
+export function RestoredFromHistoryNote({ linkedTo }: { linkedTo?: string | null }) {
+  return (
+    <p className="rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+      Restored from History · text only
+      {linkedTo !== undefined && linkedTo !== null && <span className="block">Linked to {linkedTo} — open it there to continue.</span>}
+    </p>
+  );
 }
 
 const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Older'] as const;
@@ -84,7 +107,7 @@ export function AssistantHistory({ namespace, kind, scope, filter, activeId, onS
   namespace: string;
   kind: AssistantKind;
   /** Links every listed conversation must have, e.g. the panel's own workflow. */
-  scope?: Partial<Record<ConversationLink, string>>;
+  scope?: ConversationLinks;
   filter?: AssistantHistoryFilter;
   activeId: string | undefined;
   onSelect: (conversation: AssistantConversation) => void;
@@ -92,14 +115,16 @@ export function AssistantHistory({ namespace, kind, scope, filter, activeId, onS
   onBack: () => void;
 }) {
   const filterId = React.useId();
-  const [choice, setChoice] = React.useState('');
+  const [choice, setChoice] = React.useState(filter?.defaultValue ?? '');
   const [opening, setOpening] = React.useState<string | null>(null);
   const [openError, setOpenError] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState<AssistantConversationSummary | null>(null);
   const filters: AssistantConversationFilters = {
     kind,
     ...scope,
-    ...(filter !== undefined && choice !== '' ? { [filter.link]: choice } : {}),
+    ...(filter !== undefined && choice !== ''
+      ? filter.options.find((option) => option.value === choice)?.links ?? { [filter.link]: choice }
+      : {}),
   };
   const conversations = useAssistantConversations(namespace, filters);
 
@@ -119,7 +144,10 @@ export function AssistantHistory({ namespace, kind, scope, filter, activeId, onS
     const when = formatDistanceToNow(new Date(conversation.updatedAt), { addSuffix: true });
     if (filter === undefined) return when;
     const value = conversation[filter.link];
-    const label = value === null ? filter.noneLabel : filter.options.find((option) => option.value === value)?.label ?? value;
+    // An option with `links` names a row only when every link matches: a step id alone recurs across workflows.
+    const option = filter.options.find((candidate) => Object.entries(candidate.links ?? { [filter.link]: candidate.value })
+      .every(([link, linked]) => conversation[link as ConversationLink] === linked));
+    const label = value === null ? filter.noneLabel : option?.label ?? value;
     return `${label} · ${when}`;
   }
 
