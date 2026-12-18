@@ -59,6 +59,7 @@ export {
   listAssistantConversations,
   getAssistantConversation,
   deleteAssistantConversation,
+  linkAssistantConversation,
 } from './assistant-conversations/assistant-conversations';
 export { validateWorkflow } from './workflows/validate-workflow';
 export { getWorkflowSchema } from './workflows/get-workflow-schema';

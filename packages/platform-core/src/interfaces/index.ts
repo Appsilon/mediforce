@@ -63,6 +63,7 @@ export type { WorkflowSecretsRepository } from './workflow-secrets-repository';
 export type {
   AssistantConversationRepository,
   ListAssistantConversationsOptions,
+  AssistantConversationLinks,
   SaveAssistantConversationRecord,
 } from './assistant-conversation-repository';
 export type {

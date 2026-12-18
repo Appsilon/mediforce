@@ -29,11 +29,15 @@ import {
   AssistantConversationRefSchema,
   GetAssistantConversationOutputSchema,
   DeleteAssistantConversationOutputSchema,
+  LinkAssistantConversationInputSchema,
+  LinkAssistantConversationOutputSchema,
   type ListAssistantConversationsInput,
   type ListAssistantConversationsOutput,
   type AssistantConversationRef,
   type GetAssistantConversationOutput,
   type DeleteAssistantConversationOutput,
+  type LinkAssistantConversationInput,
+  type LinkAssistantConversationOutput,
   ValidateWorkflowOutputSchema,
   GetWorkflowSchemaOutputSchema,
   ListWorkflowsInputSchema,
@@ -1042,6 +1046,8 @@ export class Mediforce {
     listConversations: (input: ListAssistantConversationsInput) => Promise<ListAssistantConversationsOutput>;
     getConversation: (input: AssistantConversationRef) => Promise<GetAssistantConversationOutput>;
     deleteConversation: (input: AssistantConversationRef) => Promise<DeleteAssistantConversationOutput>;
+    /** Link one to the workflow or agent it created; fills a missing link only. */
+    linkConversation: (input: LinkAssistantConversationInput) => Promise<LinkAssistantConversationOutput>;
   };
 
   readonly workflows: {
@@ -1766,6 +1772,16 @@ export class Mediforce {
           undefined,
           DeleteAssistantConversationOutputSchema,
           'mediforce.assistant.deleteConversation',
+        );
+      },
+      linkConversation: async (input) => {
+        const { namespace, id, ...links } = LinkAssistantConversationInputSchema.parse(input);
+        return this.sendJson(
+          'PATCH',
+          `/api/assistant-conversations/${encodeURIComponent(id)}${toSearchParams({ namespace })}`,
+          links,
+          LinkAssistantConversationOutputSchema,
+          'mediforce.assistant.linkConversation',
         );
       },
     };

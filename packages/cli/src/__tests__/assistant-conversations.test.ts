@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   assistantConversationsDeleteCommand,
   assistantConversationsGetCommand,
+  assistantConversationsLinkCommand,
   assistantConversationsListCommand,
 } from '../commands/assistant-conversations';
 import { assistantAskCommand } from '../commands/assistant-ask';
@@ -66,6 +67,19 @@ describe('assistant conversations commands', () => {
     const [url, init] = fetchSpy.mock.calls[1]!;
     expect(String(url)).toContain('/api/assistant-conversations/conv-1?namespace=ns-1');
     expect(init?.method).toBe('DELETE');
+  });
+
+  it('links one to the workflow it created with a PATCH', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({ conversation: { ...SUMMARY, kind: 'workflow', stepId: null, messages: MESSAGES } }),
+    );
+    const output = captureOutput();
+    expect(await assistantConversationsLinkCommand({ argv: ['conv-1', ...BASE_ARGV, '--workflow-name', 'intake'], env: BASE_ENV, output })).toBe(0);
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toContain('/api/assistant-conversations/conv-1?namespace=ns-1');
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({ workflowName: 'intake' });
+    expect(output.stdoutLines.join('\n')).toContain('Linked assistant conversation conv-1 to intake');
   });
 
   it('fails on a conversation that is not the caller\'s', async () => {

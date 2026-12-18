@@ -99,6 +99,8 @@ export interface WorkflowEditorCanvasProps {
     inputForNextRun: WorkflowDefinition['inputForNextRun'],
   ) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  /** The saved assistant conversation the panel is on, so the new-workflow page can link it to the workflow it registers. */
+  onAssistantConversationChange?: (conversation: { namespace: string; id: string } | undefined) => void;
   stepErrors?: Record<string, Record<string, string>>;
   /** Per agent step id, its evaluation in the version being edited — shown only while the step is as saved. */
   stepEvaluation?: Map<string, StepEvaluationMark>;
@@ -132,6 +134,7 @@ export function WorkflowEditorCanvas({
   renderSavePanel,
   onChange,
   onDirtyChange,
+  onAssistantConversationChange,
   stepErrors,
   stepEvaluation,
 }: WorkflowEditorCanvasProps) {
@@ -481,6 +484,9 @@ export function WorkflowEditorCanvas({
 
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
   const [assistantConversationId, setAssistantConversationId] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    onAssistantConversationChange?.(assistantConversationId === undefined || !namespace ? undefined : { namespace, id: assistantConversationId });
+  }, [assistantConversationId, namespace, onAssistantConversationChange]);
   const [assistantInput, setAssistantInput] = useState('');
   const [assistantModel, setAssistantModel] = useState<string | undefined>(undefined);
   const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);

@@ -1,9 +1,11 @@
-import { NotFoundError } from '../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import type { CallerScope } from '../../repositories/index';
 import type {
   AssistantConversationRef,
   DeleteAssistantConversationOutput,
   GetAssistantConversationOutput,
+  LinkAssistantConversationInput,
+  LinkAssistantConversationOutput,
   ListAssistantConversationsInput,
   ListAssistantConversationsOutput,
 } from '../../contract/assistant-conversations';
@@ -47,4 +49,32 @@ export async function deleteAssistantConversation(
     throw new NotFoundError('Assistant conversation not found');
   }
   return { ok: true };
+}
+
+/**
+ * Links one of the caller's own conversations to the workflow or agent it
+ * created (#1940): a workflow only to a Workflow Assistant conversation, an
+ * agent only to an Agent Assistant one. Fills a missing link; the same value
+ * again is a no-op and a different one a 409, never a relink.
+ */
+export async function linkAssistantConversation(
+  input: LinkAssistantConversationInput,
+  scope: CallerScope,
+): Promise<LinkAssistantConversationOutput> {
+  const existing = await scope.assistantConversations.get(input.namespace, input.id);
+  if (existing === null) throw new NotFoundError('Assistant conversation not found');
+  const link = input.workflowName !== undefined ? 'workflowName' : 'agentId';
+  const value = input.workflowName ?? input.agentId;
+  if (existing.kind !== (link === 'workflowName' ? 'workflow' : 'agent')) {
+    throw new ValidationError(`A ${existing.kind} assistant conversation cannot be linked by ${link}`);
+  }
+  if (existing[link] !== null && existing[link] !== value) {
+    throw new ConflictError(`Assistant conversation is already linked to ${link} '${existing[link]}'`);
+  }
+  if ((await scope.assistantConversations.fillLinks(input.namespace, input.id, { [link]: value })) === false) {
+    throw new NotFoundError('Assistant conversation not found');
+  }
+  const conversation = await scope.assistantConversations.get(input.namespace, input.id);
+  if (conversation === null) throw new NotFoundError('Assistant conversation not found');
+  return { conversation };
 }

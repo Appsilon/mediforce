@@ -192,11 +192,15 @@ export {
   AssistantConversationRefSchema,
   GetAssistantConversationOutputSchema,
   DeleteAssistantConversationOutputSchema,
+  LinkAssistantConversationInputSchema,
+  LinkAssistantConversationOutputSchema,
   type ListAssistantConversationsInput,
   type ListAssistantConversationsOutput,
   type AssistantConversationRef,
   type GetAssistantConversationOutput,
   type DeleteAssistantConversationOutput,
+  type LinkAssistantConversationInput,
+  type LinkAssistantConversationOutput,
 } from './assistant-conversations';
 
 export {

@@ -63,10 +63,21 @@ function contract(name: string, factory: () => Promise<AssistantConversationRepo
       await repo.save(record('c-1'));
       expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread)).toBe(true);
       expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBeNull();
-      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, 'grader')).toBe(true);
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, { agentId: 'grader' })).toBe(true);
       expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBe('grader');
-      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, 'other-agent')).toBe(true);
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, { agentId: 'other-agent' })).toBe(true);
       expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBe('grader');
+    });
+
+    it('fillLinks fills missing workflow and agent links once, keeping messages and updatedAt', async () => {
+      await repo.save(record('c-1', { kind: 'workflow', workflowName: null, stepId: null }));
+      const before = await repo.get('acme', 'uid-ada', 'c-1');
+      expect(await repo.fillLinks('acme', 'uid-bob', 'c-1', { workflowName: 'intake' })).toBe(false);
+      expect(await repo.fillLinks('other', 'uid-ada', 'c-1', { workflowName: 'intake' })).toBe(false);
+      expect(await repo.fillLinks('acme', 'uid-ada', 'c-1', { workflowName: 'intake', agentId: 'grader' })).toBe(true);
+      expect(await repo.fillLinks('acme', 'uid-ada', 'c-1', { workflowName: 'other', agentId: 'other-agent' })).toBe(true);
+      expect(await repo.fillLinks('acme', 'uid-ada', 'c-1', {})).toBe(true);
+      expect(await repo.get('acme', 'uid-ada', 'c-1')).toEqual({ ...before, workflowName: 'intake', agentId: 'grader' });
     });
 
     it('never reads, overwrites or deletes another user\'s or workspace\'s row', async () => {
