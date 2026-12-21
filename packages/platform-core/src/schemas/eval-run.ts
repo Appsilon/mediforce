@@ -120,7 +120,6 @@ export const EvalRunSchema = EvaluationOwnerSchema.extend({
   mcpPolicy: z.record(z.string(), McpEvalServerPolicySchema),
   /** An Agent's run: the step env its trials run with, as a Workflow Step declares it — secret templates, never values. */
   env: z.record(z.string(), z.string()).default({}),
-  previousStepOutputs: z.record(z.string(), z.unknown()).nullable().default(null),
   estimate: EvalRunEstimateSchema,
   /** Spend cap: no trial starts once `spentUsd` reaches it. */
   budgetUsd: z.number().positive(),

@@ -341,6 +341,22 @@ exact comparison is not reviewable.
 sets whether it also runs in production, and what a run does when it cannot
 (see below).
 
+### Importing from the Agent
+
+A Step that changes its Agent (so gets no use of D8) can still start from the
+Agent's own suite instead of rebuilding it from scratch
+([ADR-0029](../adr/0029-agent-evaluation.md) D10). The tab's *Import from
+agent* button, on both the Evaluators and the Eval Cases tab, opens a picker
+over the Agent's live ones; the chosen Evaluators or Eval Cases are copied as
+new rows the Step owns (`createEvaluator` / `createCase`, `origin: 'agent'`,
+shown as *imported*). The copy is static: editing it on the Step, or editing
+the Agent's own afterwards, never reaches the other. An imported Eval Case
+always starts from an empty workspace, and is graded by every one of the
+Step's own Evaluators rather than the subset the Agent's case named — the
+Agent's Evaluators are not the Step's. Eval Runs of the Step never read the
+Agent: they always run the Step's own Dataset, Evaluators and Acceptance
+Criteria, imported or not.
+
 ### Expected outputs
 
 An `expected_output` check is `{ kind, model, instructions?, minAgreement,
@@ -715,18 +731,10 @@ run go by the version it was prepared for.
    A run whose trials the auto-runner would pause on a model — one the
    registry does not list or has retired — is
    refused, at prepare and again at start, naming the model.
-   A Step that changes its Agent (and so gets no use of D8) may instead prepare
-   from the Agent's own Dataset, Evaluators and Acceptance Criteria
-   ([ADR-0029](../adr/0029-agent-evaluation.md) D10): `run-prepare --agent-suite`
-   / `run-estimate --agent-suite`, `suiteFromAgent: true` in the API, or the
-   tab's *Run the Agent's suite* checkbox. The Step Fingerprint, Definition and
-   verdict stay the Step's own — only the suite moves — so this is refused on
-   an Agent subject (already its own suite) and, on a Step that is not its
-   workflow's entry step, unless given `suiteFromAgentPreviousStepOutputs`
-   (`--agent-suite-previous-step-outputs <file.json>` on the CLI, or the tab's
-   field once a non-entry step checks the box): the `previousStepOutputs`
-   every trial runs with, since an Agent's Eval Case carries only
-   `triggerPayload`, never `previousStepOutputs`, of its own.
+   A Step that changes its Agent (and so gets no use of D8) reads only its own
+   Dataset, Evaluators and Acceptance Criteria here — never the Agent's: its
+   owner can instead import from the Agent's suite (below) so the Step has its
+   own to prepare from.
 2. **Start** (`run-start --confirm-budget <usd>`) needs the budget echoed back —
    the person confirming what the run may spend. Without it the start is
    refused, which is also how an assistant's attempt to start one ends. The

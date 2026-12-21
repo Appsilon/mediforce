@@ -5,7 +5,7 @@ import { z } from 'zod';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
-import { Bot, ChevronRight, Info, Loader2, X } from 'lucide-react';
+import { Bot, ChevronRight, Download, Info, Loader2, X } from 'lucide-react';
 import {
   DEFAULT_ACCEPTANCE_CRITERIA,
   EvalCaseComparisonSchema,
@@ -45,7 +45,7 @@ import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { AgentRunLog } from '@/components/agents/agent-log-panel';
 import { useAgentRun } from '@/hooks/use-agent-runs';
-import { useAgentEvalPolicy, useAgentRunIo, useEvalRunEstimate, useStepDatasets, useStepEvaluation, useStepEvaluationMutation } from '@/hooks/use-step-evaluation';
+import { useAgentEvalPolicy, useAgentRunIo, useEvalRunEstimate, useStepCases, useStepEvaluation, useStepEvaluationMutation, useStepEvaluators } from '@/hooks/use-step-evaluation';
 import { usePinnedDefaultModel } from '@/hooks/use-model-registry';
 import { formatCostUsd } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -199,6 +199,13 @@ function EvaluatorRow({ step, evaluator, mayEdit, editReason, stepOutputSchema, 
                 <Bot className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="From the assistant" />
               </InstantTooltip>
             )}
+            {evaluator.latest.origin === 'agent' && (
+              <InstantTooltip label="Imported from this step's Agent; editing it here does not change the Agent's own.">
+                <span className="flex shrink-0 items-center gap-0.5 rounded bg-muted px-1 text-[11px] text-muted-foreground" data-testid="evaluator-imported">
+                  <Download className="h-3 w-3" aria-hidden /> from agent
+                </span>
+              </InstantTooltip>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">{evaluator.latest.rule}</p>
           {archive.error !== null && <p className="text-xs text-destructive">{archive.error.message}</p>}
@@ -260,7 +267,7 @@ function EvaluatorRow({ step, evaluator, mayEdit, editReason, stepOutputSchema, 
               <ul className="text-muted-foreground">
                 {[...evaluator.versions].reverse().map((version) => (
                   <li key={version.version}>
-                    v{version.version} · {version.createdAt.slice(0, 16).replace('T', ' ')} · {version.createdBy}{version.origin === 'assistant' ? ' · from the assistant' : ''}
+                    v{version.version} · {version.createdAt.slice(0, 16).replace('T', ' ')} · {version.createdBy}{version.origin === 'assistant' ? ' · from the assistant' : version.origin === 'agent' ? ' · imported from the agent' : ''}
                   </li>
                 ))}
               </ul>
@@ -425,18 +432,89 @@ function evaluatorColumns(step: EvaluationSubject): readonly TableColumn<Evaluat
   ];
 }
 
+/** Picks from the step's Agent's Evaluators or Eval Cases, and copies the chosen ones onto the step (origin `agent`), decoupled from the Agent's own from then on. */
+function ImportFromAgentDialog<T extends { id: string; name: string }>({ title, items, isLoading, itemLabel, onImport, onClose }: {
+  title: string;
+  items: readonly T[];
+  isLoading: boolean;
+  itemLabel: (item: T) => React.ReactNode;
+  onImport: (chosen: readonly T[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set());
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const toggle = (id: string, checked: boolean) => setSelected((current) => {
+    const next = new Set(current);
+    if (checked) next.add(id); else next.delete(id);
+    return next;
+  });
+  const submit = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      await onImport(items.filter((item) => selected.has(item.id)));
+      onClose();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The import failed.');
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <FormDialog title={title} description="Copied as the step's own; a change here never changes the Agent's." testId="import-from-agent-dialog" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        {isLoading === true && <Loading />}
+        {isLoading === false && items.length === 0 && <p className="text-muted-foreground">The Agent has none to import.</p>}
+        {items.length > 0 && (
+          <ul className="max-h-80 space-y-1 overflow-y-auto">
+            {items.map((item) => (
+              <li key={item.id}>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={selected.has(item.id)} onChange={(event) => toggle(item.id, event.target.checked)} />
+                  {itemLabel(item)}
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error !== null && <p className="text-destructive">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={buttonClass} onClick={onClose}>Cancel</button>
+          <button type="button" className={primaryButtonClass} disabled={selected.size === 0 || pending} onClick={submit}>
+            {pending ? 'Importing…' : `Import (${selected.size})`}
+          </button>
+        </div>
+      </div>
+    </FormDialog>
+  );
+}
+
 /** The Step's Evaluators with whether each counts (D9); code source is approved here, by a person. */
-export function EvaluatorsSection({ step, data, mayEdit, editReason, stepOutputSchema }: {
+export function EvaluatorsSection({ step, data, mayEdit, editReason, stepOutputSchema, agentSubject }: {
   step: EvaluationSubject;
   data: StepEvaluation['evaluators'];
   mayEdit: boolean;
   editReason?: string;
   /** The step's `agent.outputSchema`, offered as the start of a schema check. */
   stepOutputSchema?: AgentOutputSchema;
+  /** This step's Agent, when it is one of this workspace's own — lets its Evaluators be imported. */
+  agentSubject?: EvaluationSubject;
 }) {
   const [adding, setAdding] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
   const create = useStepEvaluationMutation(step, (values: { name: string; rule: string; check: EvaluatorCheck }) =>
     mediforce.evaluation.createEvaluator({ ...step, ...values }));
+  // Falls back to `step` so the hook is always called the same way; that query is already
+  // cached by the `evaluators` prop above, so this costs nothing when there is no Agent.
+  const agentEvaluators = useStepEvaluators(agentSubject ?? step);
+  const importEvaluators = useStepEvaluationMutation(step, async (chosen: readonly EvaluatorView[]) => {
+    for (const evaluator of chosen) {
+      await mediforce.evaluation.createEvaluator({
+        ...step, name: evaluator.name, rule: evaluator.latest.rule, check: evaluator.latest.check, origin: 'agent',
+      });
+    }
+  });
 
   const evaluators = data.data?.evaluators ?? [];
   const columns = React.useMemo(() => evaluatorColumns(step), [step]);
@@ -447,7 +525,12 @@ export function EvaluatorsSection({ step, data, mayEdit, editReason, stepOutputS
     create.reset();
   };
   return (
-    <Section title="Evaluators" action={mayEdit === true ? <button type="button" className={buttonClass} onClick={() => setAdding(true)}>Add</button> : undefined}>
+    <Section title="Evaluators" action={mayEdit === true ? (
+      <>
+        {agentSubject !== undefined && <button type="button" className={buttonClass} onClick={() => setImporting(true)}>Import from agent</button>}
+        <button type="button" className={buttonClass} onClick={() => setAdding(true)}>Add</button>
+      </>
+    ) : undefined}>
       {data.isLoading === true && <Loading />}
       {data.isLoading === false && evaluators.length === 0 && (
         <p className="text-sm text-muted-foreground">No Evaluators yet. Ask the assistant what to check, or add one.</p>
@@ -477,6 +560,19 @@ export function EvaluatorsSection({ step, data, mayEdit, editReason, stepOutputS
             onCancel={closeAdd}
           />
         </FormDialog>
+      )}
+      {importing === true && (
+        <ImportFromAgentDialog
+          title="Import Evaluators from the Agent"
+          items={agentEvaluators.data?.evaluators.filter((evaluator) => evaluator.archived === false) ?? []}
+          isLoading={agentEvaluators.isLoading}
+          itemLabel={(evaluator) => <>
+            <span className="font-medium">{evaluator.name}</span>{' '}
+            <span className="text-muted-foreground">({CHECK_KINDS[evaluator.latest.check.kind].label}) — {evaluator.latest.rule}</span>
+          </>}
+          onImport={(chosen) => importEvaluators.mutateAsync(chosen)}
+          onClose={() => setImporting(false)}
+        />
       )}
     </Section>
   );
@@ -988,6 +1084,13 @@ function CaseRow({ step, evalCase, evaluators, mayEdit, unsaved, selected, onSel
                 <Bot className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Added by the assistant" />
               </InstantTooltip>
             )}
+            {evalCase.origin === 'agent' && (
+              <InstantTooltip label="Imported from this step's Agent; editing it here does not change the Agent's own.">
+                <span className="flex shrink-0 items-center gap-0.5 rounded bg-muted px-1 text-[11px] text-muted-foreground" data-testid="eval-case-imported">
+                  <Download className="h-3 w-3" aria-hidden /> from agent
+                </span>
+              </InstantTooltip>
+            )}
             {unsaved === true && (
               <InstantTooltip label="Not in the next Eval Run until you Save.">
                 <span className="shrink-0 rounded bg-amber-500/10 px-1.5 text-[11px] text-amber-700 dark:text-amber-300" data-testid="eval-case-unsaved">unsaved</span>
@@ -1392,10 +1495,12 @@ const CASE_COLUMNS: readonly TableColumn<EvalCase>[] = [
 ];
 
 /** Eval Cases, added from production runs, by hand or by the assistant, and the Dataset versions Save snapshots them into. */
-export function CasesSection({ step, evaluation, mayEdit }: {
+export function CasesSection({ step, evaluation, mayEdit, agentSubject }: {
   step: EvaluationSubject;
   evaluation: StepEvaluation;
   mayEdit: boolean;
+  /** This step's Agent, when it is one of this workspace's own — lets its Eval Cases be imported. */
+  agentSubject?: EvaluationSubject;
 }) {
   const save = useStepEvaluationMutation(step, () => mediforce.evaluation.saveDataset(step));
   const cases = evaluation.cases.data?.cases ?? [];
@@ -1404,7 +1509,31 @@ export function CasesSection({ step, evaluation, mayEdit }: {
   const { unsaved, dropped } = datasetDrift(cases, latest);
   const hasUnsavedChanges = hasUnsavedCases(cases, latest);
   const [adding, setAdding] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
   const evaluators = evaluation.evaluators.data?.evaluators ?? [];
+  // Falls back to `step` so the hook is always called the same way; that query is already
+  // cached by `evaluation.cases` above, so this costs nothing when there is no Agent.
+  const agentCases = useStepCases(agentSubject ?? step);
+  const importCases = useStepEvaluationMutation(step, async (chosen: readonly EvalCase[]) => {
+    for (const evalCase of chosen) {
+      await mediforce.evaluation.createCase({
+        ...step,
+        name: evalCase.name,
+        input: evalCase.input,
+        // shortcut: the Agent's workspaceSeedCommit is on its own repo, not this workflow's — import starts from an empty workspace; upgrade by carrying over its files if this turns out to matter.
+        workspaceSeedCommit: null,
+        expectedOutput: evalCase.expectedOutput,
+        expectation: evalCase.expectation,
+        comparison: evalCase.comparison,
+        agreementInstructions: evalCase.agreementInstructions,
+        // The Agent's evaluatorIds are not this step's Evaluators; import grades with all of the step's.
+        evaluatorIds: null,
+        split: evalCase.split,
+        containsProductionData: evalCase.containsProductionData,
+        origin: 'agent',
+      });
+    }
+  });
   const columns = React.useMemo(() => mayEdit === true ? CASE_COLUMNS : CASE_COLUMNS.filter((column) => column.key !== 'select'), [mayEdit]);
   const view = useTableView(cases, columns);
   const [selectedIds, setSelectedIds] = React.useState<ReadonlySet<string>>(new Set());
@@ -1421,6 +1550,7 @@ export function CasesSection({ step, evaluation, mayEdit }: {
       title="Eval Cases"
       action={mayEdit === false ? undefined : (
         <div className="flex gap-1.5">
+          {agentSubject !== undefined && <button type="button" className={buttonClass} onClick={() => setImporting(true)}>Import from agent</button>}
           <button type="button" className={buttonClass} onClick={() => setAdding(true)}>Add case</button>
           <InstantTooltip label={hasUnsavedChanges ? `Save as Dataset v${(latest?.version ?? 0) + 1} for the next Eval Run.` : 'No unsaved changes.'}>
             <span className="inline-flex">
@@ -1447,6 +1577,19 @@ export function CasesSection({ step, evaluation, mayEdit }: {
         >
           <AddCase step={step} evaluation={evaluation} cases={cases} evaluators={evaluators} onClose={() => setAdding(false)} />
         </FormDialog>
+      )}
+      {importing === true && (
+        <ImportFromAgentDialog
+          title="Import Eval Cases from the Agent"
+          items={agentCases.data?.cases.filter((evalCase) => evalCase.archived === false) ?? []}
+          isLoading={agentCases.isLoading}
+          itemLabel={(evalCase) => <>
+            <span className="font-medium">{evalCase.name}</span>{' '}
+            <span className="text-muted-foreground">({evalCase.expectedOutput === null ? 'input only' : evalCase.expectation})</span>
+          </>}
+          onImport={(chosen) => importCases.mutateAsync(chosen)}
+          onClose={() => setImporting(false)}
+        />
       )}
       {mayEdit && selectedCases.length > 0 && !settingEvaluators && (
         <div className="flex items-center gap-2 text-xs">
@@ -1878,15 +2021,6 @@ export function parseBudgetUsd(text: string): number | null {
   return text.trim() !== '' && Number.isFinite(budget) && budget > 0 ? budget : null;
 }
 
-export function parsePreviousStepOutputs(text: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return typeof parsed === 'object' && parsed !== null && Array.isArray(parsed) === false ? parsed as Record<string, unknown> : null;
-  } catch {
-    return null;
-  }
-}
-
 const ENV_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 interface EnvRow { key: string; value: string }
@@ -2014,38 +2148,21 @@ function AgentTrialEnv({ step, mayEdit }: { step: Extract<EvaluationSubject, { k
  * its estimate; Start asks the person to confirm the cap (D15). Prepared and
  * started in one go.
  */
-export function StartEvalRunControls({ step, definitionVersion, datasets, cases, agentSuiteSubject, agentSuiteEntryStep = false, onStarted }: {
+export function StartEvalRunControls({ step, definitionVersion, datasets, cases, onStarted }: {
   step: EvaluationSubject;
   definitionVersion: number | null;
   datasets: StepEvaluation['datasets'];
   cases: readonly EvalCase[];
-  /** This step's Agent, when the step has one — lets it run the Agent's own suite (ADR-0029 D10). */
-  agentSuiteSubject?: EvaluationSubject;
-  agentSuiteEntryStep?: boolean;
   onStarted?: () => void;
 }) {
   const [trialsText, setTrialsText] = React.useState('3');
   const [budgetText, setBudgetText] = React.useState('');
   const [confirming, setConfirming] = React.useState(false);
-  const [suiteFromAgent, setSuiteFromAgent] = React.useState(false);
-  const [previousStepOutputsText, setPreviousStepOutputsText] = React.useState('{}');
   const trials = parseTrialsPerCase(trialsText);
   const budgetUsd = parseBudgetUsd(budgetText);
-  // Falls back to `step` so the hook is always called the same way; unused unless suiteFromAgent reads it below.
-  const agentDatasets = useStepDatasets(agentSuiteSubject ?? step);
-  const suiteDatasets = suiteFromAgent && agentSuiteSubject !== undefined ? agentDatasets : datasets;
-  const [nextDataset] = suiteDatasets.data?.datasets ?? [];
-  const casesUnsaved = suiteFromAgent ? false : hasUnsavedCases(cases, nextDataset);
-  const previousStepOutputsNeeded = suiteFromAgent && agentSuiteEntryStep === false;
-  const previousStepOutputs = previousStepOutputsNeeded ? parsePreviousStepOutputs(previousStepOutputsText) : undefined;
-  const previousStepOutputsInvalid = previousStepOutputsNeeded && previousStepOutputs === null;
-  const estimate = useEvalRunEstimate(
-    step,
-    definitionVersion,
-    nextDataset !== undefined && casesUnsaved === false && previousStepOutputsInvalid === false ? trials : null,
-    suiteFromAgent,
-    previousStepOutputs ?? undefined,
-  );
+  const [nextDataset] = datasets.data?.datasets ?? [];
+  const casesUnsaved = hasUnsavedCases(cases, nextDataset);
+  const estimate = useEvalRunEstimate(step, definitionVersion, nextDataset !== undefined && casesUnsaved === false ? trials : null);
   const budget: BudgetChoice = budgetUsd === null
     ? { kind: 'auto', suggestedUsd: estimate.data?.suggestedBudgetUsd ?? null }
     : { kind: 'set', budgetUsd };
@@ -2056,8 +2173,6 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
       ...(definitionVersion === null ? {} : { definitionVersion }),
       trialsPerCase: trials ?? undefined,
       ...(budgetUsd === null ? {} : { budgetUsd }),
-      ...(suiteFromAgent ? { suiteFromAgent: true } : {}),
-      ...(previousStepOutputs !== undefined && previousStepOutputs !== null ? { suiteFromAgentPreviousStepOutputs: previousStepOutputs } : {}),
     });
     const confirmedBudgetUsd = budget.kind === 'set' ? budget.budgetUsd : budget.suggestedUsd ?? undefined;
     return mediforce.evaluation.startRun({ evalRunId: prepared.evalRun.id, confirmedBudgetUsd });
@@ -2076,41 +2191,17 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
         <label className="flex items-center gap-1">Budget $
           <input type="number" min={0} step={0.01} className={cn(inputClass, 'w-24')} placeholder="auto" value={budgetText} onChange={(event) => setBudgetText(event.target.value)} />
         </label>
-        {agentSuiteSubject !== undefined && (
-          <label className="flex basis-full items-center gap-1 sm:basis-auto">
-            <input type="checkbox" checked={suiteFromAgent} onChange={(event) => setSuiteFromAgent(event.target.checked)} data-testid="eval-run-agent-suite" />
-            Run the Agent's suite
-          </label>
-        )}
-        {agentSuiteSubject !== undefined && (
-          <span className="basis-full text-muted-foreground">Reads the Dataset, Evaluators and Acceptance Criteria from this step's Agent instead of its own.</span>
-        )}
-        {previousStepOutputsNeeded && (
-          <label className="flex basis-full flex-col gap-1">
-            <span>Previous step outputs for these trials — the Agent's Eval Cases carry none, since this is not the entry step</span>
-            <textarea
-              rows={3}
-              className={cn(inputClass, 'w-full font-mono text-xs', previousStepOutputsInvalid ? 'border-destructive' : '')}
-              value={previousStepOutputsText}
-              onChange={(event) => setPreviousStepOutputsText(event.target.value)}
-              data-testid="eval-run-agent-suite-previous-step-outputs"
-            />
-            {previousStepOutputsInvalid && <span className="text-destructive">Must be a JSON object.</span>}
-          </label>
-        )}
         {estimateLabel !== null && (
           <span className="tabular-nums text-muted-foreground" data-testid="eval-run-estimate">{estimateLabel}</span>
         )}
         <button
           type="button"
           className={primaryButtonClass}
-          disabled={trials === null || casesUnsaved || nextDataset === undefined || previousStepOutputsInvalid || start.isPending || (budgetUsd === null && estimate.isPlaceholderData)}
+          disabled={trials === null || casesUnsaved || nextDataset === undefined || start.isPending || (budgetUsd === null && estimate.isPlaceholderData)}
           onClick={() => { start.reset(); setConfirming(true); }}
         >Start</button>
         <span className={nextDataset === undefined || casesUnsaved ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'} data-testid="eval-run-dataset">
-          {nextDataset === undefined
-            ? (suiteFromAgent ? "This step's Agent has no saved Eval Dataset yet." : 'Save your cases to run.')
-            : casesUnsaved ? `Save your cases to run: Dataset v${nextDataset.version} is behind the list.` : `Runs Dataset v${nextDataset.version} (${nextDataset.caseIds.length} case(s)).`}
+          {nextDataset === undefined ? 'Save your cases to run.' : casesUnsaved ? `Save your cases to run: Dataset v${nextDataset.version} is behind the list.` : `Runs Dataset v${nextDataset.version} (${nextDataset.caseIds.length} case(s)).`}
         </span>
         {trials === null && <span className="text-destructive">Trials per case must be a whole number from 1 to 10.</span>}
         {estimate.error instanceof Error && <span className="text-destructive" data-testid="eval-run-estimate-error">{estimate.error.message}</span>}
@@ -2136,7 +2227,7 @@ export function StartEvalRunControls({ step, definitionVersion, datasets, cases,
  * the workflow's `run` verb; signing a qualification from a report is its
  * `edit` verb.
  */
-export function EvalRunsSection({ step, definitionVersion, data, datasets, cases, agentSuiteSubject, agentSuiteEntryStep, mayRun, runReason }: {
+export function EvalRunsSection({ step, definitionVersion, data, datasets, cases, mayRun, runReason }: {
   step: EvaluationSubject;
   /**
    * The workflow version whose step a new run runs. Its finished runs are
@@ -2150,9 +2241,6 @@ export function EvalRunsSection({ step, definitionVersion, data, datasets, cases
   datasets: StepEvaluation['datasets'];
   /** The Step's live Eval Cases: a run takes the saved Dataset, so it waits while they differ. */
   cases: readonly EvalCase[];
-  /** This step's Agent, when the step has one (ADR-0029 D10). */
-  agentSuiteSubject?: EvaluationSubject;
-  agentSuiteEntryStep?: boolean;
   mayRun: boolean;
   runReason: string | undefined;
 }) {
@@ -2179,7 +2267,7 @@ export function EvalRunsSection({ step, definitionVersion, data, datasets, cases
   return (
     <Section title="Eval Runs">
       {step.kind === 'agent' && <AgentTrialEnv step={step} mayEdit={mayRun} />}
-      {mayRun && <StartEvalRunControls step={step} definitionVersion={definitionVersion} datasets={datasets} cases={cases} agentSuiteSubject={agentSuiteSubject} agentSuiteEntryStep={agentSuiteEntryStep} />}
+      {mayRun && <StartEvalRunControls step={step} definitionVersion={definitionVersion} datasets={datasets} cases={cases} />}
       {waiting.map((run) => <StartEvalRunCard key={run.prepared.evalRunId} step={step} prepared={run.prepared} otherVersion={run.otherVersion} mayRun={mayRun} runReason={runReason} />)}
       {data.isLoading ? <Loading /> : runs.length === 0 ? (
         <p className="text-sm text-muted-foreground">{step.kind === 'agent' ? 'No Eval Runs of this agent yet.' : `No Eval Runs of v${definitionVersion} yet.`}</p>

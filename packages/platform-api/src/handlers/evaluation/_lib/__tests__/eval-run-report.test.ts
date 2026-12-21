@@ -22,7 +22,7 @@ function run(overrides: Partial<EvalRun> = {}): EvalRun {
     comparisonId: null,
     fingerprint: null,
     acceptanceCriteria: null,
-    mcpPolicy: {}, env: {}, previousStepOutputs: null, estimate: { perTrialUsd: null, totalUsd: null, basis: 'unknown', sampleSize: 0 },
+    mcpPolicy: {}, env: {}, estimate: { perTrialUsd: null, totalUsd: null, basis: 'unknown', sampleSize: 0 },
     budgetUsd: 5, spentUsd: 0, status: 'completed', createdBy: 'a', createdAt: '2026-09-23T08:00:00.000Z', startedAt: null, completedAt: null, acceptance: null,
     ...overrides,
   };

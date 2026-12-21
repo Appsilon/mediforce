@@ -212,7 +212,7 @@ async function startTrial(scope: CallerScope, run: EvalRun, trial: EvalTrial, ev
       stepId: trialStepId(run),
       evalRunId: run.id,
       triggerPayload: evalCase.input.triggerPayload,
-      variables: run.previousStepOutputs ?? evalCase.input.previousStepOutputs,
+      variables: evalCase.input.previousStepOutputs,
       ...(evalCase.input.previousRun === undefined ? {} : { previousRun: evalCase.input.previousRun }),
       workspaceStartCommit: evalCase.workspaceSeedCommit,
       createdBy: run.createdBy,

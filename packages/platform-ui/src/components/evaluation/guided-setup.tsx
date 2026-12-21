@@ -56,13 +56,11 @@ const PROMPTS = {
  * An empty subject's Evaluation: set it up in four guided stages, the
  * assistant drafting each, or by hand on the usual tabs.
  */
-export function SetupChoice({ step, evaluation, onGuided, onManual, onRunAgentSuite }: {
+export function SetupChoice({ step, evaluation, onGuided, onManual }: {
   step: EvaluationSubject;
   evaluation: StepEvaluation;
   onGuided: () => void;
   onManual: () => void;
-  /** Opens straight to the "Run the Agent's suite" checkbox; given only when this step can use it (ADR-0029 D10). */
-  onRunAgentSuite?: () => void;
 }) {
   const runs = step.kind === 'agent' ? loadedAgentProductionRuns(evaluation).length : loadedAgentRuns(evaluation).length;
   const runPages = step.kind === 'agent' ? evaluation.agentProductionRuns : evaluation.agentRuns;
@@ -87,13 +85,6 @@ export function SetupChoice({ step, evaluation, onGuided, onManual, onRunAgentSu
           <span className="text-sm text-muted-foreground">Add cases and Evaluators yourself.</span>
           <span className="text-sm font-semibold text-primary">Open →</span>
         </button>
-        {onRunAgentSuite !== undefined && (
-          <button type="button" className={choiceClass} data-testid="evaluation-setup-agent-suite" onClick={onRunAgentSuite}>
-            <span className="text-lg font-semibold">Run the Agent's suite</span>
-            <span className="text-sm text-muted-foreground">Reuse this step's Agent's own Dataset, Evaluators and Acceptance Criteria instead of building new ones.</span>
-            <span className="text-sm font-semibold text-primary">Open →</span>
-          </button>
-        )}
       </div>
       {runPages.data !== undefined && (
         <p className="text-xs text-muted-foreground" data-testid="evaluation-setup-detected">
@@ -272,15 +263,12 @@ function SummaryCard({ label, value, detail, warn, onEdit }: { label: string; va
  * against, and Save — the criteria if changed, the cases as a new Dataset
  * version if unsaved — or Save, then start an Eval Run once its budget is confirmed.
  */
-function ReviewStage({ step, definitionVersion, evaluation, mayEdit, mayRun, agentSuiteSubject, agentSuiteEntryStep, onStage, onSaved, onDone }: {
+function ReviewStage({ step, definitionVersion, evaluation, mayEdit, mayRun, onStage, onSaved, onDone }: {
   step: EvaluationSubject;
   definitionVersion: number | null;
   evaluation: StepEvaluation;
   mayEdit: boolean;
   mayRun: boolean;
-  /** This step's Agent, when the step has one (ADR-0029 D10). */
-  agentSuiteSubject?: EvaluationSubject;
-  agentSuiteEntryStep?: boolean;
   onStage: (stage: SetupStage) => void;
   onSaved: () => void;
   onDone: (section: 'runs' | null) => void;
@@ -394,8 +382,6 @@ function ReviewStage({ step, definitionVersion, evaluation, mayEdit, mayRun, age
             definitionVersion={definitionVersion}
             datasets={evaluation.datasets}
             cases={cases}
-            agentSuiteSubject={agentSuiteSubject}
-            agentSuiteEntryStep={agentSuiteEntryStep}
             onStarted={() => onDone('runs')}
           />
           <button type="button" className={buttonClass} onClick={() => onDone(null)}>Not now</button>
@@ -454,7 +440,7 @@ function StageFooter({ back, next, skip }: { back: React.ReactNode; next: { labe
  * kept for going back to it. Every stage writes as the tabs do; only Summary saves the cases as a
  * Dataset version and sets the Acceptance Criteria.
  */
-export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema, mayEdit, editReason, mayRun, runReason, agentSuiteSubject, agentSuiteEntryStep, stage, savedSnapshot, onStage, onSaved, onExit }: {
+export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema, mayEdit, editReason, mayRun, runReason, stage, savedSnapshot, onStage, onSaved, onExit }: {
   step: EvaluationSubject;
   definitionVersion: number | null;
   evaluation: StepEvaluation;
@@ -463,9 +449,6 @@ export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema,
   editReason: string | undefined;
   mayRun: boolean;
   runReason: string | undefined;
-  /** This step's Agent, when the step has one (ADR-0029 D10). */
-  agentSuiteSubject?: EvaluationSubject;
-  agentSuiteEntryStep?: boolean;
   stage: SetupStage;
   /** `setupSnapshot` as Summary last saved it, null before the first save. */
   savedSnapshot: string | null;
@@ -569,7 +552,7 @@ export function GuidedSetup({ step, definitionVersion, evaluation, outputSchema,
                   ? <p role="alert" className="text-xs text-destructive">Could not load the Acceptance Criteria.</p>
                   : <p className="text-sm text-muted-foreground">Loading…</p>
               ) : (
-                <ReviewStage step={step} definitionVersion={definitionVersion} evaluation={evaluation} mayEdit={mayEdit} mayRun={mayRun} agentSuiteSubject={agentSuiteSubject} agentSuiteEntryStep={agentSuiteEntryStep} onStage={onStage} onSaved={() => onSaved(setupSnapshot(evaluation))} onDone={onExit} />
+                <ReviewStage step={step} definitionVersion={definitionVersion} evaluation={evaluation} mayEdit={mayEdit} mayRun={mayRun} onStage={onStage} onSaved={() => onSaved(setupSnapshot(evaluation))} onDone={onExit} />
               )}
             </div>
           )}

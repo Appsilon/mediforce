@@ -21,7 +21,7 @@ type Section =
   | 'drift'
   | 'comparisons'
   | `qualification:${number | 'runnable'}`
-  | `estimate:${number}:${number}:${boolean}:${string}`
+  | `estimate:${number}:${number}`
   | `comparison:${string}`;
 
 const STEP_AGENT_RUNS_PAGE = 20;
@@ -47,6 +47,15 @@ export function useStepEvaluators(step: EvaluationSubject) {
   return useQuery({
     queryKey: sectionKey(step, 'evaluators'),
     queryFn: () => mediforce.evaluation.listEvaluators(step),
+    retry: stopRetryOn4xx,
+  });
+}
+
+/** The Step's live Eval Cases. */
+export function useStepCases(step: EvaluationSubject) {
+  return useQuery({
+    queryKey: sectionKey(step, 'cases'),
+    queryFn: () => mediforce.evaluation.listCases(step),
     retry: stopRetryOn4xx,
   });
 }
@@ -126,21 +135,13 @@ export function useWorkflowValidation(namespace: string, workflowName: string) {
  * while the trial count is not valid; the last estimate stays shown while the
  * next one loads.
  */
-export function useEvalRunEstimate(
-  step: EvaluationSubject,
-  definitionVersion: number | null,
-  trialsPerCase: number | null,
-  suiteFromAgent = false,
-  suiteFromAgentPreviousStepOutputs?: Record<string, unknown>,
-) {
+export function useEvalRunEstimate(step: EvaluationSubject, definitionVersion: number | null, trialsPerCase: number | null) {
   return useQuery({
-    queryKey: sectionKey(step, `estimate:${definitionVersion ?? 0}:${trialsPerCase ?? 0}:${suiteFromAgent}:${JSON.stringify(suiteFromAgentPreviousStepOutputs ?? null)}`),
+    queryKey: sectionKey(step, `estimate:${definitionVersion ?? 0}:${trialsPerCase ?? 0}`),
     queryFn: () => mediforce.evaluation.estimateRun({
       ...step,
       ...(definitionVersion === null ? {} : { definitionVersion }),
       trialsPerCase: trialsPerCase!,
-      ...(suiteFromAgent ? { suiteFromAgent: true } : {}),
-      ...(suiteFromAgentPreviousStepOutputs !== undefined ? { suiteFromAgentPreviousStepOutputs } : {}),
     }),
     enabled: trialsPerCase !== null,
     placeholderData: keepPreviousData,

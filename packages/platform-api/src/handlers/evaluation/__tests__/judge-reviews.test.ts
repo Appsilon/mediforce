@@ -37,7 +37,7 @@ describe('reviewJudgeVerdict', () => {
       comparisonId: null,
       fingerprint: null,
       acceptanceCriteria: { minPassRate: 1 },
-      mcpPolicy: {}, env: {}, previousStepOutputs: null, estimate: { perTrialUsd: null, totalUsd: null, basis: 'unknown', sampleSize: 0 },
+      mcpPolicy: {}, env: {}, estimate: { perTrialUsd: null, totalUsd: null, basis: 'unknown', sampleSize: 0 },
       budgetUsd: 5, spentUsd: 0, status: 'completed', createdBy: 'author-1', createdAt: '2026-10-01T08:00:00.000Z', startedAt: null, completedAt: null, acceptance: null,
     };
     trial = {

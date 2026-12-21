@@ -3,11 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { AgentRunChangeNote, EvaluationStatusStrip, CasesSection, EvalRunsSection, DriftAlert, EvaluatorsSection, caseFromFile, datasetDrift, toEvaluatorName } from '../step-evaluation-sections';
 
 const verdicts = vi.hoisted((): Record<string, 'positive' | 'negative'> => ({}));
-const agentSuiteDatasets = vi.hoisted(() => ({ data: undefined as { datasets: unknown[] } | undefined }));
+const agentEvaluators = vi.hoisted(() => ({ data: undefined as { evaluators: unknown[] } | undefined, isLoading: false }));
+const agentCases = vi.hoisted(() => ({ data: undefined as { cases: unknown[] } | undefined, isLoading: false }));
 
 vi.mock('@/hooks/use-step-evaluation', () => ({
   useEvalRunEstimate: () => ({ data: undefined, isError: false, isPlaceholderData: false, error: null }),
-  useStepDatasets: (subject: { kind: string }) => (subject.kind === 'agent' ? agentSuiteDatasets : { data: undefined }),
+  useStepEvaluators: (subject: { kind: string }) => (subject.kind === 'agent' ? agentEvaluators : { data: undefined, isLoading: false }),
+  useStepCases: (subject: { kind: string }) => (subject.kind === 'agent' ? agentCases : { data: undefined, isLoading: false }),
   useAgentRunIo: (agentRunId: string | null) => ({
     isError: false,
     error: null,
@@ -26,6 +28,7 @@ vi.mock('@/hooks/use-step-evaluation', () => ({
   }),
   useStepEvaluationMutation: (_step: unknown, mutationFn: (value: unknown) => unknown) => ({
     mutate: (value: unknown) => { void mutationFn(value); },
+    mutateAsync: (value: unknown) => Promise.resolve(mutationFn(value)),
     isPending: false,
     error: null,
     reset: () => undefined,
@@ -221,6 +224,38 @@ describe('EvaluatorsSection', () => {
     expect(within(dialog).getByTestId('evaluator-form')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByTestId('evaluator-dialog')).toBeNull();
+  });
+
+  describe('importing from the Agent', () => {
+    const agentSubject = { kind: 'agent', namespace: 'acme', agentId: 'drafting-agent' } as const;
+
+    it('offers no "Import from agent" button when the step has no in-workspace Agent', () => {
+      render(<EvaluatorsSection step={step} data={{ isLoading: false, data: { evaluators: [] } } as never} mayEdit={true} />);
+      expect(screen.queryByRole('button', { name: 'Import from agent' })).toBeNull();
+    });
+
+    it('copies the chosen Evaluators onto the step, labelled as imported, decoupled from the Agent\'s own', () => {
+      agentEvaluators.data = {
+        evaluators: [
+          { id: 'e-1', name: 'grades-match-ctcae', latest: { rule: 'Grades match CTCAE.', check: { kind: 'llm_judge', model: 'm', rubric: 'r', minConfidence: 0.8 } }, archived: false },
+          { id: 'e-2', name: 'archived-one', latest: { rule: 'x', check: { kind: 'code', runtime: 'python', source: 'pass' } }, archived: true },
+        ],
+      };
+      render(<EvaluatorsSection step={step} data={{ isLoading: false, data: { evaluators: [] } } as never} mayEdit={true} agentSubject={agentSubject} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Import from agent' }));
+
+      const dialog = screen.getByTestId('import-from-agent-dialog');
+      expect(within(dialog).queryByText('archived-one')).toBeNull();
+      fireEvent.click(within(dialog).getByRole('checkbox'));
+      fireEvent.click(within(dialog).getByRole('button', { name: /Import/ }));
+
+      expect(evaluation.createEvaluator).toHaveBeenCalledWith(expect.objectContaining({
+        name: 'grades-match-ctcae',
+        rule: 'Grades match CTCAE.',
+        check: { kind: 'llm_judge', model: 'm', rubric: 'r', minConfidence: 0.8 },
+        origin: 'agent',
+      }));
+    });
   });
 });
 
@@ -751,6 +786,47 @@ describe('Adding an Eval Case by hand', () => {
     expect(caseFromFile('{"events": []}')).toEqual({ error: expect.stringContaining('neither a case') });
     expect(caseFromFile('{"triggerPayload": {}, "previousStepOutputs": {}}')).toEqual({ values: { input: expect.any(String) } });
   });
+
+  describe('importing from the Agent', () => {
+    const agentSubject = { kind: 'agent', namespace: 'acme', agentId: 'drafting-agent' } as const;
+
+    it('offers no "Import from agent" button when the step has no in-workspace Agent', () => {
+      render(<CasesSection step={step} evaluation={withCases([])} mayEdit={true} />);
+      expect(screen.queryByRole('button', { name: 'Import from agent' })).toBeNull();
+    });
+
+    it('copies the chosen case onto the step, input and all, grading it by the step\'s own Evaluators', () => {
+      agentCases.data = {
+        cases: [{
+          id: 'ac-1', name: 'Agent case', archived: false,
+          input: { triggerPayload: { studyId: 'CDISCPILOT01' }, previousStepOutputs: {} },
+          expectedOutput: { grade: 4 }, expectation: 'positive', comparison: 'exact', agreementInstructions: null,
+          evaluatorIds: ['agent-evaluator-id'], split: 'dev', containsProductionData: true,
+        }],
+      };
+      render(<CasesSection step={step} evaluation={withCases([])} mayEdit={true} agentSubject={agentSubject} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Import from agent' }));
+
+      const dialog = screen.getByTestId('import-from-agent-dialog');
+      fireEvent.click(within(dialog).getByRole('checkbox'));
+      fireEvent.click(within(dialog).getByRole('button', { name: /Import/ }));
+
+      expect(evaluation.createCase).toHaveBeenCalledWith({
+        ...step,
+        name: 'Agent case',
+        input: { triggerPayload: { studyId: 'CDISCPILOT01' }, previousStepOutputs: {} },
+        workspaceSeedCommit: null,
+        expectedOutput: { grade: 4 },
+        expectation: 'positive',
+        comparison: 'exact',
+        agreementInstructions: null,
+        evaluatorIds: null,
+        split: 'dev',
+        containsProductionData: true,
+        origin: 'agent',
+      });
+    });
+  });
 });
 
 describe('Saving a Dataset', () => {
@@ -940,71 +1016,6 @@ describe('Starting an Eval Run', () => {
     expect(startButton().disabled).toBe(false);
   });
 
-  it('offers no "Run the Agent\'s suite" checkbox when the step cannot use one', () => {
-    renderRuns([], []);
-
-    expect(screen.queryByTestId('eval-run-agent-suite')).toBeNull();
-  });
-
-  describe('running the Agent\'s suite (ADR-0029 D10)', () => {
-    const agentSuiteSubject = { kind: 'agent', namespace: 'acme', agentId: 'drafting-agent' } as const;
-    const renderWithAgentSuite = (cases: unknown[], datasets: unknown[], entryStep = true) => render(
-      <EvalRunsSection
-        step={step}
-        definitionVersion={1}
-        data={{ isLoading: false, data: { evalRuns: [] } } as never}
-        datasets={{ data: { datasets } } as never}
-        cases={cases as never}
-        agentSuiteSubject={agentSuiteSubject}
-        agentSuiteEntryStep={entryStep}
-        mayRun={true}
-        runReason={undefined}
-      />,
-    );
-
-    it("stays locked, naming the Agent, while its suite is checked but it has no saved Dataset", () => {
-      agentSuiteDatasets.data = undefined;
-      renderWithAgentSuite([], []);
-      fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
-
-      expect(startButton().disabled).toBe(true);
-      expect(screen.getByTestId('eval-run-dataset').textContent).toBe("This step's Agent has no saved Eval Dataset yet.");
-    });
-
-    it("unlocks Start from the Agent's own Dataset even though the step has no cases of its own", () => {
-      agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
-      renderWithAgentSuite([], []);
-      expect(startButton().disabled).toBe(true); // unchecked still runs the step's own (empty) suite
-
-      fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
-
-      expect(startButton().disabled).toBe(false);
-      expect(screen.getByTestId('eval-run-dataset').textContent).toBe('Runs Dataset v2 (2 case(s)).');
-    });
-
-    describe('on a non-entry step', () => {
-      it('asks for previousStepOutputs, and blocks Start on invalid JSON', () => {
-        agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
-        renderWithAgentSuite([], [], false);
-        fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
-        expect(startButton().disabled).toBe(false);
-
-        fireEvent.change(screen.getByTestId('eval-run-agent-suite-previous-step-outputs'), { target: { value: 'not json' } });
-
-        expect(startButton().disabled).toBe(true);
-      });
-
-      it('unlocks Start once previousStepOutputs is a JSON object', () => {
-        agentSuiteDatasets.data = { datasets: [{ ...agentSuiteSubject, id: 'agent-d-1', version: 2, caseIds: ['a', 'b'] }] };
-        renderWithAgentSuite([], [], false);
-        fireEvent.click(screen.getByTestId('eval-run-agent-suite'));
-
-        fireEvent.change(screen.getByTestId('eval-run-agent-suite-previous-step-outputs'), { target: { value: '{"extractedAes": []}' } });
-
-        expect(startButton().disabled).toBe(false);
-      });
-    });
-  });
 });
 
 describe('Sorting and filtering the tables', () => {

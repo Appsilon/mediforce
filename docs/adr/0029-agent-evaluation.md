@@ -162,24 +162,24 @@ point at.
    gave it — its image now or in any of its versions — so the next save gives
    it the new Agent's.
 
-10. **A Step that changes its Agent may still run the Agent's suite.**
-    _Added 2026-12-09._ Such a Step may prepare an Eval Run whose Evaluators,
-    Eval Cases and Acceptance Criteria are read from the Agent and frozen on
-    the run, exactly as a Step's own are; its `fingerprint` and target stay
-    the Step's own, so the verdict is the Step's own, replacing decision 8's
-    inherited one. No column on `eval_runs` says the suite came from the
-    Agent: every Evaluator and Eval Case row still carries its owner
-    (decision 1), never reassigned or hard-deleted, so a run's `caseIds` and
-    `evaluators` trace back to it without a new field. Refused unless the
-    Step is the workflow's first step: an Agent's Eval Case carries only
-    `triggerPayload` (decision 4), never `previousStepOutputs`. A different
-    Agent, or a new version of it, since prepare invalidates the run, as
-    today (decision 3). (Issue
-    [#1552](https://github.com/Appsilon/mediforce/issues/1552).)
-    _Amended 2026-12-18: a non-entry Step may give `suiteFromAgentPreviousStepOutputs`
-    instead of being refused — the `previousStepOutputs` every trial runs with,
-    frozen onto `eval_runs.previousStepOutputs` (null on every other run) and
-    read in place of the Agent's own Eval Case's empty one._
+10. **A Step that changes its Agent imports from the Agent's suite instead of
+    rebuilding it.** _Added 2026-12-09; redesigned 2026-12-18 from running the
+    Agent's suite in place to a one-time copy, after review._ The Evaluators
+    and Eval Cases tabs of such a Step each offer "Import from agent", opening
+    a picker over the Agent's own (Evaluators: name, type, rule; Eval Cases:
+    name and whether it expects an output). The chosen ones are copied as new
+    rows the Step owns (decision 1) — same `rule`/`check` for an Evaluator,
+    same `input`/`expectedOutput`/`expectation`/`comparison`/
+    `agreementInstructions`/`split` for an Eval Case — with `origin: 'agent'`,
+    shown in the UI as imported from the Agent. The copy starts decoupled: a
+    later edit to the Step's copy, or to the Agent's own, never reaches the
+    other. An imported case always starts from an empty workspace
+    (`workspaceSeedCommit: null`) and is graded by every one of the Step's
+    Evaluators (`evaluatorIds: null`), since the Agent's `evaluatorIds` name
+    its own Evaluators, not the Step's. Eval Runs are never affected: they
+    read only the Step's own Dataset, Evaluators and Acceptance Criteria, as
+    for any Step (decision 8's inherited verdict, when it applies, is
+    unaffected). (Issue [#1552](https://github.com/Appsilon/mediforce/issues/1552).)
 
 ## Considered options
 

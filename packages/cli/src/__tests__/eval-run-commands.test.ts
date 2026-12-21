@@ -128,30 +128,6 @@ describe('mediforce eval runs', () => {
     expect(output.stderrLines.join('\n')).toContain(`${variantFile} is not valid JSON`);
   });
 
-  it('run-prepare --agent-suite --agent-suite-previous-step-outputs reads the mapping from a JSON file', async () => {
-    const mappingFile = join(mkdtempSync(join(tmpdir(), 'eval-agent-suite-')), 'previous-step-outputs.json');
-    writeFileSync(mappingFile, JSON.stringify({ extractedAes: [{ term: 'Sepsis' }] }));
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(OUTPUT, 201));
-    const argv = [...STEP_ARGV, '--agent-suite', '--agent-suite-previous-step-outputs', mappingFile, ...BASE];
-    expect(await evalRunPrepareCommand({ argv, env: ENV, output: captureOutput() })).toBe(0);
-
-    expect(JSON.parse(String(fetchSpy.mock.calls[0]![1]?.body))).toMatchObject({
-      suiteFromAgent: true, suiteFromAgentPreviousStepOutputs: { extractedAes: [{ term: 'Sepsis' }] },
-    });
-  });
-
-  it('run-prepare --agent-suite-previous-step-outputs names the file when it is not a JSON object', async () => {
-    const mappingFile = join(mkdtempSync(join(tmpdir(), 'eval-agent-suite-')), 'previous-step-outputs.json');
-    writeFileSync(mappingFile, JSON.stringify(['not', 'an', 'object']));
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    const output = captureOutput();
-    const argv = [...STEP_ARGV, '--agent-suite', '--agent-suite-previous-step-outputs', mappingFile, ...BASE];
-    expect(await evalRunPrepareCommand({ argv, env: ENV, output })).not.toBe(0);
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(output.stderrLines.join('\n')).toContain(`${mappingFile} must be a JSON object`);
-  });
-
   it('run-start sends the confirmed budget', async () => {
     const running = { ...OUTPUT.evalRun, status: 'running' };
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ ...OUTPUT, evalRun: running }));
