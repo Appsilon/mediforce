@@ -198,4 +198,49 @@ test.describe('Assistant panels History', () => {
       await expect(panelCase.input(panel)).toBeEnabled();
     });
   }
+
+  test('New workflow: saving links the conversation to it; another workflow\'s restores read-only', async ({ page }) => {
+    test.setTimeout(120_000);
+    trackPageErrors(page);
+    const suffix = randomUUID().slice(0, 8);
+    const workflowName = `e2e-history-new-${suffix}`;
+    const question = `New workflow question ${randomUUID()}`;
+    const reply = `New workflow answer ${suffix}.`;
+    await scriptOpenRouter(question, [PLAN, { content: reply }]);
+    const elsewhere = `New workflow elsewhere ${randomUUID()}`;
+    await scriptOpenRouter(elsewhere, [{ content: `Elsewhere answer ${suffix}.` }]);
+    await askAs(page, `/api/workflow-assistant?namespace=${EVALUATION_WORKSPACE}`, {
+      messages: [{ role: 'user', content: elsewhere }],
+      workflowDefinition: workflow(`e2e-history-other-${suffix}`),
+      workflowName: `e2e-history-other-${suffix}`,
+    });
+
+    await page.goto(`/${EVALUATION_WORKSPACE}/workflows/new`);
+    await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 20_000 });
+    const panel = page.locator('[data-tour="assistant-pane"]');
+    const input = panel.getByPlaceholder('Ask AI to build your workflow…');
+
+    // A conversation filed under another workflow reads, but would relink on save, so it does not continue.
+    await panel.getByRole('button', { name: 'History' }).click();
+    const history = panel.getByRole('region', { name: 'Conversation history' });
+    await history.getByRole('button', { name: new RegExp(`^${elsewhere}`) }).click();
+    await expect(panel.getByText(/open it there to continue/)).toBeVisible();
+    await expect(input).toBeDisabled();
+    await panel.getByRole('button', { name: 'New chat' }).click();
+
+    await input.fill(question);
+    await input.press('Enter');
+    await expect(panel.getByText(reply)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByPlaceholder('Add a Workflow Name…').fill(workflowName);
+    await page.getByPlaceholder('Add a workflow description…').fill('Linked to its conversation');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByPlaceholder(/e\.g\. Added AI review step/i).fill('v1');
+    await page.getByRole('button', { name: /publish workflow/i }).click();
+    await page.waitForURL(new RegExp(`/workflows/${workflowName}/?$`), { timeout: 20_000 });
+
+    const list = await page.request.get(`/api/assistant-conversations?namespace=${EVALUATION_WORKSPACE}&kind=workflow`);
+    const { conversations } = (await list.json()) as { conversations: Array<{ title: string; workflowName: string | null }> };
+    expect(conversations.find((conversation) => conversation.title === question)?.workflowName).toBe(workflowName);
+  });
 });

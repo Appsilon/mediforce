@@ -94,6 +94,19 @@ describe('assistant conversations', () => {
     expect(continued).toBe(agentConversationId);
   });
 
+  it('fills a missing workflow only on a Workflow Assistant conversation', async () => {
+    const { ada } = scopes();
+    const reply = async () => ({ reply: 'Ok.' });
+    const { conversationId: workflowChat } = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'workflow', messages: [question] }, reply);
+    const { conversationId: agentChat } = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'evaluation', agentId: 'agent-1', messages: [question] }, reply);
+
+    await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'workflow', workflowName: 'intake', conversationId: workflowChat, messages: [question] }, reply);
+    await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'evaluation', workflowName: 'intake', stepId: 'review', conversationId: agentChat, messages: [question] }, reply);
+
+    expect((await getAssistantConversation({ namespace: 'alpha', id: workflowChat! }, ada)).conversation.workflowName).toBe('intake');
+    expect((await getAssistantConversation({ namespace: 'alpha', id: agentChat! }, ada)).conversation).toMatchObject({ agentId: 'agent-1', workflowName: null, stepId: null });
+  });
+
   it('does not recreate a conversation deleted while its turn runs, and still returns the reply', async () => {
     const { ada } = scopes();
     const { conversationId } = await saveAssistantConversation(ada, { namespace: 'alpha', kind: 'agent', messages: [question] }, async () => ({ reply: 'Hi.' }));

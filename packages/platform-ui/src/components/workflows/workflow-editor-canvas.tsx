@@ -832,7 +832,11 @@ export function WorkflowEditorCanvas({
     setAssistantPlan(null);
     setAssistantAnswers({});
     assistantRetryRef.current = null;
-    setAssistantRestored(conversation === null ? null : { linkedTo: linkedElsewhere(conversation, workflowName === undefined ? {} : { workflowName }) });
+    // On /workflows/new any linked workflow is another one: saving would try to relink it.
+    const linkedTo = conversation === null ? null
+      : workflowName !== undefined ? linkedElsewhere(conversation, { workflowName })
+      : conversation.workflowName === null ? null : `workflow '${conversation.workflowName}'`;
+    setAssistantRestored(conversation === null ? null : { linkedTo });
     setAssistantHistoryOpen(false);
   }, [workflowName]);
 
