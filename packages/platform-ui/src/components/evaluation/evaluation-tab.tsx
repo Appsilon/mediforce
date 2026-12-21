@@ -108,7 +108,7 @@ function isEmptySubject(evaluation: ReturnType<typeof useStepEvaluation>): boole
  * page's `header`, which stays over every mode, Guided setup opens the setup
  * from the tabs and Manual setup leaves it for them.
  */
-export function StepEvaluation({ header, step, definitionVersion, outputSchema, currentModel, currentPrompt, mayEdit, editReason, mayRun, runReason, pickedHere = false }: {
+export function StepEvaluation({ header, step, definitionVersion, outputSchema, currentModel, currentPrompt, mayEdit, editReason, mayRun, runReason, agentSubject, pickedHere = false }: {
   header: React.ReactNode;
   step: EvaluationSubject;
   definitionVersion: number | null;
@@ -120,6 +120,8 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
   editReason: string | undefined;
   mayRun: boolean;
   runReason: string | undefined;
+  /** This step's Agent, when it is one of this workspace's own — lets its Evaluators and Eval Cases be imported. */
+  agentSubject?: EvaluationSubject;
   /** The subject was picked on the open page, rather than opened from the URL. */
   pickedHere?: boolean;
 }) {
@@ -175,7 +177,17 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
   }
   if (setupMode.setup === null && mayEdit === true) {
     if (empty === undefined) return frame(<p className="text-sm text-muted-foreground">Loading…</p>, null);
-    if (empty === true) return frame(<SetupChoice step={step} evaluation={evaluation} onGuided={() => setupMode.go('brief')} onManual={() => setupMode.manual(null)} />, null);
+    if (empty === true) {
+      return frame(
+        <SetupChoice
+          step={step}
+          evaluation={evaluation}
+          onGuided={() => setupMode.go('brief')}
+          onManual={() => setupMode.manual(null)}
+        />,
+        null,
+      );
+    }
   }
   return frame(
     <div className="space-y-4">
@@ -213,7 +225,7 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
             <EvalRunsSection step={step} definitionVersion={definitionVersion} data={evaluation.runs} datasets={evaluation.datasets} cases={evaluation.cases.data?.cases ?? []} mayRun={mayRun} runReason={runReason} />
           </Tabs.Content>
           <Tabs.Content value="cases" forceMount className="p-4 data-[state=inactive]:hidden">
-            <CasesSection step={step} evaluation={evaluation} mayEdit={mayEdit} />
+            <CasesSection step={step} evaluation={evaluation} mayEdit={mayEdit} agentSubject={agentSubject} />
           </Tabs.Content>
           <Tabs.Content value="evaluators" forceMount className="p-4 data-[state=inactive]:hidden">
             <EvaluatorsSection
@@ -222,6 +234,7 @@ export function StepEvaluation({ header, step, definitionVersion, outputSchema, 
               mayEdit={mayEdit}
               editReason={editReason}
               stepOutputSchema={outputSchema}
+              agentSubject={agentSubject}
             />
           </Tabs.Content>
           <Tabs.Content value="optimization" forceMount className="p-4 data-[state=inactive]:hidden">
@@ -288,6 +301,10 @@ export function EvaluationTab({ handle, workflowName, runnableVersion, mayEdit, 
   const agentDefinition = useAgentDefinition(selected?.agentId);
   const currentModel = selected?.agent?.model ?? agentDefinition.data?.agent.foundationModel;
   const currentPrompt = selected?.agent?.prompt ?? '';
+  // This workspace's own Agent, so its Evaluators and Eval Cases may be imported onto the step.
+  const agentSubject: EvaluationSubject | undefined = selected?.agentId === undefined || agentDefinition.data?.agent.namespace !== handle
+    ? undefined
+    : { kind: 'agent', namespace: handle, agentId: selected.agentId };
 
   const [pickedHere, setPickedHere] = React.useState(false);
   const select = (next: { version?: number; step?: string }) => {
@@ -376,6 +393,7 @@ export function EvaluationTab({ handle, workflowName, runnableVersion, mayEdit, 
       editReason={editReason}
       mayRun={mayRun}
       runReason={runReason}
+      agentSubject={agentSubject}
       pickedHere={pickedHere}
     />
   );

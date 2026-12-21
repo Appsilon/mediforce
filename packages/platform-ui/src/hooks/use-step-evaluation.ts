@@ -51,6 +51,15 @@ export function useStepEvaluators(step: EvaluationSubject) {
   });
 }
 
+/** The Step's live Eval Cases. */
+export function useStepCases(step: EvaluationSubject) {
+  return useQuery({
+    queryKey: sectionKey(step, 'cases'),
+    queryFn: () => mediforce.evaluation.listCases(step),
+    retry: stopRetryOn4xx,
+  });
+}
+
 /**
  * Every Evaluator the Step ever had, archived ones too, with all their
  * versions — what an Eval Run froze may since have been archived.

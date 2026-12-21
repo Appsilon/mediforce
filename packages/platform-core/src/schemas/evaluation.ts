@@ -88,8 +88,8 @@ export function describeEvaluationSubject(subject: EvaluationSubject): string {
     : `step '${subject.stepId}' of '${subject.workflowName}'`;
 }
 
-/** Who put a thing there: a person, or the Evaluation Assistant's proposal a person accepted. */
-export const EvaluationOriginSchema = z.enum(['user', 'assistant']);
+/** Who put a thing there: a person, the Evaluation Assistant's proposal a person accepted, or an import of the step's Agent's own Evaluator/Eval Case. */
+export const EvaluationOriginSchema = z.enum(['user', 'assistant', 'agent']);
 
 /** A Step's context of use (D16). Every write is a new version. */
 export const EvaluationBriefSchema = EvaluationOwnerSchema.extend({
