@@ -58,6 +58,17 @@ function contract(name: string, factory: () => Promise<AssistantConversationRepo
       expect((await repo.get('acme', 'uid-ada', 'c-1'))?.messages).toEqual(thread);
     });
 
+    it('fills a missing agent link on update and never overwrites one', async () => {
+      const thread = [{ role: 'user' as const, content: 'Again?' }];
+      await repo.save(record('c-1'));
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread)).toBe(true);
+      expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBeNull();
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, 'grader')).toBe(true);
+      expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBe('grader');
+      expect(await repo.updateMessages('acme', 'uid-ada', 'c-1', thread, 'other-agent')).toBe(true);
+      expect((await repo.get('acme', 'uid-ada', 'c-1'))?.agentId).toBe('grader');
+    });
+
     it('never reads, overwrites or deletes another user\'s or workspace\'s row', async () => {
       await repo.save(record('c-1'));
       expect(await repo.updateMessages('acme', 'uid-bob', 'c-1', [])).toBe(false);
