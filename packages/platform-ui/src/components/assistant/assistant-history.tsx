@@ -163,7 +163,8 @@ export function AssistantHistory({ namespace, kind, scope, filter, activeId, onS
           <ChevronLeft className="h-4 w-4" />
         </button>
         <h2 className="flex-1 text-sm font-semibold">History</h2>
-        {filter !== undefined && (
+        {/* No options (a new workflow): rows still name their link, but there is nothing to narrow by. */}
+        {filter !== undefined && filter.options.length > 0 && (
           <>
             <label htmlFor={filterId} className="text-xs text-muted-foreground">{filter.label}</label>
             <select id={filterId} className={cn(selectBase, 'w-auto max-w-[11rem]')} value={choice} onChange={(event) => setChoice(event.target.value)}>

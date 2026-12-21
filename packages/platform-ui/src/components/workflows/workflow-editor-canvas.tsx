@@ -1270,12 +1270,12 @@ export function WorkflowEditorCanvas({
               <AssistantHistory
                 namespace={namespace}
                 kind="workflow"
-                filter={workflowName === undefined ? undefined : {
+                filter={{
                   link: 'workflowName',
                   label: 'Workflow',
                   allLabel: 'All workflows',
                   noneLabel: 'No workflow',
-                  options: [{ value: workflowName, label: workflowName }],
+                  options: workflowName === undefined ? [] : [{ value: workflowName, label: workflowName }],
                   defaultValue: workflowName,
                 }}
                 activeId={assistantConversationId}
