@@ -32,6 +32,7 @@ import type {
   UserDirectoryService,
   UserProfileRepository,
   WorkflowAssistantInstructionsRepository,
+  AssistantConversationRepository,
   WorkflowSecretsRepository,
   AutoJoinRule,
   DriftSettings,
@@ -71,6 +72,7 @@ import { AuthorizedWorkflowDefinitionRepository } from './authorized-workflow-de
 import { AuthorizedWorkflowRunRepository } from './authorized-workflow-run-repository';
 import { AuthorizedWorkflowSecretRepository } from './authorized-workflow-secret-repository';
 import { AuthorizedWorkflowAssistantInstructionsRepository } from './authorized-workflow-assistant-instructions-repository';
+import { AuthorizedAssistantConversationRepository } from './authorized-assistant-conversation-repository';
 import { AuthorizedWorkspaceSecretRepository } from './authorized-workspace-secret-repository';
 
 /**
@@ -101,6 +103,7 @@ export interface CallerScopeServices {
   readonly namespaceRepo: NamespaceRepository;
   readonly userProfileRepo: UserProfileRepository;
   readonly assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
+  readonly assistantConversationRepo: AssistantConversationRepository;
   readonly credentialsRepo: CredentialsRepository;
   readonly personalAccessTokenRepo: PersonalAccessTokenRepository;
   readonly webhookRepo: WebhookRepository;
@@ -187,6 +190,10 @@ export function createCallerScope(
     assistantInstructions: new AuthorizedWorkflowAssistantInstructionsRepository(
       caller,
       services.assistantInstructionsRepo,
+    ),
+    assistantConversations: new AuthorizedAssistantConversationRepository(
+      caller,
+      services.assistantConversationRepo,
     ),
     triggers: new AuthorizedTriggerRepository(caller, services.triggerRepo),
 

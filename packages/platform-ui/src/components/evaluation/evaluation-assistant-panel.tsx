@@ -162,6 +162,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
 }) {
   const defaultModel = useDefaultModel(step.namespace);
   const [messages, setMessages] = React.useState<PanelMessage[]>([]);
+  const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [input, setInput] = React.useState('');
   const [pending, setPending] = React.useState(false);
   const [activity, setActivity] = React.useState<Activity>(IDLE_ACTIVITY);
@@ -209,6 +210,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           role: message.role,
           content: [message.content, ...(message.proposals ?? []).map(({ proposal }) => `[proposal: ${JSON.stringify(proposal)}]`)].join('\n'),
         })),
+        ...(conversationId === undefined ? {} : { conversationId }),
         ...(assistantModel === undefined ? {} : { model: assistantModel }),
         ...(Number(unattendedBudget) > 0 ? { unattendedBudgetUsd: Number(unattendedBudget) } : {}),
       }, {
@@ -217,6 +219,7 @@ export function EvaluationAssistantPanel({ step, definitionVersion, outputSchema
           setActivity(turnActivity);
         },
       });
+      setConversationId(result.conversationId);
       if (result.preparedEvalRuns.length > 0 || result.startedEvalRuns.length > 0) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.evaluation.subject(step) });
       }

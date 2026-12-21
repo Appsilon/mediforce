@@ -2,6 +2,7 @@ import {
   PostgresAgentEventRepository,
   PostgresUserProfileRepository,
   PostgresWorkflowAssistantInstructionsRepository,
+  PostgresAssistantConversationRepository,
   PostgresCredentialsRepository,
   PostgresPersonalAccessTokenRepository,
   PostgresWebhookRepository,
@@ -75,6 +76,7 @@ import type {
   PersonalAccessTokenRepository,
   WebhookRepository,
   WorkflowAssistantInstructionsRepository,
+  AssistantConversationRepository,
   WorkflowSecretsRepository,
 } from '@mediforce/platform-core';
 import {
@@ -162,6 +164,7 @@ export interface PlatformServices {
   namespaceRepo: NamespaceRepository;
   userProfileRepo: UserProfileRepository;
   assistantInstructionsRepo: WorkflowAssistantInstructionsRepository;
+  assistantConversationRepo: AssistantConversationRepository;
   credentialsRepo: CredentialsRepository;
   personalAccessTokenRepo: PersonalAccessTokenRepository;
   /** Outbound event webhooks (ADR-0033): subscriptions and the delivery outbox. */
@@ -328,6 +331,8 @@ export function getPlatformServices(): PlatformServices {
   const userProfileRepo: UserProfileRepository = new PostgresUserProfileRepository(pg);
   const assistantInstructionsRepo: WorkflowAssistantInstructionsRepository =
     new PostgresWorkflowAssistantInstructionsRepository(pg);
+  const assistantConversationRepo: AssistantConversationRepository =
+    new PostgresAssistantConversationRepository(pg);
   const credentialsRepo: CredentialsRepository = new PostgresCredentialsRepository(pg);
   const personalAccessTokenRepo: PersonalAccessTokenRepository =
     new PostgresPersonalAccessTokenRepository(pg);
@@ -500,6 +505,7 @@ export function getPlatformServices(): PlatformServices {
     namespaceRepo,
     userProfileRepo,
     assistantInstructionsRepo,
+    assistantConversationRepo,
     credentialsRepo,
     personalAccessTokenRepo,
     webhookRepo,

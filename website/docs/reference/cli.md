@@ -137,7 +137,9 @@ See [Container images](../images/) for which path to take.
 | `system prune-images [--dry-run]` | Delete workflow-built images nothing needs any more (also run daily by the heartbeat) |
 | `system credits --namespace` | Model credit remaining |
 | `email status` | Which mail transport is configured, and its from address (needs a deployment admin's token or the system API key) |
-| `assistant ask <message> --definition` | Ask the workflow assistant about a canvas |
+| `assistant ask <message> --definition [--conversation-id]` | Ask the workflow assistant about a canvas; `--conversation-id` continues a saved conversation |
+| `assistant conversations-list --namespace [--kind] [--workflow-name] [--step-id] [--agent-id]` | Your saved assistant conversations, newest first (needs a personal access token) |
+| `assistant conversations-get\|conversations-delete <id> --namespace` | Read or delete one of your saved assistant conversations |
 | `processes agent-events <run-id>` | Agent events for a run |
 
 :::note Never point the CLI at production by accident

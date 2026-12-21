@@ -478,6 +478,7 @@ export function WorkflowEditorCanvas({
   }, [selectedStepId, saveSnapshot, editedTransitions, editedSteps]);
 
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [assistantConversationId, setAssistantConversationId] = useState<string | undefined>(undefined);
   const [assistantInput, setAssistantInput] = useState('');
   const [assistantModel, setAssistantModel] = useState<string | undefined>(undefined);
   const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);
@@ -674,9 +675,11 @@ export function WorkflowEditorCanvas({
           workflowDefinition: assistantWorkflowDefinition(),
           // A trigger attaches to a saved workflow, so the assistant needs to know whether this canvas is a version of one.
           ...(workflowName === undefined ? {} : { workflowName }),
+          ...(assistantConversationId === undefined ? {} : { conversationId: assistantConversationId }),
         },
         { namespace, signal: controller.signal },
       );
+      setAssistantConversationId(result.conversationId);
       const applied = result.toolCalls
         ? applyAssistantToolCalls(result.toolCalls)
         : { summary: '', error: null, steps: null };
@@ -732,7 +735,7 @@ export function WorkflowEditorCanvas({
       assistantAbortRef.current = null;
       setAssistantLoading(false);
     }
-  }, [assistantMessages, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls]);
+  }, [assistantMessages, assistantConversationId, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls]);
 
   /**
    * Sending a message plans first, then builds. The plan is one short call: it

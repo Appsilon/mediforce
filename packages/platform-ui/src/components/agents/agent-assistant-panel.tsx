@@ -227,6 +227,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
 }) {
   const defaultModel = useDefaultModel(namespace);
   const [messages, setMessages] = React.useState<PanelMessage[]>([]);
+  const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [input, setInput] = React.useState('');
   const [pending, setPending] = React.useState(false);
   const [steps, setSteps] = React.useState<ActivityStep[]>([]);
@@ -276,6 +277,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
       const result = await mediforce.agents.askAssistant({
         namespace,
         messages: thread.map((entry) => ({ role: entry.role, content: entry.content })),
+        ...(conversationId === undefined ? {} : { conversationId }),
         ...(assistantModel === undefined ? {} : { model: assistantModel }),
       }, {
         signal: controller.signal,
@@ -291,6 +293,7 @@ export function AgentAssistantPanel({ namespace, open, onToggleOpen, onActivityC
           }
         },
       });
+      setConversationId(result.conversationId);
       setMessages([...thread, {
         role: 'assistant',
         content: result.reply,

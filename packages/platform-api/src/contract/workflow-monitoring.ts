@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ProcessInstanceSchema } from '@mediforce/platform-core';
+import { ConversationIdSchema } from './assistant-conversations';
 
 /**
  * Contract for `GET /api/workflow-monitoring/stats` — per-step run count,
@@ -110,10 +111,13 @@ export const AskWorkflowMonitoringAssistantInputSchema = z.object({
     content: z.string().max(20_000),
   })).min(1).max(100),
   model: z.string().min(1).optional(),
+  conversationId: ConversationIdSchema.optional(),
 });
 
 export const AskWorkflowMonitoringAssistantOutputSchema = z.object({
   reply: z.string(),
+  /** The saved conversation this turn went into; absent for an apiKey caller. */
+  conversationId: z.string().optional(),
 });
 
 /** One step of a turn in progress, streamed while the assistant works. */

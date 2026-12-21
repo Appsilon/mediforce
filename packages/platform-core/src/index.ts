@@ -713,6 +713,9 @@ export type {
   UserProfileRepository,
   WorkflowAssistantInstructions,
   WorkflowAssistantInstructionsRepository,
+  AssistantConversationRepository,
+  ListAssistantConversationsOptions,
+  SaveAssistantConversationRecord,
   CredentialsRepository,
   CreatePersonalAccessTokenRecord,
   PersonalAccessTokenRepository,
@@ -732,6 +735,20 @@ export type {
 export { formatRoleGrant } from './interfaces/index';
 
 export { encodeCursor, decodeCursor } from './cursors/cursor';
+export {
+  AssistantKindSchema,
+  AssistantConversationSummarySchema,
+  AssistantConversationSchema,
+  assistantConversationTitle,
+  encodeAssistantConversationCursor,
+  decodeAssistantConversationCursor,
+} from './schemas/assistant-conversation';
+export type {
+  AssistantKind,
+  AssistantConversationMessage,
+  AssistantConversationSummary,
+  AssistantConversation,
+} from './schemas/assistant-conversation';
 export {
   encodeAgentRunCursor,
   decodeAgentRunCursor,
