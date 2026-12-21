@@ -160,7 +160,7 @@
     @media (max-width: 639px) { .hero h1 { font-size: 1.25rem; } }
     @media (max-width: 359px) { .hero h1 { font-size: 1.0625rem; } }
     @media (min-width: 640px) {
-      .hero { padding: 8rem 0 6rem; }
+      .hero { padding: 6rem 0 4rem; }
       .hero h1 { font-size: 2rem; }
     }
     @media (min-width: 1024px) {
@@ -193,10 +193,8 @@
     .section { padding: 5rem 0; }
     .section--alt { background: var(--bg-dark); }
     .walkthrough .container { text-align: center; }
-    .workflow-diagram .container { text-align: center; }
-    .workflow-diagram .section-subtitle { margin-left: auto; margin-right: auto; }
-    .diagram-figure { max-width: 44rem; margin: 2.5rem auto 0; }
-    .diagram-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 0.75rem; cursor: zoom-in; }
+    .diagram-note { margin-top: 1rem; font-size: 0.875rem; color: var(--text-60); }
+    .diagram-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
     .walkthrough .section-subtitle { margin-left: auto; margin-right: auto; }
     .walkthrough .btn { margin-top: 2rem; }
     .section-label {
@@ -482,56 +480,6 @@
     }
     @media (min-width: 640px) { .showcase-text h2 { font-size: 1.75rem; } }
     .showcase-text p { font-size: 0.9375rem; color: var(--text-60); line-height: 1.75; }
-    .showcase-img {
-      width: 100%;
-      height: auto;
-      border-radius: 0.75rem;
-      border: 1px solid var(--border);
-      box-shadow: 0 8px 40px rgba(0,0,0,0.09);
-      display: block;
-      cursor: zoom-in;
-    }
-
-    /* ── Image modal ── */
-    .img-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: rgba(0,0,0,0.82);
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      cursor: zoom-out;
-    }
-    .img-modal.is-open { display: flex; }
-    .img-modal img {
-      max-width: 100%;
-      max-height: 90vh;
-      border-radius: 0.75rem;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
-      cursor: default;
-      display: block;
-    }
-    .img-modal-close {
-      position: fixed;
-      top: 1.25rem;
-      right: 1.25rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.2);
-      color: #fff;
-      font-size: 1.25rem;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
-    }
-    .img-modal-close:hover { background: rgba(255,255,255,0.22); }
 
     /* ── Video embed ── */
     .video-section { padding: 4rem 0; }
@@ -556,7 +504,7 @@
 
     /* Mobile navigation injected by nav.js */
   </style>
-  <link rel="stylesheet" href="../../theme.css?v=68154e4b" />
+  <link rel="stylesheet" href="../../theme.css?v=27158018" />
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -582,7 +530,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </div>
     </div>
   </header>
-  <script src="../../nav.js?v=f63efa2b" defer></script>
+  <script src="../../nav.js?v=6c9ab5e7" defer></script>
 
   <!-- Hero -->
   <section class="hero">
@@ -605,17 +553,36 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </a>
       </div>
-      <div class="hero-preview">
-        <img
-          src="submission-docs-workflow.webp"
-          alt="Mediforce workflow diagram for collecting submission documents from stakeholders"
-          width="1800"
-          height="905"
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </div>
+      <figure class="wf-figure">
+        <noscript><img src="workflow-diagram.webp" alt="Workflow diagram of the submission document chase, showing which steps are scripts, agents and human decisions" width="1600" height="1600" style="max-width: 44rem; width: 100%; height: auto" /></noscript>
+        <script type="application/json">{
+          "title": "The Submission Document Chase That Runs Itself",
+          "subtitle": "Ask every stakeholder team once, then let the workflow track who still owes you what.",
+          "alt": "Workflow diagram of the submission document chase, showing which steps are scripts, agents and human decisions",
+          "file": "mediforce-collecting-documents",
+          "view": {
+            "columns": [
+              [
+                {"id": "values", "who": "human", "title": "Provide deadlines, owners and other values"},
+                {"id": "fill", "who": "script", "title": "Fill email template"},
+                {"id": "check", "who": "human", "title": "Check email", "verdicts": [["ok", "Approve"], ["back", "Revise"]]},
+                {"id": "preview", "who": "action", "title": "Send preview to workflow owner"}
+              ],
+              [
+                {"id": "summary", "who": "action", "title": "Show approval summary"},
+                {"id": "approve", "who": "human", "title": "Approve sending to stakeholders", "verdicts": [["ok", "Approve"]]},
+                {"id": "send", "who": "action", "title": "Send email to all stakeholders"},
+                {"id": "verify", "who": "agent", "title": "Verify SFTP submissions"}
+              ],
+              [
+                {"id": "decide", "who": "human", "title": "Check files report and decide next action", "verdicts": [["plain", "Wait"], ["plain", "Remind"], ["plain", "Request fixes"]]}
+              ]
+            ],
+            "loops": [{"from": "check", "to": "values"}]
+          }
+        }</script>
+      </figure>
+      <p class="diagram-note">Scripts, agents and people each take the part they're best at. Read the <a href="https://www.appsilon.com/post/submission-document-chase" target="_blank" rel="noopener noreferrer">full write-up on the Appsilon blog</a>.</p>
     </div>
   </section>
 
@@ -639,14 +606,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </section>
 
-  <section class="section workflow-diagram">
+  <section class="section walkthrough">
     <div class="container">
-      <div class="section-label">The Workflow</div>
-      <h2 class="section-title">Every step, and who does it</h2>
-      <p class="section-subtitle">Scripts, agents and people each take the part they're best at. Click the diagram to see it full size, or read the <a href="https://www.appsilon.com/post/submission-document-chase" target="_blank" rel="noopener noreferrer">full write-up on the Appsilon blog</a>.</p>
-      <figure class="diagram-figure">
-        <img src="workflow-diagram.webp" alt="Workflow diagram of the submission document chase, showing which steps are scripts, agents and human decisions" class="showcase-img" width="1600" height="1600" loading="lazy" decoding="async" />
-      </figure>
+      <div class="section-label">In Mediforce</div>
+      <h2 class="section-title">Edit the workflow on a canvas or as code</h2>
+      <div class="hero-preview">
+        <img
+          src="submission-docs-workflow.webp"
+          alt="Mediforce workflow diagram for collecting submission documents from stakeholders"
+          width="1800"
+          height="905"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
     </div>
   </section>
 
@@ -856,6 +829,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </nav>
     </div>
   </footer>
-
+  <script src="../../workflow-diagram.js?v=f0b623e4"></script>
 </body>
 </html>

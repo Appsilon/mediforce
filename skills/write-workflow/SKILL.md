@@ -47,7 +47,8 @@ Keep it short:
    rejected, e.g. `review step: L3 human approval (not L4 auto) — output goes to a sponsor`.
    Flag the ones the user is most likely to want changed.
 3. **Checks** — pass / fail / skipped (why) per check.
-4. **MANUAL setup** — secrets, roles, tool-catalog entries, agents.
+4. **MANUAL setup** — secrets (names only, never a `secret set` command; see
+   design-workflow §5), roles, tool-catalog entries, agents.
 5. **Register** — design-workflow §5 command block filled with the user's
    values, placeholders for the rest, plus its pinned-default-version note.
 

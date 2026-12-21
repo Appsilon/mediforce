@@ -14,6 +14,8 @@
       label: 'Case Studies',
       href: 'case-studies/',
       children: [
+        { href: 'case-studies/cdisc-core-validation/', label: 'CDISC CORE Validation', isNew: true },
+        { href: 'case-studies/site-document-readiness/', label: 'Site Document Readiness', isNew: true },
         { href: 'case-studies/data-delivery/', label: 'Data Delivery' },
         { href: 'case-studies/collecting-documents/', label: 'Collecting Documents' },
         { href: 'case-studies/synthetic-sdtm/', label: 'Synthetic SDTM' },
@@ -44,11 +46,13 @@
 
   const chevronIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="header-dropdown-chevron"><polyline points="6 9 12 15 18 9"/></svg>';
 
+  const childLabel = c => c.isNew === true ? `${c.label} <span class="tag-new">New</span>` : c.label;
+
   const desktopLinks = LINKS.map(l => {
     if (l.children) {
       const active = groupActive(l);
       const items = l.children.map(c =>
-        `<a href="${p}${c.href}" class="header-dropdown-item${isActive(c.href) ? ' header-dropdown-item--active' : ''}">${c.label}</a>`
+        `<a href="${p}${c.href}" class="header-dropdown-item${isActive(c.href) ? ' header-dropdown-item--active' : ''}">${childLabel(c)}</a>`
       ).join('');
       return `<div class="header-dropdown">
         <a href="${p}${l.href}" class="header-link header-dropdown-trigger${active ? ' header-link--active' : ''}" aria-haspopup="true" aria-expanded="false">${l.label}${chevronIcon}</a>
@@ -62,7 +66,7 @@
   const mobileLinks = LINKS.map(l => {
     if (l.children) {
       const items = l.children.map(c =>
-        `<a href="${p}${c.href}" class="mobile-nav-sublink"${isActive(c.href) ? ' style="color:var(--accent,hsl(161 94% 30%));font-weight:600"' : ''}>${c.label}</a>`
+        `<a href="${p}${c.href}" class="mobile-nav-sublink"${isActive(c.href) ? ' style="color:var(--accent,hsl(161 94% 30%));font-weight:600"' : ''}>${childLabel(c)}</a>`
       ).join('');
       const label = l.href === undefined
         ? `<div class="mobile-nav-group-label">${l.label}</div>`
