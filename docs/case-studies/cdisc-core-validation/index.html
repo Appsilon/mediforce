@@ -445,6 +445,18 @@
     .who--image { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
     @media (max-width: 639px) { .time-table th, .time-table td { padding: 0.625rem 0.625rem; font-size: 0.8125rem; } .time-table .who { padding: 0.125rem 0.5rem; font-size: 0.75rem; } }
 
+
+    /* ── Building blocks stack ── */
+    .stack { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 2.5rem; }
+    .stack-layer { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0.75rem; width: 100%; padding: 0.875rem 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg); font-size: 0.9375rem; }
+    .stack-layer:nth-child(1) { width: 76%; } .stack-layer:nth-child(2) { width: 84%; } .stack-layer:nth-child(3) { width: 92%; }
+    .stack-layer:last-child { border-color: var(--accent); background: var(--accent-dim); }
+    .stack-layer strong { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; }
+    .stack-layer > span:last-child { color: var(--text-60); }
+    .stack-num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 9999px; background: var(--bg-3); font-size: 0.75rem; font-weight: 600; color: var(--text-70); }
+    .stack-reuse { max-width: 42rem; margin: 1.5rem auto 0; text-align: center; font-size: 0.9375rem; color: var(--text-70); }
+    @media (max-width: 639px) { .stack-layer, .stack-layer:nth-child(n) { width: 100%; grid-template-columns: auto 1fr; } .stack-layer > span:last-child { grid-column: 1 / -1; } }
+
     /* ── Run results ── */
     .run-stats { display: grid; gap: 1rem; margin-top: 2.5rem; }
     @media (min-width: 768px) { .run-stats { grid-template-columns: repeat(3, 1fr); } }
@@ -662,19 +674,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="time-grid">
         <div class="time-stat">
           <div class="time-value">10 minutes</div>
-          <p>for the agent step to start the Docker image, run CORE and write the report.</p>
+          <p>for the agent step to do Person 2’s work: start the Docker image, run CORE and write the report.</p>
           <p class="time-note">Measured over repeated runs on Mediforce. Uploading the files and reviewing the report aren’t included.</p>
         </div>
         <div class="time-table">
           <table>
             <thead><tr><th scope="col">Job</th><th scope="col">By hand</th><th scope="col">This workflow</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Gather the datasets</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
-              <tr><th scope="row">Set up the engine</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Docker image</span></td></tr>
-              <tr><th scope="row">Name and sort the files</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
-              <tr><th scope="row">Run CORE with the right options</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
-              <tr><th scope="row">Summarise the report and note what was skipped</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
-              <tr><th scope="row">Review and decide</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person</span></td></tr>
+              <tr><th scope="row">Gather the datasets</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 1</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 1</span></td></tr>
+              <tr><th scope="row">Set up the engine</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 2</span></td><td><span class="who who--image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Docker image</span></td></tr>
+              <tr><th scope="row">Name and sort the files</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 2</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Run CORE with the right options</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 2</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Summarise the report and note what was skipped</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 2</span></td><td><span class="who who--agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></svg>Agent</span></td></tr>
+              <tr><th scope="row">Review and decide</th><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 3</span></td><td><span class="who who--human"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Person 3</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -708,6 +720,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="section-label">The Building Blocks</div>
       <h2 class="section-title">Four pieces, each one reusable.</h2>
       <p class="section-subtitle">The tool, the instructions, the agent and the process are kept separate, so each can be changed or reused on its own. The snippets below are shortened.</p>
+
+      <div class="stack" role="list" aria-label="The four pieces, stacked">
+        <div class="stack-layer" role="listitem"><span class="stack-num">4</span><strong>Workflow</strong><span>The process around it: who uploads, who reviews, and the record of both.</span></div>
+        <div class="stack-layer" role="listitem"><span class="stack-num">3</span><strong>Agent</strong><span>Joins the image and the skill, and runs on its own.</span></div>
+        <div class="stack-layer" role="listitem"><span class="stack-num">2</span><strong>Skill</strong><span>The know-how, written down in plain text.</span></div>
+        <div class="stack-layer" role="listitem"><span class="stack-num">1</span><strong>Docker image</strong><span>The CORE engine and its database, pinned to one version.</span></div>
+      </div>
+      <p class="stack-reuse"><strong>Reuse them:</strong> The same image and skill can go into another workflow, such as a larger ADaM pipeline or a nightly check, without changing them.</p>
 
       <div class="showcase-layout">
         <div class="showcase-text">
