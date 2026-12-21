@@ -1,4 +1,5 @@
 import { and, desc, eq, getTableColumns, lt, or, sql } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import {
   AssistantConversationSchema,
   AssistantConversationSummarySchema,
@@ -6,6 +7,7 @@ import {
   encodeAssistantConversationCursor,
   parseRow,
   type AssistantConversation,
+  type AssistantConversationLinks,
   type AssistantConversationMessage,
   type AssistantConversationRepository,
   type AssistantConversationSummary,
@@ -34,6 +36,14 @@ function toConversation(row: Row): AssistantConversation {
 
 const owned = (namespace: string, uid: string) =>
   and(eq(assistantConversations.workspace, namespace), eq(assistantConversations.uid, uid));
+
+/** A set link is never replaced: each column keeps its value and only a null takes the new one. */
+function fill(links: AssistantConversationLinks) {
+  return {
+    ...(links.workflowName === undefined ? {} : { workflowName: sql`coalesce(${assistantConversations.workflowName}, ${links.workflowName})` }),
+    ...(links.agentId === undefined ? {} : { agentId: sql`coalesce(${assistantConversations.agentId}, ${links.agentId})` }),
+  };
+}
 
 export class PostgresAssistantConversationRepository implements AssistantConversationRepository {
   constructor(private readonly db: Database) {}
@@ -106,14 +116,19 @@ export class PostgresAssistantConversationRepository implements AssistantConvers
       });
   }
 
-  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], agentId?: string): Promise<boolean> {
+  async updateMessages(namespace: string, uid: string, id: string, messages: readonly AssistantConversationMessage[], links: AssistantConversationLinks = {}): Promise<boolean> {
+    return this.set(namespace, uid, id, { messages: [...messages], updatedAt: new Date(), ...fill(links) });
+  }
+
+  async fillLinks(namespace: string, uid: string, id: string, links: AssistantConversationLinks): Promise<boolean> {
+    // Always sets something, so a no-op fill still finds (and reports) the row.
+    return this.set(namespace, uid, id, { id, ...fill(links) });
+  }
+
+  private async set(namespace: string, uid: string, id: string, values: PgUpdateSetSource<typeof assistantConversations>): Promise<boolean> {
     const updated = await this.db
       .update(assistantConversations)
-      .set({
-        messages: [...messages],
-        updatedAt: new Date(),
-        ...(agentId === undefined ? {} : { agentId: sql`coalesce(${assistantConversations.agentId}, ${agentId})` }),
-      })
+      .set(values)
       .where(and(owned(namespace, uid), eq(assistantConversations.id, id)))
       .returning({ id: assistantConversations.id });
     return updated.length > 0;

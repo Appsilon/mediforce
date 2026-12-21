@@ -30,8 +30,8 @@ export interface AssistantTurn {
  * not recreated: the reply comes back without an id. Clients send the whole
  * thread every turn, so the saved messages are that thread plus the reply, not
  * an append. An apiKey caller has no uid: nothing is saved and no id comes
- * back. `agentOf` names the Agent a turn's output is about; it links a
- * conversation that has no agent yet and never relinks one.
+ * back. A continued Workflow Assistant turn's workflow, and the Agent `agentOf` names from its
+ * output, link a conversation that has none yet and never relink one.
  */
 export async function saveAssistantConversation<Output extends { reply?: string }>(
   scope: CallerScope,
@@ -57,7 +57,11 @@ export async function saveAssistantConversation<Output extends { reply?: string 
   const agentId = turn.agentId ?? agentOf?.(output);
   try {
     if (turn.conversationId !== undefined) {
-      const updated = await scope.assistantConversations.updateMessages(turn.namespace, id, messages, agentId ?? undefined);
+      const updated = await scope.assistantConversations.updateMessages(turn.namespace, id, messages, {
+        // Only a workflow chat gains a workflow; an agent chat continued from a step panel would get one without its step.
+        workflowName: turn.kind === 'workflow' ? turn.workflowName ?? undefined : undefined,
+        agentId: agentId ?? undefined,
+      });
       if (updated === false) return output;
     } else {
       await scope.assistantConversations.save({

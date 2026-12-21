@@ -13,7 +13,7 @@ import {
   uniqueSlug,
   validateWorkflowGraphAndReferences,
 } from '@mediforce/platform-core';
-import type { WorkflowDefinition, WorkflowStep } from '@mediforce/platform-core';
+import type { AssistantConversation, WorkflowDefinition, WorkflowStep } from '@mediforce/platform-core';
 import type { NewStepPayload } from '@/lib/control-mode';
 import { BlockPicker } from './block-picker';
 import { AuthoringPathsPopover } from './authoring-paths-popover';
@@ -43,6 +43,8 @@ import { WorkflowFilesPanel } from './workflow-files-panel';
 import { WorkflowRepoPanel } from './workflow-repo-panel';
 import { AssistantPlan, answersMessage } from './assistant-plan';
 import { AssistantResizeHandle, WORKFLOW_ASSISTANT_WIDTH_KEY, useAssistantWidth } from '@/components/assistant/assistant-width';
+import { AssistantConversationButtons, AssistantHistory, RestoredFromHistoryNote, linkedElsewhere } from '@/components/assistant/assistant-history';
+import { useInvalidateAssistantConversations } from '@/hooks/use-assistant-conversations';
 import { MarkdownPresentation } from '@/components/tasks/markdown-presentation';
 import { InstantTooltip } from '@/components/ui/instant-tooltip';
 import type { PlanWorkflowBuildOutput } from '@mediforce/platform-api/contract';
@@ -97,6 +99,8 @@ export interface WorkflowEditorCanvasProps {
     inputForNextRun: WorkflowDefinition['inputForNextRun'],
   ) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  /** The saved assistant conversation the panel is on, so the new-workflow page can link it to the workflow it registers. */
+  onAssistantConversationChange?: (conversation: { namespace: string; id: string } | undefined) => void;
   stepErrors?: Record<string, Record<string, string>>;
   /** Per agent step id, its evaluation in the version being edited — shown only while the step is as saved. */
   stepEvaluation?: Map<string, StepEvaluationMark>;
@@ -130,6 +134,7 @@ export function WorkflowEditorCanvas({
   renderSavePanel,
   onChange,
   onDirtyChange,
+  onAssistantConversationChange,
   stepErrors,
   stepEvaluation,
 }: WorkflowEditorCanvasProps) {
@@ -479,6 +484,9 @@ export function WorkflowEditorCanvas({
 
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
   const [assistantConversationId, setAssistantConversationId] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    onAssistantConversationChange?.(assistantConversationId === undefined || !namespace ? undefined : { namespace, id: assistantConversationId });
+  }, [assistantConversationId, namespace, onAssistantConversationChange]);
   const [assistantInput, setAssistantInput] = useState('');
   const [assistantModel, setAssistantModel] = useState<string | undefined>(undefined);
   const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);
@@ -497,6 +505,10 @@ export function WorkflowEditorCanvas({
   const [assistantUnread, setAssistantUnread] = useState(false);
   // Whether this workspace holds the key every assistant turn needs.
   const [assistantKeyMissing, setAssistantKeyMissing] = useState(false);
+  const [assistantHistoryOpen, setAssistantHistoryOpen] = useState(false);
+  const [assistantRestored, setAssistantRestored] = useState<{ linkedTo: string | null } | null>(null);
+  const assistantReadOnly = assistantRestored !== null && assistantRestored.linkedTo !== null;
+  const invalidateConversations = useInvalidateAssistantConversations(namespace ?? '');
   // The turn in flight, so the halt button can stop it.
   const assistantAbortRef = useRef<AbortController | null>(null);
   const assistantSendingRef = useRef(false);
@@ -680,6 +692,7 @@ export function WorkflowEditorCanvas({
         { namespace, signal: controller.signal },
       );
       setAssistantConversationId(result.conversationId);
+      if (result.conversationId !== undefined) invalidateConversations();
       const applied = result.toolCalls
         ? applyAssistantToolCalls(result.toolCalls)
         : { summary: '', error: null, steps: null };
@@ -735,7 +748,7 @@ export function WorkflowEditorCanvas({
       assistantAbortRef.current = null;
       setAssistantLoading(false);
     }
-  }, [assistantMessages, assistantConversationId, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls]);
+  }, [assistantMessages, assistantConversationId, assistantLoading, assistantModel, namespace, assistantWorkflowDefinition, applyAssistantToolCalls, invalidateConversations]);
 
   /**
    * Sending a message plans first, then builds. The plan is one short call: it
@@ -805,12 +818,27 @@ export function WorkflowEditorCanvas({
 
   const sendAssistantMessage = useCallback(async () => {
     const content = assistantInput.trim();
-    if (!content || assistantLoading || assistantPlanning || !namespace || assistantSendingRef.current) return;
+    if (!content || assistantLoading || assistantPlanning || !namespace || assistantSendingRef.current || assistantReadOnly) return;
     const nextMessages: AssistantMessage[] = [...assistantMessages, { role: 'user', content }];
     setAssistantMessages(nextMessages);
     setAssistantInput('');
     await planAndBuild(nextMessages);
-  }, [assistantMessages, assistantInput, assistantLoading, assistantPlanning, namespace, planAndBuild]);
+  }, [assistantMessages, assistantInput, assistantLoading, assistantPlanning, namespace, planAndBuild, assistantReadOnly]);
+
+  // A new chat or a restored thread replaces the conversation only; the canvas stays as it is.
+  const replaceAssistantConversation = useCallback((conversation: AssistantConversation | null) => {
+    setAssistantMessages(conversation === null ? [] : conversation.messages);
+    setAssistantConversationId(conversation?.id);
+    setAssistantPlan(null);
+    setAssistantAnswers({});
+    assistantRetryRef.current = null;
+    // On /workflows/new any linked workflow is another one: saving would try to relink it.
+    const linkedTo = conversation === null ? null
+      : workflowName !== undefined ? linkedElsewhere(conversation, { workflowName })
+      : conversation.workflowName === null ? null : `workflow '${conversation.workflowName}'`;
+    setAssistantRestored(conversation === null ? null : { linkedTo });
+    setAssistantHistoryOpen(false);
+  }, [workflowName]);
 
   // Re-runs the failed turn in place of its failure message, so the thread and the model's history carry the person's message once.
   const retryAssistantTurn = useCallback(() => {
@@ -1195,6 +1223,14 @@ export function WorkflowEditorCanvas({
                     </span>
                   </InstantTooltip>
                 )}
+                {namespace !== undefined && namespace !== '' && (
+                  <AssistantConversationButtons
+                    historyOpen={assistantHistoryOpen}
+                    onToggleHistory={() => setAssistantHistoryOpen((prev) => !prev)}
+                    onNew={() => replaceAssistantConversation(null)}
+                    disabled={assistantLoading || assistantPlanning}
+                  />
+                )}
                 <button
                   onClick={() => setAssistantSettingsOpen((prev) => !prev)}
                   className={cn(
@@ -1234,7 +1270,26 @@ export function WorkflowEditorCanvas({
                 )}
               </div>
             )}
-            <div ref={assistantScrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
+            {assistantHistoryOpen && namespace !== undefined && namespace !== '' && (
+              <AssistantHistory
+                namespace={namespace}
+                kind="workflow"
+                filter={{
+                  link: 'workflowName',
+                  label: 'Workflow',
+                  allLabel: 'All workflows',
+                  noneLabel: 'No workflow',
+                  options: workflowName === undefined ? [] : [{ value: workflowName, label: workflowName }],
+                  defaultValue: workflowName,
+                }}
+                activeId={assistantConversationId}
+                onSelect={replaceAssistantConversation}
+                onNew={() => replaceAssistantConversation(null)}
+                onBack={() => setAssistantHistoryOpen(false)}
+              />
+            )}
+            <div ref={assistantScrollRef} className={cn('flex-1 overflow-y-auto p-3 space-y-3', assistantHistoryOpen && 'hidden')}>
+              {assistantRestored !== null && <RestoredFromHistoryNote linkedTo={assistantRestored.linkedTo} />}
               {assistantMessages.length === 0 ? (
                 <div className="text-sm text-muted-foreground text-center py-6 space-y-3">
                   <p>Describe the workflow you want to build, or ask a question.</p>
@@ -1360,7 +1415,7 @@ export function WorkflowEditorCanvas({
                 />
               )}
             </div>
-            <div className="shrink-0 border-t p-3">
+            <div className={cn('shrink-0 border-t p-3', assistantHistoryOpen && 'hidden')}>
               <div className="flex items-end gap-2 rounded-lg border bg-muted/40 px-3 py-2">
                 <textarea
                   ref={assistantInputRef}
@@ -1373,13 +1428,13 @@ export function WorkflowEditorCanvas({
                     }
                   }}
                   rows={1}
-                  disabled={assistantLoading || assistantPlanning || !namespace}
+                  disabled={assistantLoading || assistantPlanning || !namespace || assistantReadOnly}
                   placeholder={namespace ? 'Ask AI to build your workflow…' : 'Save the workflow first'}
                   className="flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed max-h-48 overflow-y-auto leading-relaxed"
                 />
                 <button
                   onClick={() => void sendAssistantMessage()}
-                  disabled={assistantLoading || assistantPlanning || !namespace || assistantInput.trim().length === 0}
+                  disabled={assistantLoading || assistantPlanning || !namespace || assistantReadOnly || assistantInput.trim().length === 0}
                   className="shrink-0 pb-0.5 text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Send message to the assistant"
                 >

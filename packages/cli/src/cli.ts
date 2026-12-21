@@ -18,6 +18,7 @@ import { assistantInstructionsSetCommand } from './commands/assistant-instructio
 import {
   assistantConversationsDeleteCommand,
   assistantConversationsGetCommand,
+  assistantConversationsLinkCommand,
   assistantConversationsListCommand,
 } from './commands/assistant-conversations';
 import { workflowRegisterCommand } from './commands/workflow-register';
@@ -237,6 +238,7 @@ export const TREE: Record<string, BranchEntry> = {
       },
       'conversations-get': { description: 'Show one saved conversation with its messages', fn: assistantConversationsGetCommand },
       'conversations-delete': { description: 'Delete one saved conversation', fn: assistantConversationsDeleteCommand },
+      'conversations-link': { description: 'Link a saved conversation to the workflow or agent it created', fn: assistantConversationsLinkCommand },
     },
   },
   workflow: {

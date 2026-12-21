@@ -715,6 +715,7 @@ export type {
   WorkflowAssistantInstructionsRepository,
   AssistantConversationRepository,
   ListAssistantConversationsOptions,
+  AssistantConversationLinks,
   SaveAssistantConversationRecord,
   CredentialsRepository,
   CreatePersonalAccessTokenRecord,
