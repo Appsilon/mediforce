@@ -1,4 +1,4 @@
-import { mcpServersWithStatus, type AgentLogFormat, type PluginCapabilityMetadata } from '@mediforce/platform-core';
+import { mcpServersWithStatus, type AgentLogFormat, type OutputSchemaShape, type PluginCapabilityMetadata } from '@mediforce/platform-core';
 import {
   BaseContainerAgentPlugin,
   CONTAINER_DATA_MOUNT,
@@ -191,8 +191,8 @@ export class ClaudeCodeAgentPlugin extends BaseContainerAgentPlugin {
     return { args, promptDelivery: 'stdin' };
   }
 
-  getMockDockerArgs(stepId: string): string[] {
-    return mockAgentDockerArgs(stepId, 'mock-agent', JSON.stringify({ type: 'result', subtype: 'success', result: `Mock output for step ${stepId}` }));
+  getMockDockerArgs(stepId: string, outputSchema?: OutputSchemaShape): string[] {
+    return mockAgentDockerArgs(stepId, 'mock-agent', JSON.stringify({ type: 'result', subtype: 'success', result: `Mock output for step ${stepId}` }), outputSchema);
   }
 
   parseAgentOutput(rawStdout: string): string {

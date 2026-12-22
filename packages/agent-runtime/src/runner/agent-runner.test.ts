@@ -23,6 +23,7 @@ import type {
   ProcessConfig,
   AgentOutputEnvelope,
 } from '@mediforce/platform-core';
+import { MockAgentPlugin } from '../plugins/mock-agent-plugin';
 import { trace } from '@opentelemetry/api';
 import { RecordingTracerProvider } from '../testing/index';
 
@@ -797,6 +798,72 @@ describe('AgentRunner outputSchema (ADR-0023 D13)', () => {
     expect(result.status).toBe('completed');
     expect(result.fallbackReason).toBeNull();
     expect(seenContexts).toHaveLength(1);
+  });
+
+  it('completes a mocked step whose outputSchema has required keys, an enum and a nested object, with no LLM call', async () => {
+    const base = makeWorkflowContext({ autonomyLevel: 'L4' });
+    const llm = vi.fn<LlmClient['complete']>();
+    const context: WorkflowAgentContext = {
+      ...base,
+      llm: { complete: llm },
+      step: {
+        ...base.step,
+        agent: {
+          ...base.step.agent,
+          outputSchema: {
+            type: 'object',
+            required: ['classification', 'scriptFailedFlag', 'detail'],
+            properties: {
+              classification: { type: 'string', enum: ['pass', 'fail'] },
+              scriptFailedFlag: { type: 'boolean' },
+              detail: {
+                type: 'object',
+                required: ['reason'],
+                properties: { reason: { type: 'string' }, retries: { type: 'integer' } },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const result = await runner.runWithWorkflowStep(new MockAgentPlugin(), context);
+
+    expect(llm).not.toHaveBeenCalled();
+    expect(result.status).toBe('completed');
+    expect(result.fallbackReason).toBeNull();
+    expect(result.envelope?.result).toEqual({
+      classification: 'pass',
+      scriptFailedFlag: false,
+      detail: { reason: '', retries: 0 },
+      mock: true,
+      summary: 'Mock output for step step-1',
+    });
+  });
+
+  it('escalates a mocked result that still breaks outputSchema without reshaping it', async () => {
+    const plugin: StepExecutorPlugin = {
+      metadata: { name: 'mock-agent' } as StepExecutorPlugin['metadata'],
+      initialize: async () => {},
+      run: async (emit: EmitFn) => {
+        await emit({
+          type: 'result',
+          payload: makeValidEnvelope({ result: { mock: true, summary: 'Mock output for step step-1' } }),
+          timestamp: new Date().toISOString(),
+        });
+      },
+    };
+    const llm = vi.fn<LlmClient['complete']>();
+
+    const result = await runner.runWithWorkflowStep(plugin, { ...makeSchemaStepContext(), llm: { complete: llm } });
+
+    expect(llm).not.toHaveBeenCalled();
+    expect(result.fallbackReason).toBe('output_schema');
+    expect(result.errorMessage).toBe(
+      'result does not match agent.outputSchema: missing required keys: findings '
+      + '(mocked result, not reshaped — a mock run never calls an LLM)',
+    );
+    expect(statusEvents().some((payload) => payload.includes('mocked result, not reshaped'))).toBe(true);
   });
 
   function statusEvents(): string[] {
