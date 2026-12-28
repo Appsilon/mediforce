@@ -1,11 +1,12 @@
 /**
  * Strategy abstraction for Docker container execution.
  *
- * Two implementations:
+ * Three implementations:
  * - LocalDockerSpawnStrategy: spawns `docker run` as a child process (default)
  * - QueuedDockerSpawnStrategy: enqueues to BullMQ, worker executes on remote machine
+ * - KubernetesJobSpawnStrategy: runs each step as a Kubernetes Job
  *
- * The queued strategy is activated when REDIS_URL is set.
+ * `createDockerSpawnStrategy` picks one from SPAWN_MODE and REDIS_URL.
  */
 import { spawn } from 'node:child_process';
 import { appendFile, mkdir, stat } from 'node:fs/promises';
@@ -23,6 +24,7 @@ async function logFileSize(logFile: string | null): Promise<number> {
 }
 import { appendStageEntry, createLineStreamReader, formatAgentLogLine } from '@mediforce/platform-core';
 import type { AgentLogFormat } from '@mediforce/platform-core';
+import { createKubernetesJobSpawnStrategy } from './kubernetes-job-spawn-strategy';
 
 /**
  * How to get the image if it is not there. Either a git repo at a commit, or a
@@ -392,19 +394,28 @@ export class QueuedDockerSpawnStrategy implements DockerSpawnStrategy {
 let cachedStrategy: DockerSpawnStrategy | null = null;
 
 /**
- * Returns the appropriate spawn strategy based on environment.
+ * Picks the spawn strategy from the environment.
+ * - SPAWN_MODE=kuber → KubernetesJobSpawnStrategy (one Job per step)
  * - REDIS_URL set → QueuedDockerSpawnStrategy (BullMQ worker)
- * - Otherwise → LocalDockerSpawnStrategy (child process, current behavior)
+ * - Otherwise → LocalDockerSpawnStrategy (child process)
  */
-export function getDockerSpawnStrategy(): DockerSpawnStrategy {
-  if (cachedStrategy) return cachedStrategy;
-
-  if (process.env.REDIS_URL) {
-    console.log('[docker-strategy] Using queued strategy (BullMQ via REDIS_URL)');
-    cachedStrategy = new QueuedDockerSpawnStrategy();
-  } else {
-    cachedStrategy = new LocalDockerSpawnStrategy();
+export function createDockerSpawnStrategy(env: NodeJS.ProcessEnv): DockerSpawnStrategy {
+  const spawnMode = env.SPAWN_MODE === undefined || env.SPAWN_MODE === '' ? 'docker' : env.SPAWN_MODE;
+  if (spawnMode === 'kuber') {
+    console.log('[docker-strategy] Using Kubernetes strategy (SPAWN_MODE=kuber)');
+    return createKubernetesJobSpawnStrategy(env);
   }
+  if (spawnMode !== 'docker') {
+    throw new Error(`Unknown SPAWN_MODE "${spawnMode}". Expected one of: docker, kuber.`);
+  }
+  if (env.REDIS_URL !== undefined && env.REDIS_URL !== '') {
+    console.log('[docker-strategy] Using queued strategy (BullMQ via REDIS_URL)');
+    return new QueuedDockerSpawnStrategy();
+  }
+  return new LocalDockerSpawnStrategy();
+}
 
+export function getDockerSpawnStrategy(): DockerSpawnStrategy {
+  cachedStrategy ??= createDockerSpawnStrategy(process.env);
   return cachedStrategy;
 }

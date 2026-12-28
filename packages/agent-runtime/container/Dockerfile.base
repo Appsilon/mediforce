@@ -37,10 +37,13 @@ RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
 # Install OpenCode CLI, pinned for the same reason. The plugin reads which MCP
 # servers failed from OpenCode's log, whose format changed between 1.15 and 1.17.
+# Moved out of /root, which only root can enter: Kubernetes runs steps as uid 1000.
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 RUN curl -fsSL https://opencode.ai/install | bash -s -- --version ${OPENCODE_VERSION} \
-  && ln -s /root/.opencode/bin/opencode /usr/local/bin/opencode
+  && mv /root/.opencode /opt/opencode \
+  && chmod -R a+rX /opt/opencode \
+  && ln -s /opt/opencode/bin/opencode /usr/local/bin/opencode
 
 # Create standard directories
 RUN mkdir -p /workspace /output /data /plugin

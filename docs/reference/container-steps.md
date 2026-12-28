@@ -375,11 +375,16 @@ platform's own check.
 - **Local** (default) — `docker run` as a child process.
 - **Queued** (`REDIS_URL` set) — enqueued to the BullMQ `container-worker`,
   which may run on another machine.
+- **Kubernetes** (`SPAWN_MODE=kuber`) — each step is a Job, and its bind mounts
+  become mounts of a volume shared with the platform. It cannot build images, so
+  a step's image must already be in a registry. A step rides out up to two
+  minutes without the Kubernetes API or its own log. Set up by the chart in
+  [`deploy/`](../../deploy/README.md).
 
-Both write the step's activity log live, as the container produces lines. Which
-process does the writing differs — the orchestrator locally, the worker through
-the queue — so the *format* travels in the job payload (`lineFormat`) rather than
-as a callback, and both apply the same `formatAgentLogLine` from `platform-core`.
+All write the step's activity log live, as the container produces lines. Which
+process does the writing differs — the orchestrator locally and on
+Kubernetes, the worker through the queue — so the *format* travels in the job payload (`lineFormat`) rather than
+as a callback, and all apply the same `formatAgentLogLine` from `platform-core`.
 A build that happens before the container exists is bracketed with `stage`
 entries, so a cold image build reads as progress instead of an empty log.
 

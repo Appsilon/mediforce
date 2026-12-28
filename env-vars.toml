@@ -78,6 +78,7 @@ BOOT_REKICK_DELAY_MS = { label = "fixed", why = "5 s default; an override for a 
 CONTAINER_WORKER_URL = { label = "fixed", why = "defaults to http://container-worker:3001, the compose service" }
 CRON_SECRET = { label = "fixed", why = "the cron route also accepts PLATFORM_API_KEY" }
 DEPLOY_KEY_PATH = { label = "fixed", why = "container-worker compose mounts the host key at the default ~/.ssh/deploy_key (/root/.ssh/deploy_key); platform-ui mounts no key and prod never sets the var" }
+INTERNAL_APP_URL = { label = "fixed", why = "compose reaches itself on APP_BASE_URL; the Helm chart in deploy/ sets it to the Service" }
 MEDIFORCE_OTEL_EXPORT_ALL_SPANS = { label = "fixed", why = "off by default: only Mediforce spans are exported" }
 MEDIFORCE_OUTPUT_FILE_MAX_BYTES = { label = "fixed", why = "100 MiB default" }
 MEDIFORCE_REPO_HOSTS = { label = "fixed", why = "built-in DEFAULT_REPO_HOSTS; the var only adds hosts" }
@@ -86,6 +87,13 @@ OAUTH_STATE_SECRET = { label = "fixed", why = "falls back to PLATFORM_API_KEY" }
 OPENROUTER_API_KEY = { label = "fixed", why = "keys come from workspace and workflow secrets" }
 OPENROUTER_BASE_URL = { label = "fixed", why = "defaults to https://openrouter.ai/api/v1" }
 OTEL_SERVICE_NAME = { label = "fixed", why = "defaults to mediforce-platform" }
+POD_NAMESPACE = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it from the pod" }
+SPAWN_IMAGE_PREFIX = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it" }
+SPAWN_MODE = { label = "fixed", why = "defaults to docker, right for compose; the Helm chart in deploy/ sets kuber" }
+SPAWN_SERVICE_ACCOUNT = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it" }
+SPAWN_SHARED_CLAIM = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it" }
+SPAWN_SHARED_ROOT = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it" }
+SPAWN_UTILITY_IMAGE = { label = "fixed", why = "Kubernetes only: the Helm chart in deploy/ sets it" }
 
 # --- dev ----------------------------------------------------------------------
 ALLOW_LOCAL_AGENTS = { label = "dev", why = "runs agents without Docker: pnpm dev:no-docker and e2e" }
@@ -102,6 +110,7 @@ OPENAI_API_KEY = { label = "dev", why = "voice-realtime is not offered on deploy
 
 # --- ambient ------------------------------------------------------------------
 HOME = { label = "ambient" }
+KUBERNETES_SERVICE_HOST = { label = "ambient", why = "set by Kubernetes in every pod" }
 NEXT_RUNTIME = { label = "ambient", why = "set by Next.js" }
 NODE_ENV = { label = "ambient" }
 PATH = { label = "ambient" }

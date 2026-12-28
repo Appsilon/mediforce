@@ -1,0 +1,15 @@
+# Stands in for `docker run --network none`, which a Job has no equivalent of.
+# Such a step refuses to start where the network plugin does not enforce this.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "mediforce.fullname" . }}-isolated-steps
+  labels:
+    {{- include "mediforce.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      mediforce.io/network: none
+  policyTypes:
+    - Ingress
+    - Egress

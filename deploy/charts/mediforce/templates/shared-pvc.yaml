@@ -1,0 +1,20 @@
+{{- if not .Values.sharedVolume.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "mediforce.sharedClaimName" . }}
+  labels:
+    {{- include "mediforce.labels" . | nindent 4 }}
+  annotations:
+    # Holds every run's workspace, so it outlives the release.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteMany
+  {{- with .Values.sharedVolume.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.sharedVolume.size }}
+{{- end }}

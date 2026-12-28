@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { platformBaseUrl } from '../base-container-agent-plugin';
 
 // Regression: attachment downloads (and the run-kicker) resolve relative
@@ -11,6 +11,13 @@ describe('platformBaseUrl', () => {
   afterEach(() => {
     if (saved.app === undefined) delete process.env.APP_BASE_URL; else process.env.APP_BASE_URL = saved.app;
     if (saved.pub === undefined) delete process.env.NEXT_PUBLIC_APP_URL; else process.env.NEXT_PUBLIC_APP_URL = saved.pub;
+  });
+
+  it('prefers INTERNAL_APP_URL, for a process that cannot reach its public URL', () => {
+    vi.stubEnv('INTERNAL_APP_URL', 'http://mediforce-ui:3000');
+    process.env.APP_BASE_URL = 'https://app.example.com';
+    expect(platformBaseUrl()).toBe('http://mediforce-ui:3000');
+    vi.unstubAllEnvs();
   });
 
   it('prefers APP_BASE_URL when set', () => {

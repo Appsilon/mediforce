@@ -1,0 +1,15 @@
+apiVersion: v2
+name: mediforce
+description: Mediforce — workflow + agent orchestration platform for pharma. Runs each workflow step as a Kubernetes Job.
+type: application
+version: 1.0.0
+appVersion: "1.5.1"
+home: https://github.com/Appsilon/mediforce
+sources:
+  - https://github.com/Appsilon/mediforce
+maintainers:
+  - name: Appsilon Platform Team
+keywords:
+  - mediforce
+  - workflow
+  - agent-orchestration

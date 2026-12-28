@@ -1,0 +1,70 @@
+{{- if and .Values.ui.enabled .Values.heartbeat.enabled }}
+# The platform's only clock: cron triggers, stranded runs and daily sweeps.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "mediforce.fullname" . }}-heartbeat
+  labels:
+    {{- include "mediforce.componentLabels" (dict "context" . "component" "heartbeat") | nindent 4 }}
+spec:
+  schedule: {{ .Values.heartbeat.schedule | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 180
+      template:
+        metadata:
+          labels:
+            {{- include "mediforce.componentSelectorLabels" (dict "context" . "component" "heartbeat") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: heartbeat
+              image: "{{ include "mediforce.image" .Values.ui.image }}"
+              imagePullPolicy: {{ .Values.ui.image.pullPolicy }}
+              command:
+                - node
+                - -e
+                - |
+                  fetch(`${process.env.INTERNAL_APP_URL}/api/cron/heartbeat`, {
+                    method: 'POST',
+                    headers: { 'X-Api-Key': process.env.PLATFORM_API_KEY, 'Content-Type': 'application/json' },
+                    signal: AbortSignal.timeout(120_000),
+                  }).then(async (response) => {
+                    console.log(response.status, await response.text());
+                    process.exitCode = response.ok ? 0 : 1;
+                  });
+              env:
+                - name: INTERNAL_APP_URL
+                  value: {{ include "mediforce.internalUrl" . | quote }}
+                - name: PLATFORM_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.secrets.appSecretName }}
+                      key: PLATFORM_API_KEY
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                {{- toYaml .Values.heartbeat.resources | nindent 16 }}
+          {{- with .Values.ui.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.ui.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

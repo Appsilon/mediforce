@@ -194,10 +194,11 @@ function hasFiles(input: Record<string, unknown>): input is Record<string, unkno
  *  localhost — dev setups (e.g. `pnpm dev:mock` on :9007) set that and not
  *  `APP_BASE_URL`, so without the fallback attachment downloads dialed a dead
  *  `localhost:9003` and every file-consuming agent step died "fetch failed".
+ *  `INTERNAL_APP_URL` wins where the public URL is unreachable from inside.
  *  `||` (not `??`) treats an empty-string env as unset — Docker compose's
  *  `${VAR:-default}` can leave one behind. */
 export function platformBaseUrl(): string {
-  return process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9003';
+  return process.env.INTERNAL_APP_URL || process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9003';
 }
 
 /** Resolve an attachment `downloadUrl` into an absolute URL + fetch headers.

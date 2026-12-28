@@ -26,8 +26,18 @@ export function noopRunKicker(): NoopRunKicker {
 
 export interface HttpSelfFetchRunKickerConfig {
   readonly baseUrl: () => string;
+  /** Where this process reaches itself when `baseUrl` only works from outside,
+   *  as on Kubernetes behind an external load balancer. Defaults to
+   *  `INTERNAL_APP_URL`; unset, empty or malformed falls back to `baseUrl`. */
+  readonly internalUrl?: () => string | undefined;
   readonly apiKey: () => string;
   readonly fetch?: typeof fetch;
+}
+
+function selfOrigin(config: HttpSelfFetchRunKickerConfig): string {
+  const internalUrl = config.internalUrl === undefined ? process.env.INTERNAL_APP_URL : config.internalUrl();
+  if (internalUrl === undefined || URL.canParse(internalUrl) === false) return config.baseUrl();
+  return new URL(internalUrl).origin;
 }
 
 // Getters so env reads happen at call time, not module-load time.
@@ -37,7 +47,7 @@ export function createHttpSelfFetchRunKicker(
   return {
     async kick(instanceId, opts) {
       const fetchImpl = config.fetch ?? globalThis.fetch;
-      const url = `${config.baseUrl()}/api/processes/${encodeURIComponent(instanceId)}/run`;
+      const url = `${selfOrigin(config)}/api/processes/${encodeURIComponent(instanceId)}/run`;
       try {
         await fetchImpl(url, {
           method: 'POST',

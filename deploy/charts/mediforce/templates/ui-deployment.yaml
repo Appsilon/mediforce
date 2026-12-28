@@ -1,0 +1,192 @@
+{{- if .Values.ui.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mediforce.fullname" . }}-ui
+  labels:
+    {{- include "mediforce.componentLabels" (dict "context" . "component" "ui") | nindent 4 }}
+spec:
+  replicas: {{ .Values.ui.replicaCount }}
+  {{- with .Values.ui.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "mediforce.componentSelectorLabels" (dict "context" . "component" "ui") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mediforce.componentSelectorLabels" (dict "context" . "component" "ui") | nindent 8 }}
+      {{- with .Values.ui.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- if or .Values.ui.serviceAccount.create .Values.ui.serviceAccount.name }}
+      serviceAccountName: {{ include "mediforce.uiServiceAccountName" . }}
+      {{- end }}
+      initContainers:
+        - name: prepare-shared-volume
+          image: {{ .Values.utilityImage | quote }}
+          command: ["mkdir", "-p", "{{ .Values.sharedVolume.mountPath }}/data", "{{ .Values.sharedVolume.mountPath }}/tmp"]
+          volumeMounts:
+            - name: shared
+              mountPath: {{ .Values.sharedVolume.mountPath }}
+        {{- if .Values.migrations.enabled }}
+        - name: wait-for-postgres
+          image: {{ .Values.utilityImage | quote }}
+          # Parse host + port out of DATABASE_URL and poll TCP-reachability.
+          # The standard Postgres URL shape is
+          # `postgres://user:pass@HOST:PORT/db?…`; the sed regexes pull
+          # HOST (between '@' and the next ':' or '/') and PORT
+          # (the digits after the first ':' that follows '@').
+          command:
+            - sh
+            - -c
+            - |
+              host=$(echo "$DATABASE_URL" | sed -E 's|.*@([^:/?]+).*|\1|')
+              port=$(echo "$DATABASE_URL" | sed -nE 's|.*@[^:/?]+:([0-9]+).*|\1|p')
+              [ -z "$port" ] && port=5432
+              echo "waiting for Postgres at $host:$port"
+              until nc -z "$host" "$port"; do
+                echo "still waiting..."
+                sleep 2
+              done
+              echo "Postgres is reachable"
+          env:
+            {{- include "mediforce.databaseEnv" . | nindent 12 }}
+        - name: run-migrations
+          image: "{{ include "mediforce.migrate.image" . }}"
+          imagePullPolicy: {{ include "mediforce.migrate.pullPolicy" . }}
+          workingDir: /app/packages/platform-infra
+          command: ["./node_modules/.bin/drizzle-kit", "migrate"]
+          env:
+            {{- include "mediforce.databaseEnv" . | nindent 12 }}
+        {{- end }}
+      containers:
+        - name: ui
+          image: "{{ include "mediforce.image" .Values.ui.image }}"
+          imagePullPolicy: {{ .Values.ui.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.ui.service.port }}
+              protocol: TCP
+          env:
+            # Next.js listens on $HOSTNAME, which Kubernetes sets to the pod's
+            # name: that would leave localhost, and so port-forward, unanswered.
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: APP_BASE_URL
+              value: {{ .Values.config.appBaseUrl | quote }}
+            - name: NEXT_PUBLIC_APP_URL
+              value: {{ .Values.config.appBaseUrl | quote }}
+            - name: INTERNAL_APP_URL
+              value: {{ include "mediforce.internalUrl" . | quote }}
+            # What a step sees as APP_BASE_URL.
+            - name: DOCKER_APP_BASE_URL
+              value: {{ include "mediforce.internalUrl" . | quote }}
+            - name: AUTH_URL
+              value: {{ .Values.config.appBaseUrl | quote }}
+            - name: ALLOWED_EMAIL_DOMAINS
+              value: {{ .Values.auth.allowedEmailDomains | quote }}
+            - name: AUTO_JOIN_WORKSPACES
+              value: {{ .Values.auth.autoJoinWorkspaces | quote }}
+            - name: ENABLE_PASSWORD_AUTH
+              value: {{ .Values.auth.passwordEnabled | quote }}
+            - name: OIDC_ISSUER
+              value: {{ .Values.auth.oidc.issuer | quote }}
+            {{- with .Values.auth.oidc.displayName }}
+            - name: OIDC_DISPLAY_NAME
+              value: {{ . | quote }}
+            {{- end }}
+            - name: MEDIFORCE_DISABLE_EMAIL
+              value: {{ .Values.config.disableEmail | quote }}
+            - name: MEDIFORCE_ROOT
+              value: {{ .Values.config.mediforceRoot | quote }}
+            # Steps run as Jobs. Everything a step mounts has to live on the
+            # shared volume, including the engine's temporary directories.
+            - name: SPAWN_MODE
+              value: kuber
+            - name: SPAWN_SHARED_CLAIM
+              value: {{ include "mediforce.sharedClaimName" . | quote }}
+            - name: SPAWN_SHARED_ROOT
+              value: {{ .Values.sharedVolume.mountPath | quote }}
+            - name: SPAWN_SERVICE_ACCOUNT
+              value: {{ .Values.steps.serviceAccountName | quote }}
+            - name: SPAWN_IMAGE_PREFIX
+              value: {{ .Values.steps.imagePrefix | quote }}
+            - name: SPAWN_UTILITY_IMAGE
+              value: {{ .Values.utilityImage | quote }}
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: MEDIFORCE_DATA_DIR
+              value: "{{ .Values.sharedVolume.mountPath }}/data"
+            - name: TMPDIR
+              value: "{{ .Values.sharedVolume.mountPath }}/tmp"
+            # The volume's files belong to the steps' user, not the UI's, and
+            # git refuses a repository owned by someone else.
+            - name: GIT_CONFIG_COUNT
+              value: "1"
+            - name: GIT_CONFIG_KEY_0
+              value: safe.directory
+            - name: GIT_CONFIG_VALUE_0
+              value: "*"
+            {{- if .Values.redis.enabled }}
+            - name: REDIS_URL
+              value: "redis://{{ include "mediforce.fullname" . }}-redis:{{ .Values.redis.service.port }}"
+            {{- end }}
+            {{- if .Values.worker.enabled }}
+            - name: CONTAINER_WORKER_URL
+              value: "http://{{ include "mediforce.fullname" . }}-worker:{{ .Values.worker.service.port }}"
+            {{- end }}
+            {{- include "mediforce.databaseEnv" . | nindent 12 }}
+            {{- with .Values.ui.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secrets.appSecretName }}
+            {{- with .Values.ui.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.ui.probes.liveness.path }}
+              port: {{ .Values.ui.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.ui.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.ui.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.ui.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.ui.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.ui.probes.readiness.path }}
+              port: {{ .Values.ui.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.ui.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.ui.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.ui.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.ui.probes.readiness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.ui.resources | nindent 12 }}
+          volumeMounts:
+            - name: shared
+              mountPath: {{ .Values.sharedVolume.mountPath }}
+      volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: {{ include "mediforce.sharedClaimName" . }}
+      {{- with .Values.ui.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ui.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ui.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

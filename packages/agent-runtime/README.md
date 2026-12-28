@@ -62,7 +62,9 @@ each other's context.
 
 **Spawn strategy is chosen for you.** `LocalDockerSpawnStrategy` by default;
 `REDIS_URL` switches to `QueuedDockerSpawnStrategy`, which hands work to
-[`@mediforce/container-worker`](../container-worker/README.md). Plugins never
+[`@mediforce/container-worker`](../container-worker/README.md), and
+`SPAWN_MODE=kuber` to `KubernetesJobSpawnStrategy`, which runs each step as a Job
+([`deploy/`](../../deploy/README.md)). Plugins never
 shell out to `docker` directly.
 
 **The agent CLI spawns stdio MCP servers, not the platform.** The base plugin

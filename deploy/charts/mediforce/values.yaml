@@ -1,0 +1,302 @@
+# Default values for mediforce.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# ---------------------------------------------------------------------------
+# Secrets
+# Name of the Secret loaded into the UI's environment. This chart does not
+# create it: fill it through `externalSecrets` below, or by any other means.
+#
+# Required keys:
+#   PLATFORM_API_KEY          — service-to-server X-Api-Key
+#   SECRETS_ENCRYPTION_KEY    — 64 hex characters. Losing it makes every stored
+#                               workflow secret unreadable.
+#   AUTH_SECRET               — signs sessions; `openssl rand -hex 32`
+# Required when `auth.oidc.issuer` is set:
+#   OIDC_CLIENT_ID, OIDC_CLIENT_SECRET
+# Optional:
+#   DOCKER_OPENROUTER_API_KEY, DOCKER_DEEPSEEK_API_KEY — LLM keys for steps
+#   MAILGUN_* or SMTP_*       — needed unless `config.disableEmail` is "true"
+#
+# Keys may be spread over more Secrets: list the others in `ui.envFrom`.
+# ---------------------------------------------------------------------------
+secrets:
+  appSecretName: mediforce-app-secrets
+
+# ---------------------------------------------------------------------------
+# Sign-in
+# ---------------------------------------------------------------------------
+auth:
+  # Comma-separated. Required with OIDC or Google: without it the UI refuses to
+  # start, because anyone at the identity provider could sign in. "*" allows
+  # every domain.
+  allowedEmailDomains: ""
+  # `domain:workspace` pairs, comma-separated.
+  autoJoinWorkspaces: ""
+  # Set to "false" to offer only the other providers.
+  passwordEnabled: "true"
+  # Any OIDC provider; off while `issuer` is empty. Register the callback
+  # <appBaseUrl>/api/auth/callback/customer-sso with it.
+  oidc:
+    issuer: ""
+    displayName: ""
+
+# ---------------------------------------------------------------------------
+# Database
+# `DATABASE_URL` is read by the UI and its migrations. Set `database.connectionUrlSecretRef.name` to the name of a
+# Kubernetes Secret that already exists in the release namespace and contains
+# the connection string under the configured key (defaults to `DATABASE_URL`).
+# The Secret can be populated by anything — ExternalSecrets / ESO from a
+# cloud secret manager, GitOps, or a one-shot `kubectl create secret`.
+# Leave `name` empty to read it from `secrets.appSecretName`.
+# ---------------------------------------------------------------------------
+database:
+  connectionUrlSecretRef:
+    name: ""
+    key: DATABASE_URL
+
+# ---------------------------------------------------------------------------
+# Runtime config
+# ---------------------------------------------------------------------------
+config:
+  # Public URL, e.g. https://mediforce.example.com. Used for sign-in callbacks
+  # and links.
+  appBaseUrl: ""
+  # Where the UI and steps reach the UI inside the cluster, since pods often
+  # cannot reach their own public load balancer. Empty = the UI Service.
+  internalUrl: ""
+  disableEmail: "true"
+  # Directory in the image that contains `apps/` (see deploy/docker).
+  mediforceRoot: "/app"
+
+# ---------------------------------------------------------------------------
+# Shared volume
+# Run workspaces and step files, mounted by the UI and, one directory at a
+# time, by step Jobs. Needs ReadWriteMany.
+#
+# Steps run as uid 1000 and the UI as root, so the volume must map every client
+# to uid/gid 1000: an EFS access point, or an NFS export with
+# all_squash,anonuid=1000,anongid=1000. The claim survives `helm uninstall`.
+# ---------------------------------------------------------------------------
+sharedVolume:
+  # Use this claim instead of creating one.
+  existingClaim: ""
+  # Empty = the cluster's default class.
+  storageClass: ""
+  # EFS ignores it, but Kubernetes requires a value.
+  size: 100Gi
+  mountPath: /var/lib/mediforce
+
+# ---------------------------------------------------------------------------
+# Steps
+# Each agent or script step runs as a Kubernetes Job in the release namespace.
+# Images must already be in a registry the cluster can pull from: nothing here
+# can build one.
+# ---------------------------------------------------------------------------
+steps:
+  # Registry path holding the images Mediforce builds itself, with its trailing
+  # slash, e.g. "registry.example.com/team/". Prepended to image names starting
+  # with "mediforce-", such as the defaults for agent steps
+  # (mediforce-golden-image) and JavaScript steps (mediforce-node).
+  imagePrefix: ""
+  # ServiceAccount of step pods. Empty = the namespace default. No API token is
+  # mounted either way.
+  serviceAccountName: ""
+
+# ---------------------------------------------------------------------------
+# Heartbeat
+# ---------------------------------------------------------------------------
+heartbeat:
+  enabled: true
+  schedule: "*/15 * * * *"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# Small image with `sh`, `mkdir` and `nc`, for init containers, including those
+# of steps that run without a network.
+utilityImage: busybox:1.36
+
+# ---------------------------------------------------------------------------
+# Database migrations
+# ---------------------------------------------------------------------------
+# An initContainer on the UI Deployment runs Drizzle migrations
+# (`drizzle-kit migrate`) before the main UI container starts. Idempotent — Drizzle tracks state in
+# the `__drizzle_migrations` table, so re-runs are safe.
+#
+# Opt out (`enabled: false`) when migrations are managed externally —
+# CI-driven, GitOps, separate platform team. With the opt-out the
+# operator MUST run migrations against the configured DATABASE_URL
+# before any release upgrade or the chart will ship a UI that 500s on
+# first login.
+#
+# NOTE on concurrency: drizzle-kit/drizzle-orm do not use Postgres
+# advisory locks during migration. If two Pods start simultaneously
+# during a schema-bumping release they can race, with the loser's
+# transaction failing and the losing Pod briefly going `Init:Error`
+# before kubelet restarts it (self-healing). The UI Deployment's
+# rolling-update strategy below is tuned (`maxSurge: 0,
+# maxUnavailable: 1`) to serialise new Pods during rollout and
+# eliminate this race for the release case. HPA-initiated scale-up
+# is unaffected because by then the schema is already applied.
+migrations:
+  enabled: true
+  # Image used for the migration init container. Default empty for
+  # each field → reuse the UI image (same tag, same registry, same
+  # pullPolicy). Set explicitly to pin a purpose-built migrate image.
+  image:
+    registry: ""    # falls back to .Values.ui.image.registry
+    repository: ""  # falls back to .Values.ui.image.repository
+    tag: ""         # falls back to .Values.ui.image.tag
+    pullPolicy: "" # falls back to .Values.ui.image.pullPolicy
+
+# ---------------------------------------------------------------------------
+# UI (Next.js)
+# ---------------------------------------------------------------------------
+ui:
+  enabled: true
+  replicaCount: 1
+  image:
+    registry: ""
+    repository: mediforce-ui
+    tag: latest
+    pullPolicy: Always
+  # Rolling-update strategy. `maxSurge: 0` + `maxUnavailable: 1` means
+  # the rollout replaces old Pods one at a time without ever creating
+  # a second new Pod in parallel — required when `migrations.enabled`
+  # is on, so two new Pods can't race on `drizzle-kit migrate` during
+  # a schema-bumping release (drizzle does not use advisory locks).
+  # Override only if you've also disabled `migrations.enabled` or
+  # wrapped the migrate step in a Postgres advisory lock externally.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  service:
+    type: ClusterIP
+    port: 3000
+  env: []
+  envFrom: []
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  probes:
+    liveness:
+      path: /api/health
+      port: 3000
+      initialDelaySeconds: 30
+      periodSeconds: 30
+      timeoutSeconds: 10
+      failureThreshold: 5
+    readiness:
+      path: /api/health
+      port: 3000
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 10
+      failureThreshold: 5
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # The UI creates step Jobs, so its ServiceAccount needs a Role for that. With
+  # `create: false`, set `name` to one that can create, get and delete Jobs, get
+  # and list Pods, and get Pod logs.
+  serviceAccount:
+    create: true
+    name: ""
+
+# ---------------------------------------------------------------------------
+# Container worker
+# Off: steps run as Jobs. It only drives a Docker daemon, so enabling it takes
+# `redis.enabled` and access to one, which this chart does not set up. Without
+# it the UI cannot list, build or pull images.
+# ---------------------------------------------------------------------------
+worker:
+  enabled: false
+  replicaCount: 1
+  image:
+    registry: ""
+    repository: mediforce-worker
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 3001
+  env: []
+  envFrom: []
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  probes:
+    liveness:
+      path: /health
+      port: 3001
+      initialDelaySeconds: 30
+      periodSeconds: 30
+      timeoutSeconds: 10
+      failureThreshold: 5
+    readiness:
+      path: /health
+      port: 3001
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 10
+      failureThreshold: 5
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ---------------------------------------------------------------------------
+# Bundled Redis (the worker's queue; nothing else uses it)
+# ---------------------------------------------------------------------------
+redis:
+  enabled: false
+  image:
+    repository: redis
+    tag: "7-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    port: 6379
+  persistence:
+    enabled: true
+    storageClass: ""
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ---------------------------------------------------------------------------
+# ExternalSecrets (rendered as-is; needs the External Secrets Operator)
+# Example:
+#   externalSecrets:
+#     - name: mediforce-app-secrets
+#       refreshInterval: "1h"
+#       data:
+#         - secretKey: PLATFORM_API_KEY
+#           remoteRef:
+#             key: dev/mediforce
+#             property: PLATFORM_API_KEY
+# ---------------------------------------------------------------------------
+externalSecrets: []

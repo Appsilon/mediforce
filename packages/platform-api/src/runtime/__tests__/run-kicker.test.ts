@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { noopRunKicker, createHttpSelfFetchRunKicker } from '../run-kicker';
 
 describe('noopRunKicker', () => {
@@ -117,5 +117,37 @@ describe('createHttpSelfFetchRunKicker', () => {
       'http://a/api/processes/inst-1/run',
       'http://b/api/processes/inst-1/run',
     ]);
+  });
+
+  it.each([
+    ['set', 'http://mediforce-ui:3000/ignored?path=1', 'http://mediforce-ui:3000'],
+    ['unset', undefined, 'http://public.example'],
+    ['empty', '', 'http://public.example'],
+    ['malformed', 'not a url', 'http://public.example'],
+  ])('reaches itself through internalUrl, or baseUrl when it is unusable: %s', async (_case, internalUrl, origin) => {
+    const fakeFetch = vi.fn(async (_url: string) => new Response('{}', { status: 202 }));
+    const kicker = createHttpSelfFetchRunKicker({
+      baseUrl: () => 'http://public.example',
+      internalUrl: () => internalUrl,
+      apiKey: () => 'key',
+      fetch: fakeFetch as unknown as typeof fetch,
+    });
+
+    await kicker.kick('inst-1');
+
+    expect(fakeFetch.mock.calls[0]![0]).toBe(`${origin}/api/processes/inst-1/run`);
+  });
+
+  it('reads INTERNAL_APP_URL without the caller wiring it', async () => {
+    vi.stubEnv('INTERNAL_APP_URL', 'http://mediforce-ui:3000');
+    const fakeFetch = vi.fn(async (_url: string) => new Response('{}', { status: 202 }));
+    const kicker = createHttpSelfFetchRunKicker({
+      baseUrl: () => 'http://public.example', apiKey: () => 'key', fetch: fakeFetch as unknown as typeof fetch,
+    });
+
+    await kicker.kick('inst-1');
+    vi.unstubAllEnvs();
+
+    expect(fakeFetch.mock.calls[0]![0]).toBe('http://mediforce-ui:3000/api/processes/inst-1/run');
   });
 });
