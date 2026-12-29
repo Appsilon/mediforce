@@ -100,6 +100,8 @@ spec:
             - name: OIDC_DISPLAY_NAME
               value: {{ . | quote }}
             {{- end }}
+            - name: OIDC_LINK_VERIFIED_EMAIL
+              value: {{ .Values.auth.oidc.linkVerifiedEmail | quote }}
             - name: MEDIFORCE_DISABLE_EMAIL
               value: {{ .Values.config.disableEmail | quote }}
             - name: MEDIFORCE_ROOT

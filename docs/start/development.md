@@ -194,6 +194,7 @@ a safe default.
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | off | "Sign in with Google". |
 | `ENABLE_MAGIC_LINK` | off | Passwordless sign-in; needs email configured. Second first-password / recovery path. |
 | `OIDC_ISSUER` (+ client id/secret) | off | Customer SSO, one IdP per deployment. |
+| `OIDC_LINK_VERIFIED_EMAIL` | off | `true` lets an SSO sign-in take over the account already holding its email. Without it, someone invited before their first SSO sign-in cannot get in. Every SSO sign-in then needs the IdP's `email_verified` claim to be true |
 
 **Email — required to send invites / magic-links** (choose one provider; the
 `*_FROM_EMAIL` must be on a **verified** sender domain or mail bounces / spams):

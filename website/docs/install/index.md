@@ -75,6 +75,7 @@ refuses to start rather than serve a deployment nobody can use.
 | `ENABLE_PASSWORD_AUTH` | **on** | Email and password. Leave unset to keep it. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | off | Adds "Sign in with Google" |
 | `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | off | One IdP per deployment — Keycloak, Entra, Okta. `OIDC_DISPLAY_NAME` names the button |
+| `OIDC_LINK_VERIFIED_EMAIL` | off | `true` lets an SSO sign-in take over the account already holding its email. Without it, someone invited before their first SSO sign-in cannot get in. Every SSO sign-in then needs the IdP's `email_verified` claim to be true |
 | `ENABLE_MAGIC_LINK` | off | Passwordless email links. Needs a working mail transport |
 | `ALLOWED_EMAIL_DOMAINS` | unset | Comma-separated allowlist gating **self-service** sign-in. Accounts you invited are exempt; dropping a domain still locks out everyone who signed themselves in at it |
 | `AUTO_JOIN_WORKSPACES` | unset | `domain:handle` pairs — everyone at a domain joins that workspace as `member` |

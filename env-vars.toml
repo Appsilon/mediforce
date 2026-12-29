@@ -52,6 +52,7 @@ OIDC_CLIENT_ID = { label = "deploy" }
 OIDC_CLIENT_SECRET = { label = "deploy" }
 OIDC_DISPLAY_NAME = { label = "deploy" }
 OIDC_ISSUER = { label = "deploy" }
+OIDC_LINK_VERIFIED_EMAIL = { label = "deploy" }
 OTEL_EXPORTER_OTLP_ENDPOINT = { label = "deploy" }
 PHOENIX_API_KEY = { label = "deploy" }
 PHOENIX_BASE_URL = { label = "deploy" }

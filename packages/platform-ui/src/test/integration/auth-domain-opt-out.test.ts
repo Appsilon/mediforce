@@ -31,7 +31,7 @@ vi.mock('@mediforce/platform-infra', () => ({
   authUserWasInvited: (...args: unknown[]) => mockAuthUserWasInvited(...args),
 }));
 
-import { buildAuthConfig } from '../../auth';
+import { buildAuthConfig, buildProviders } from '../../auth';
 import { validateEnv } from '../../instrumentation-node';
 
 /**
@@ -100,6 +100,72 @@ describe('signIn email-domain gate', () => {
     process.env.ALLOWED_EMAIL_DOMAINS = 'appsilon.com';
     expect(await callSignIn('bob@appsilon.com')).toBe(true);
     expect(mockAuthUserWasInvited).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * `OIDC_LINK_VERIFIED_EMAIL` (ADR-0002 §4b): Auth.js links an SSO sign-in onto
+ * the account already holding its email, such as an invited one. Whoever could
+ * put a victim's address on their IdP account would get in, so with linking on
+ * the gate has to see the IdP vouch for the address.
+ */
+describe('customer SSO account linking', () => {
+  type SignInParams = Parameters<NonNullable<NonNullable<ReturnType<typeof buildAuthConfig>['callbacks']>['signIn']>>[0];
+
+  function signInThrough(provider: string, profile: Record<string, unknown>): boolean | Promise<boolean> {
+    const signIn = buildAuthConfig().callbacks?.signIn;
+    if (!signIn) throw new Error('signIn callback is not configured');
+    return signIn({
+      user: { id: 'u1', email: 'alice@example.com', emailVerified: null },
+      account: { provider, providerAccountId: 'sub-1', type: 'oidc' },
+      profile,
+    } as SignInParams) as boolean | Promise<boolean>;
+  }
+
+  function ssoProvider(): unknown {
+    return buildProviders({} as Parameters<typeof buildProviders>[0])
+      .find((provider) => 'id' in provider && provider.id === 'customer-sso');
+  }
+
+  beforeEach(() => {
+    process.env.OIDC_ISSUER = 'https://idp.example.com';
+    process.env.ALLOWED_EMAIL_DOMAINS = 'example.com';
+  });
+
+  afterEach(() => {
+    delete process.env.OIDC_ISSUER;
+    delete process.env.OIDC_LINK_VERIFIED_EMAIL;
+    delete process.env.ALLOWED_EMAIL_DOMAINS;
+  });
+
+  it.each([undefined, '', 'false'])('does not link when the setting is %j', async (value) => {
+    if (value !== undefined) process.env.OIDC_LINK_VERIFIED_EMAIL = value;
+
+    expect(ssoProvider()).toMatchObject({ allowDangerousEmailAccountLinking: false });
+    expect(await signInThrough('customer-sso', { email_verified: false })).toBe(true);
+  });
+
+  describe('when on', () => {
+    beforeEach(() => {
+      process.env.OIDC_LINK_VERIFIED_EMAIL = 'true';
+    });
+
+    it('links and admits an email the IdP verified', async () => {
+      expect(ssoProvider()).toMatchObject({ allowDangerousEmailAccountLinking: true });
+      expect(await signInThrough('customer-sso', { email_verified: true })).toBe(true);
+    });
+
+    it.each([{ email_verified: false }, { email_verified: 'false' }, {}])(
+      'rejects an SSO sign-in with claims %j, even for an invited address',
+      async (profile) => {
+        mockAuthUserWasInvited.mockResolvedValue(true);
+        expect(await signInThrough('customer-sso', profile)).toBe(false);
+      },
+    );
+
+    it('leaves other providers alone', async () => {
+      expect(await signInThrough('google', {})).toBe(true);
+    });
   });
 });
 

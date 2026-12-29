@@ -200,6 +200,13 @@ introduced in ADR-0001 via `@auth/drizzle-adapter`. Specifics:
    deliberately seeded, `auth_users.invited_at` — names exactly the seeded row
    this section links onto.
 
+   **Amended 2026-12-29: opt-in for OIDC.** An invite creates the `auth_users`
+   row first, so on an OIDC-only deployment an invited user's first sign-in
+   failed with `OAuthAccountNotLinked`. `OIDC_LINK_VERIFIED_EMAIL=true` links it.
+   A generic IdP does not promise verified emails, so with the setting on the
+   `signIn` callback rejects every SSO sign-in whose `email_verified` claim is
+   not `true`. Off by default.
+
 5. **Role / claim resolution.** Firebase custom claims map onto three
    different storage locations:
 

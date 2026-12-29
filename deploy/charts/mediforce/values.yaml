@@ -40,7 +40,12 @@ auth:
   # <appBaseUrl>/api/auth/callback/customer-sso with it.
   oidc:
     issuer: ""
+    # Text of the sign-in button. Empty = "Sign in with SSO".
     displayName: ""
+    # Set to "true" to let a sign-in take over the account already holding its
+    # email, which an invited user needs. Every sign-in then needs the provider's
+    # `email_verified` claim to be true.
+    linkVerifiedEmail: "false"
 
 # ---------------------------------------------------------------------------
 # Database

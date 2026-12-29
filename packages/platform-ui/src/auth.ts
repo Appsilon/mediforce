@@ -46,6 +46,14 @@ function buildAdapter(): Adapter {
   });
 }
 
+const SSO_PROVIDER_ID = 'customer-sso';
+
+/** ADR-0002 §4b: opt-in linking of an SSO sign-in onto the account already
+ *  holding its email. The `signIn` callback then requires a verified email. */
+function linksVerifiedSsoEmail(): boolean {
+  return process.env.OIDC_LINK_VERIFIED_EMAIL === 'true';
+}
+
 /** Exported for unit tests that exercise the magic-link `sendVerificationRequest`
  *  glue (gate + email build + send) without a live Auth.js request. */
 export function buildProviders(db: Database): Provider[] {
@@ -125,12 +133,13 @@ export function buildProviders(db: Database): Provider[] {
 
   if (process.env.OIDC_ISSUER) {
     providers.push({
-      id: 'customer-sso',
+      id: SSO_PROVIDER_ID,
       name: process.env.OIDC_DISPLAY_NAME ?? 'Sign in with SSO',
       type: 'oidc',
       issuer: process.env.OIDC_ISSUER,
       clientId: process.env.OIDC_CLIENT_ID,
       clientSecret: process.env.OIDC_CLIENT_SECRET,
+      allowDangerousEmailAccountLinking: linksVerifiedSsoEmail(),
     });
   }
 
@@ -154,7 +163,16 @@ export function buildAuthConfig(): NextAuthConfig {
     pages: { signIn: '/login', error: '/login' },
     providers: buildProviders(db),
     callbacks: {
-      async signIn({ user }) {
+      async signIn({ user, account, profile }) {
+        // First, because no later term may admit an address the IdP does not
+        // vouch for: Auth.js links by email right after this callback.
+        if (
+          account?.provider === SSO_PROVIDER_ID
+          && linksVerifiedSsoEmail()
+          && profile?.email_verified !== true
+        ) {
+          return false;
+        }
         // Sign-in authorization is two-term (ADR-0021 §5, amending ADR-0002
         // §4a) — the rule itself lives in `isSignInAuthorized`, which is also
         // where the reasoning for each term is written down.

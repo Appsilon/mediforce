@@ -146,6 +146,7 @@ services:
       - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}
       - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:-}
       - OIDC_DISPLAY_NAME=${OIDC_DISPLAY_NAME:-}
+      - OIDC_LINK_VERIFIED_EMAIL=${OIDC_LINK_VERIFIED_EMAIL:-}
       - PLATFORM_API_KEY=${PLATFORM_API_KEY}
       # --- Ticketing (header "Ticket" button -> GitHub issue) ---
       # Server-side token only: end users file tickets with their Mediforce
