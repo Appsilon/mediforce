@@ -13,6 +13,8 @@ export type SessionUser = Session['user'];
 
 const PASSWORD_LOGIN_PATH = '/api/auth/password-login';
 const MAGIC_LINK_LOGIN_PATH = '/api/auth/magic-link-login';
+/** Id of the OIDC provider registered in `auth.ts`. */
+const SSO_PROVIDER_ID = 'customer-sso';
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -20,12 +22,16 @@ interface AuthContextValue {
   mustChangePassword: boolean;
   passwordAuthEnabled: boolean | null; // null = provider list not loaded yet
   googleAuthEnabled: boolean | null; // null = provider list not loaded yet
+  /** Text of the SSO button (`OIDC_DISPLAY_NAME`). `null` = no OIDC provider, or
+   *  provider list not loaded yet. */
+  ssoLabel: string | null;
   magicLinkEnabled: boolean | null; // null = provider list not loaded yet
   /** Whether the deployment can email a one-time link — the precondition for the
    *  login page's "Expected a setup link? Resend" recovery. Independent of which
    *  sign-in methods are offered. `null` = provider list not loaded yet. */
   emailDeliveryEnabled: boolean | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithSso: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signInWithMagicLink: (email: string) => Promise<void>;
   clearMustChangePassword: () => Promise<void>;
@@ -56,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status, update: refreshSession } = useSession();
   const [passwordAuthEnabled, setPasswordAuthEnabled] = React.useState<boolean | null>(null);
   const [googleAuthEnabled, setGoogleAuthEnabled] = React.useState<boolean | null>(null);
+  const [ssoLabel, setSsoLabel] = React.useState<string | null>(null);
   const [magicLinkEnabled, setMagicLinkEnabled] = React.useState<boolean | null>(null);
   const [emailDeliveryEnabled, setEmailDeliveryEnabled] = React.useState<boolean | null>(null);
   const qc = useQueryClient();
@@ -74,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then((providers) => {
         if (active) {
           setGoogleAuthEnabled(providers?.google !== undefined);
+          setSsoLabel(providers?.[SSO_PROVIDER_ID]?.name ?? null);
         }
       })
       .catch(() => {
@@ -139,6 +147,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signIn('google', { callbackUrl: '/' });
   }, []);
 
+  const signInWithSso = React.useCallback(async () => {
+    await signIn(SSO_PROVIDER_ID, { callbackUrl: '/' });
+  }, []);
+
   const signInWithEmail = React.useCallback(
     async (email: string, password: string) => {
       // Not `signIn('credentials', …)`: password auth is a plain route because
@@ -194,9 +206,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         mustChangePassword,
         passwordAuthEnabled,
         googleAuthEnabled,
+        ssoLabel,
         magicLinkEnabled,
         emailDeliveryEnabled,
         signInWithGoogle,
+        signInWithSso,
         signInWithEmail,
         signInWithMagicLink,
         clearMustChangePassword,

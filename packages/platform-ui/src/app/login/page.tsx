@@ -19,7 +19,7 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const { signInWithGoogle, signInWithEmail, signInWithMagicLink, user, loading, mustChangePassword, passwordAuthEnabled, googleAuthEnabled, magicLinkEnabled, emailDeliveryEnabled } = useAuth();
+  const { signInWithGoogle, signInWithSso, signInWithEmail, signInWithMagicLink, user, loading, mustChangePassword, passwordAuthEnabled, googleAuthEnabled, ssoLabel, magicLinkEnabled, emailDeliveryEnabled } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -27,7 +27,7 @@ function LoginForm() {
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
-  // One focused surface at a time: the default 'main' view (Google / password),
+  // One focused surface at a time: the default 'main' view (Google / SSO / password),
   // or a single secondary form swapped in full-card ('magic' | 'resend').
   const [view, setView] = React.useState<'main' | 'magic' | 'resend'>('main');
   const [magicLinkEmail, setMagicLinkEmail] = React.useState('');
@@ -62,13 +62,13 @@ function LoginForm() {
     }
   }
 
-  async function handleGoogleSignIn() {
+  async function handleRedirectSignIn(startSignIn: () => Promise<void>) {
     setError(null);
     setPending(true);
     try {
-      // Full-page redirect through Google; on return the session cookie is set
-      // and the redirect effect above routes onward.
-      await signInWithGoogle();
+      // Full-page redirect through the provider; on return the session cookie
+      // is set and the redirect effect above routes onward.
+      await startSignIn();
     } catch {
       setError('Sign in failed. Please try again.');
       setPending(false);
@@ -244,7 +244,7 @@ function LoginForm() {
           <div className="space-y-4">
             {googleAuthEnabled === true && (
               <button
-                onClick={handleGoogleSignIn}
+                onClick={() => handleRedirectSignIn(signInWithGoogle)}
                 disabled={pending}
                 className="w-full flex items-center justify-center gap-3 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-50 transition-colors"
               >
@@ -258,7 +258,18 @@ function LoginForm() {
               </button>
             )}
 
-            {googleAuthEnabled === true && passwordAuthEnabled === true && (
+            {ssoLabel !== null && (
+              <button
+                type="button"
+                onClick={() => handleRedirectSignIn(signInWithSso)}
+                disabled={pending}
+                className="w-full rounded-md border border-input bg-background px-4 py-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-50 transition-colors"
+              >
+                {pending ? 'Signing in…' : ssoLabel}
+              </button>
+            )}
+
+            {(googleAuthEnabled === true || ssoLabel !== null) && passwordAuthEnabled === true && (
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-border" />
                 <span className="text-xs text-muted-foreground">or</span>

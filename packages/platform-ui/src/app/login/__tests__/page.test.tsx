@@ -15,9 +15,11 @@ interface AuthState {
   mustChangePassword: boolean;
   passwordAuthEnabled: boolean | null;
   googleAuthEnabled: boolean | null;
+  ssoLabel: string | null;
   magicLinkEnabled: boolean | null;
   emailDeliveryEnabled: boolean | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithSso: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signInWithMagicLink: () => Promise<void>;
 }
@@ -47,9 +49,11 @@ beforeEach(() => {
     mustChangePassword: false,
     passwordAuthEnabled: false,
     googleAuthEnabled: true,
+    ssoLabel: null,
     magicLinkEnabled: false,
     emailDeliveryEnabled: true,
     signInWithGoogle: vi.fn(),
+    signInWithSso: vi.fn(),
     signInWithEmail: vi.fn(),
     signInWithMagicLink: vi.fn(),
   };
@@ -119,5 +123,54 @@ describe('LoginPage — password sign-in errors', () => {
 
     expect(await screen.findByText('Too many attempts. Try again later.')).toBeInTheDocument();
     expect(screen.queryByText('Incorrect email or password.')).not.toBeInTheDocument();
+  });
+});
+
+describe('LoginPage — customer SSO', () => {
+  const SSO_LABEL = 'Sign in with Example Corp';
+
+  it('offers SSO under the configured name when it is the only method', () => {
+    authState.googleAuthEnabled = false;
+    authState.ssoLabel = SSO_LABEL;
+
+    render(<LoginPage />);
+    fireEvent.click(screen.getByRole('button', { name: SSO_LABEL }));
+
+    expect(authState.signInWithSso).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /Google/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('or')).not.toBeInTheDocument();
+  });
+
+  it('shows SSO next to Google and separates it from the password form', () => {
+    authState.ssoLabel = SSO_LABEL;
+    authState.passwordAuthEnabled = true;
+
+    render(<LoginPage />);
+
+    expect(screen.getByRole('button', { name: SSO_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    expect(screen.getAllByText('or')).toHaveLength(1);
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
+  it('separates SSO from the password form without Google', () => {
+    authState.googleAuthEnabled = false;
+    authState.ssoLabel = SSO_LABEL;
+    authState.passwordAuthEnabled = true;
+
+    render(<LoginPage />);
+
+    expect(screen.getByText('or')).toBeInTheDocument();
+  });
+
+  it('reports a failed redirect and lets the user try again', async () => {
+    authState.ssoLabel = SSO_LABEL;
+    authState.signInWithSso = vi.fn().mockRejectedValue(new Error('network'));
+
+    render(<LoginPage />);
+    fireEvent.click(screen.getByRole('button', { name: SSO_LABEL }));
+
+    expect(await screen.findByText('Sign in failed. Please try again.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: SSO_LABEL })).toBeEnabled();
   });
 });
