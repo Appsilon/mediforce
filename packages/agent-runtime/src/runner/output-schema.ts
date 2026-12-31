@@ -67,6 +67,85 @@ export function validateOutputSchema(
   return null;
 }
 
+type LooseSchema = Record<string, unknown>;
+
+function asLooseSchema(value: unknown): LooseSchema | null {
+  return typeof value === 'object' && value !== null && Array.isArray(value) === false
+    ? value as LooseSchema
+    : null;
+}
+
+/** A type-appropriate placeholder for one property spec. The schema type only
+ *  names `type`, but definitions carry the rest of JSON Schema through as
+ *  guidance (`enum`, `const`, `default`, nested `properties`/`required`), so
+ *  read those too: a mock that ignores an enum hands downstream gates a value
+ *  the schema never allows. */
+function placeholderFor(spec: LooseSchema | null): unknown {
+  if (spec === null) return '';
+  if ('const' in spec) return spec.const;
+  if (Array.isArray(spec.enum) && spec.enum.length > 0) return spec.enum[0];
+  if ('default' in spec) return spec.default;
+  switch (spec.type) {
+    case 'string': return '';
+    case 'number':
+    case 'integer': return 0;
+    case 'boolean': return false;
+    case 'null': return null;
+    case 'array': return [];
+    case 'object': return mockObject(spec);
+    default: return 'properties' in spec || 'required' in spec ? mockObject(spec) : '';
+  }
+}
+
+/** Every declared property filled with a placeholder, plus any required key
+ *  the schema does not declare. */
+function mockObject(schema: LooseSchema): Record<string, unknown> {
+  const properties = asLooseSchema(schema.properties) ?? {};
+  const result: Record<string, unknown> = {};
+  for (const [key, spec] of Object.entries(properties)) {
+    result[key] = placeholderFor(asLooseSchema(spec));
+  }
+  const required = Array.isArray(schema.required) ? schema.required : [];
+  for (const key of required) {
+    if (typeof key === 'string' && !(key in result)) result[key] = '';
+  }
+  return result;
+}
+
+/**
+ * The result a mocked agent step returns when the step declares
+ * `agent.outputSchema`: shaped like the schema, so a Dry Run (or `MOCK_AGENT`)
+ * gets past the step and the transitions and gates after it receive the data
+ * the schema declares — instead of a generic payload that fails validation
+ * and sends the runner off to reshape it with a real LLM call. The usual
+ * `mock`/`summary` markers ride along only where the schema allows them:
+ * undeclared, they need extra keys to be allowed; declared, they keep the
+ * marker value when their spec is a plain boolean/string.
+ */
+export function mockResultForOutputSchema(
+  schema: OutputSchemaShape,
+  stepId: string,
+): Record<string, unknown> {
+  const loose = schema as LooseSchema;
+  const result = mockObject(loose);
+  const properties = asLooseSchema(loose.properties) ?? {};
+  const allowsExtraKeys = loose.additionalProperties !== false;
+  const marker = (key: string, type: string, value: unknown) => {
+    if (!(key in properties)) {
+      if (allowsExtraKeys) result[key] = value;
+      return;
+    }
+    const spec = asLooseSchema(properties[key]);
+    const plain = spec === null
+      || ((spec.type === undefined || spec.type === type)
+        && !('const' in spec) && !('enum' in spec) && !('default' in spec));
+    if (plain) result[key] = value;
+  };
+  marker('mock', 'boolean', true);
+  marker('summary', 'string', `Mock output for step ${stepId}`);
+  return result;
+}
+
 type Leaf = string | number | boolean;
 
 function leavesOf(value: unknown): Leaf[] {

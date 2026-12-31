@@ -17,11 +17,12 @@ import {
 } from '@mediforce/platform-core';
 import { randomUUID } from 'crypto';
 import type { Span } from '@opentelemetry/api';
-import type {
-  AgentOutputGate,
-  StepExecutorPlugin,
-  AgentContext,
-  WorkflowAgentContext,
+import {
+  MOCK_AGENT_PLUGIN_NAME,
+  type AgentOutputGate,
+  type StepExecutorPlugin,
+  type AgentContext,
+  type WorkflowAgentContext,
 } from '../interfaces/step-executor-plugin';
 import type { AgentEventLog } from './agent-event-log';
 import { FallbackHandler } from './fallback-handler';
@@ -169,13 +170,19 @@ export class AgentRunner {
         : new TrajectoryRecorder(this.agentTrajectoryRepository, runId);
       const outputSchema = context.step.agent?.outputSchema;
       const budgetLeftMs = () => timeoutMs - (Date.now() - startedAt);
+      // A mocked attempt (a Dry Run's mock plugin, or MOCK_AGENT) must never
+      // spend real model tokens: its result is shaped to the schema by the
+      // mock itself, and one that still breaks it escalates as-is instead of
+      // being reshaped by an LLM call.
+      const mocked = plugin.metadata?.name === MOCK_AGENT_PLUGIN_NAME
+        || process.env.MOCK_AGENT === 'true';
       // A plugin that commits its result reshapes it first through conformResult;
       // a result one emits without doing so is reshaped after the run.
       let reshapeBeforeCommit = null as ReshapeTry | null;
       const runContext: WorkflowAgentContext = {
         ...context,
         ...(trajectory === undefined ? {} : { trajectory }),
-        ...(outputSchema === undefined ? {} : {
+        ...(outputSchema === undefined || mocked ? {} : {
           conformResult: async (result: Record<string, unknown>) => {
             const violation = validateOutputSchema(result, outputSchema);
             if (violation === null) return result;
@@ -191,9 +198,21 @@ export class AgentRunner {
         attempt = this.applyReshape(attempt, attempt.envelope, reshapeBeforeCommit);
       } else if (attempt.outputSchemaViolation !== null && attempt.envelope !== null && outputSchema !== undefined) {
         const violation = attempt.outputSchemaViolation;
-        const originalResult = attempt.envelope.result ?? {};
-        const repair = await this.reshapeResult(context, originalResult, outputSchema, violation, budgetLeftMs());
-        attempt = this.applyReshape(attempt, attempt.envelope, { violation, originalResult, repair });
+        if (mocked) {
+          await this.eventLog.write(processInstanceId, stepId, {
+            type: 'status',
+            payload: `${outputSchemaRejection(violation)} — mocked result, not reshaped: a mock run never calls an LLM`,
+            timestamp: new Date().toISOString(),
+          });
+          attempt = {
+            ...attempt,
+            errorMessage: `${attempt.errorMessage} (mocked result, not reshaped — a mock run never calls an LLM)`,
+          };
+        } else {
+          const originalResult = attempt.envelope.result ?? {};
+          const repair = await this.reshapeResult(context, originalResult, outputSchema, violation, budgetLeftMs());
+          attempt = this.applyReshape(attempt, attempt.envelope, { violation, originalResult, repair });
+        }
       }
       await trajectory?.flush();
 
