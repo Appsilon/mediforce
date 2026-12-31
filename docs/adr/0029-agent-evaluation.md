@@ -1,7 +1,7 @@
 ---
 status: partially superseded by 0031
 audience: engineers
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-09
 ---
 
 # ADR-0029: An Agent can own an Evaluation, and an Eval Run assesses one Agent version
@@ -36,7 +36,8 @@ point at.
    unique indexes; `<table>_owner_check` enforces exactly one owner. An Agent's
    suite is reusable by living with the Agent: it outlives every edit, and each
    Eval Run of it is read against the Agent version it ran. Reusing it from a
-   Step is not part of this decision.
+   Step is not part of this decision. _Amended 2026-12-09: reversed by decision
+   10 for a Step that changes its Agent._
 
 2. **Agents are versioned.** An Agent version is an immutable snapshot of what
    shapes its behaviour — `kind`, `runtimeId`, `foundationModel`,
@@ -161,6 +162,25 @@ point at.
    gave it — its image now or in any of its versions — so the next save gives
    it the new Agent's.
 
+10. **A Step that changes its Agent imports from the Agent's suite instead of
+    rebuilding it.** _Added 2026-12-09; redesigned 2026-12-18 from running the
+    Agent's suite in place to a one-time copy, after review._ The Evaluators
+    and Eval Cases tabs of such a Step each offer "Import from agent", opening
+    a picker over the Agent's own (Evaluators: name, type, rule; Eval Cases:
+    name and whether it expects an output). The chosen ones are copied as new
+    rows the Step owns (decision 1) — same `rule`/`check` for an Evaluator,
+    same `input`/`expectedOutput`/`expectation`/`comparison`/
+    `agreementInstructions`/`split` for an Eval Case — with `origin: 'agent'`,
+    shown in the UI as imported from the Agent. The copy starts decoupled: a
+    later edit to the Step's copy, or to the Agent's own, never reaches the
+    other. An imported case always starts from an empty workspace
+    (`workspaceSeedCommit: null`) and is graded by every one of the Step's
+    Evaluators (`evaluatorIds: null`), since the Agent's `evaluatorIds` name
+    its own Evaluators, not the Step's. Eval Runs are never affected: they
+    read only the Step's own Dataset, Evaluators and Acceptance Criteria, as
+    for any Step (decision 8's inherited verdict, when it applies, is
+    unaffected). (Issue [#1552](https://github.com/Appsilon/mediforce/issues/1552).)
+
 ## Considered options
 
 - **A reserved pseudo-workflow per Agent (`workflowName = "agent:<id>"`).** No
@@ -189,3 +209,5 @@ point at.
   `/agents/definitions/:id/eval-runs/:evalRunId`. The CLI's `mediforce eval`
   commands take `--agent` in place of `--workflow` and `--step` where an Agent
   can be the subject.
+- Migration `0098_eval_run_previous_step_outputs` adds the nullable
+  `eval_runs.previous_step_outputs` decision 10's amendment freezes.

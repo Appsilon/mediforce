@@ -53,7 +53,7 @@ async function storeCase(scope: CallerScope, evalCase: EvalCase): Promise<EvalCa
   const stored = await scope.evaluation.createCase(evalCase);
   await appendEvaluationAudit(scope, {
     action: 'eval_case.created',
-    description: `Eval Case '${stored.name}' (${stored.source}, ${stored.expectation}) added to ${subjectName(subjectRef(stored), false)}${stored.origin === 'assistant' ? ' from an Evaluation Assistant proposal' : ''}`,
+    description: `Eval Case '${stored.name}' (${stored.source}, ${stored.expectation}) added to ${subjectName(subjectRef(stored), false)}${stored.origin === 'assistant' ? ' from an Evaluation Assistant proposal' : stored.origin === 'agent' ? ' imported from its Agent' : ''}`,
     namespace: stored.namespace,
     entityType: 'eval_case',
     entityId: stored.id,
