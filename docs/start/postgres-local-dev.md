@@ -27,8 +27,10 @@ container and re-applies all migrations.
 ## Generate a migration
 
 Edit a schema file under `packages/platform-infra/src/postgres/schema/`, then
-`pnpm db:generate`. Commit the new `NNNN_description.sql` plus the journal entry,
-and `pnpm db:migrate` to apply locally. Branch-collision rename rule:
+hand-write the migration: `pnpm db:generate` stops on a `meta/` snapshot
+collision (snapshots end at 0025). Add the `NNNN_description.sql` plus a
+`_journal.json` entry whose `when` is above the previous one, commit both, and
+`pnpm db:migrate` to apply locally. Branch-collision rename rule:
 [PLAN-0001 §10.1](../archive/PLAN-0001.md#101-migration-filename-rule).
 
 ## Inspect migration state

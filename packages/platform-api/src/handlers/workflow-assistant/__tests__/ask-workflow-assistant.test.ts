@@ -189,10 +189,10 @@ describe('askWorkflowAssistant handler', () => {
 
     const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
 
-    expect(result).toEqual({ reply: 'Sure, what should it do?' });
+    expect(result).toEqual({ conversationId: expect.any(String), reply: 'Sure, what should it do?' });
   });
 
-  it('logs the user prompt and the model used to the audit trail (the only durable record of an otherwise-stateless conversation)', async () => {
+  it('logs the user prompt and the model used to the audit trail', async () => {
     fetchSpy = mockOpenRouterResponse({
       choices: [{ message: { content: 'Sure.', tool_calls: [] } }],
     });
@@ -271,7 +271,7 @@ describe('askWorkflowAssistant handler', () => {
 
     const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Added a human review step.',
       toolCalls: [{ tool: 'add_step', arguments: { type: 'creation', executor: 'human', name: 'Review', insertAfterId: 'review', insertBeforeId: 'done' } }],
     });
@@ -297,7 +297,7 @@ describe('askWorkflowAssistant handler', () => {
 
     const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Added a human review step after the draft.',
       toolCalls: [{ tool: 'add_step', arguments: { type: 'creation', executor: 'human', name: 'Review', insertAfterId: 'review', insertBeforeId: 'done' } }],
     });
@@ -516,7 +516,7 @@ describe('askWorkflowAssistant handler', () => {
     const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
 
     expect(fetchSpy).toHaveBeenCalledTimes(3);
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Fixed it.',
       toolCalls: [{ tool: 'add_step', arguments: { type: 'creation', executor: 'human', name: 'Review', insertAfterId: 'review', insertBeforeId: 'done' } }],
     });
@@ -656,7 +656,7 @@ describe('askWorkflowAssistant handler', () => {
     const result = await askWorkflowAssistant({ ...baseInput, namespace: 'team-alpha' }, scope);
 
     expect(fetchSpy).toHaveBeenCalledTimes(3);
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Added a Generate step using the cheapest available model.',
       toolCalls: [{
         tool: 'add_step',

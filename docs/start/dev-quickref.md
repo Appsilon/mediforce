@@ -146,7 +146,8 @@ how to label a var.
 
 ```bash
 # 1. edit a schema file under packages/platform-infra/src/postgres/schema/
-pnpm db:generate    # 2. emit NNNN_*.sql + journal entry (drizzle-kit)
+# 2. hand-write NNNN_*.sql + a meta/_journal.json entry with a higher `when`
+#    (db:generate stops on a meta/ snapshot collision; snapshots end at 0025)
 pnpm db:migrate     # 3. apply locally (pnpm dev auto-runs this)
 # 4. commit the .sql + meta/_journal.json
 ```
@@ -217,6 +218,7 @@ Run a workflow with an agent step, then open http://localhost:6006 — spans
 | `pnpm dev`: "Docker Compose v2 is not installed" | Engine-only `docker.io` lacks Compose — `sudo apt install docker-compose-v2` (Ubuntu); Docker Desktop bundles it. |
 | `relation "..." does not exist`          | `pnpm db:migrate`.                                               |
 | `pnpm dev`: `applying migrations...undefined` / `already exists` | A migration's journal `when` drifted from the shared dev DB. `pnpm dev` / `dev:queue` now fix this via `scripts/dev-db-journal.py`; with `dev:no-docker` run `python3 scripts/dev-db-journal.py` before `pnpm db:migrate`. |
+| `pnpm db:migrate` says applied, but the new table is missing | Another worktree's migration in the shared dev DB has a `created_at` ≥ your journal `when`, so drizzle skips yours. Set your entry's `when` above the ledger's newest `created_at` (query in [postgres-local-dev](postgres-local-dev.md#inspect-migration-state)). |
 | Stale / corrupt local data               | `docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v && pnpm dev` (wipes the pg volume). |
 | `mediforce: missing API key`             | Set `MEDIFORCE_API_KEY` (see [GETTING-STARTED §3](../../GETTING-STARTED.md#3-run-the-cli)). |
 | `Unable to find image '...' locally` (script step) | Build local agent images: `./scripts/rebuild-docker-images.sh` ([GETTING-STARTED](../../GETTING-STARTED.md#build-images-for-script-executor-steps)). |

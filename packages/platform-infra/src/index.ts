@@ -74,6 +74,7 @@ export { PostgresNamespaceSecretsRepository } from './postgres/repositories/name
 export { PostgresWorkflowSecretsRepository } from './postgres/repositories/workflow-secrets-repository';
 export { PostgresUserProfileRepository } from './postgres/repositories/user-profile-repository';
 export { PostgresWorkflowAssistantInstructionsRepository } from './postgres/repositories/workflow-assistant-instructions-repository';
+export { PostgresAssistantConversationRepository } from './postgres/repositories/assistant-conversation-repository';
 export { PostgresCredentialsRepository } from './postgres/repositories/credentials-repository';
 export { PostgresPersonalAccessTokenRepository } from './postgres/repositories/personal-access-token-repository';
 export { PostgresWebhookRepository } from './postgres/repositories/webhook-repository';

@@ -79,7 +79,7 @@ describe('askAgentAssistant', () => {
 
     const agents = lastToolResult(requests[1]!) as Array<{ name: string }>;
     expect(agents.map((agent) => agent.name)).toEqual(['AE Grader']);
-    expect(result).toEqual({ reply: 'AE Grader already grades adverse events with CTCAE v5.0.', proposals: [] });
+    expect(result).toEqual({ conversationId: expect.any(String), reply: 'AE Grader already grades adverse events with CTCAE v5.0.', proposals: [] });
     // The call's own arguments ride along on the 'running' event — the UI uses this to
     // tell which agent card a step is reading, without waiting for the tool to finish.
     expect(progressEvents).toContainEqual(expect.objectContaining({ type: 'tool', tool: 'list_agents', status: 'running', arguments: {} }));
@@ -104,7 +104,7 @@ describe('askAgentAssistant', () => {
       scope,
     );
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'AE Grader already does this.',
       proposals: [{
         tool: 'propose_agent_match',
@@ -214,7 +214,7 @@ describe('askAgentAssistant', () => {
       scope,
     );
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Add define-xml-generator to SDTM Mapper.',
       proposals: [{
         tool: 'propose_agent_change',
@@ -247,7 +247,7 @@ describe('askAgentAssistant', () => {
       scope,
     );
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Update SDTM Mapper\'s prompt.',
       proposals: [{
         tool: 'propose_agent_update',
@@ -517,7 +517,7 @@ describe('askAgentAssistant', () => {
       scope,
     );
 
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'Wire ctgov-results onto AE Grader.',
       proposals: [{
         tool: 'propose_mcp_binding',

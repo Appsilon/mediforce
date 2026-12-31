@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AgentAssistantProposalSchema } from '@mediforce/platform-core';
 import { StepValidationSchema } from './evaluation';
+import { ConversationIdSchema } from './assistant-conversations';
 
 /**
  * Contract for `POST /api/agent-assistant` — one turn with the namespace's
@@ -13,6 +14,7 @@ export const AskAgentAssistantInputSchema = z.object({
     content: z.string().max(20_000),
   })).min(1).max(100),
   model: z.string().min(1).optional(),
+  conversationId: ConversationIdSchema.optional(),
 });
 
 /** Real evidence behind a match or change proposal — never the model's own claim. */
@@ -29,6 +31,8 @@ export const AgentAssistantProposalViewSchema = AgentAssistantProposalSchema.and
 export const AskAgentAssistantOutputSchema = z.object({
   reply: z.string(),
   proposals: z.array(AgentAssistantProposalViewSchema),
+  /** The saved conversation this turn went into; absent for an apiKey caller. */
+  conversationId: z.string().optional(),
 });
 
 /** One step of a turn in progress, streamed while the assistant works. */

@@ -39,6 +39,7 @@ import { parseModelJson } from './_lib/parse-model-json';
 import {
   parseToolArguments,
   recordAssistantPrompt,
+  saveAssistantConversation,
   toolDefinitions,
   type ToolIssueHint,
 } from '../../assistant-core';
@@ -277,6 +278,7 @@ async function askWhatItCouldNotResolve(
   }
 }
 
+/** One build turn, saved to the caller's conversation about `workflowName` when the canvas has one. */
 export async function askWorkflowAssistant(
   input: AskScopedInput,
   scope: CallerScope,
@@ -284,6 +286,17 @@ export async function askWorkflowAssistant(
   if (typeof input.namespace !== 'string' || input.namespace.length === 0) {
     throw new ValidationError('Missing required query parameter: namespace');
   }
+  return saveAssistantConversation(
+    scope,
+    { namespace: input.namespace, kind: 'workflow', conversationId: input.conversationId, messages: input.messages, workflowName: input.workflowName },
+    () => runWorkflowAssistant(input, scope),
+  );
+}
+
+async function runWorkflowAssistant(
+  input: AskScopedInput,
+  scope: CallerScope,
+): Promise<AskWorkflowAssistantOutput> {
 
   const apiKey = await requireOpenRouterApiKey(scope, input.namespace);
   const modelSettings = await loadModelSettings(scope.workspaces, { namespace: input.namespace, userId: callerUserId(scope.caller) });

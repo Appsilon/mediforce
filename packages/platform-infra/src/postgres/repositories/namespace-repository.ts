@@ -34,6 +34,7 @@ import { humanTasks } from '../schema/human-task';
 import { agentRuns } from '../schema/agent-run';
 import { evalComparisons, evalRuns, evalTrials } from '../schema/evaluation';
 import { webhookSubscriptions } from '../schema/webhook';
+import { assistantConversations } from '../schema/assistant-conversation';
 
 /** A workspace is live until `deleted_at` is stamped (issue #1313). */
 const isLive = isNull(workspaces.deletedAt);
@@ -330,6 +331,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
    * - Stored credentials: workspace and workflow secrets, OAuth providers and
    *   agent OAuth tokens. Personal access tokens restricted to the workspace
    *   are revoked, not deleted, so audit rows naming their id stay resolvable.
+   * - Saved assistant conversations are deleted.
    * - In-flight work (the hard delete's cascade used to take it): unfinished
    *   runs fail with `Workspace deleted` (their running step executions and
    *   agent runs too, open human tasks are cancelled), open Eval Runs and
@@ -361,6 +363,7 @@ export class PostgresNamespaceRepository implements NamespaceRepository {
       await tx.delete(workflowSecrets).where(eq(workflowSecrets.workspace, handle));
       await tx.delete(agentOAuthTokens).where(eq(agentOAuthTokens.workspace, handle));
       await tx.delete(oauthProviders).where(eq(oauthProviders.workspace, handle));
+      await tx.delete(assistantConversations).where(eq(assistantConversations.workspace, handle));
       await tx
         .update(personalAccessTokens)
         .set({ revokedAt: now })

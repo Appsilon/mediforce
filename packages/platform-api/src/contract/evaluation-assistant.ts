@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EvalCaseInputSchema, EvaluationAssistantProposalSchema, EvaluationSubjectRefSchema } from '@mediforce/platform-core';
 import { PreviewEvaluatorOutputSchema } from './evaluation';
+import { ConversationIdSchema } from './assistant-conversations';
 
 /**
  * Contract for `POST /api/evaluation/assistant` — one turn with a Step's
@@ -22,6 +23,7 @@ export const AskEvaluationAssistantInputSchema = EvaluationSubjectRefSchema.exte
    * fit it. Without it, starting one is refused.
    */
   unattendedBudgetUsd: z.number().positive().max(10_000).optional(),
+  conversationId: ConversationIdSchema.optional(),
 });
 
 export const PreparedEvalRunSchema = z.object({
@@ -62,6 +64,8 @@ export const AskEvaluationAssistantOutputSchema = z.object({
   preparedEvalRuns: z.array(PreparedEvalRunSchema),
   /** Runs started under `unattendedBudgetUsd`; empty without one. */
   startedEvalRuns: z.array(StartedEvalRunSchema),
+  /** The saved conversation this turn went into; absent for an apiKey caller. */
+  conversationId: z.string().optional(),
 });
 
 /** One step of a turn in progress, streamed while the assistant works. */

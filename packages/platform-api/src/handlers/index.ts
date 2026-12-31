@@ -55,6 +55,12 @@ export { askWorkflowAssistant } from './workflow-assistant/ask-workflow-assistan
 export { planWorkflowBuild } from './workflow-assistant/plan-workflow-build';
 export { getAssistantInstructions } from './workflow-assistant/get-instructions';
 export { setAssistantInstructions } from './workflow-assistant/set-instructions';
+export {
+  listAssistantConversations,
+  getAssistantConversation,
+  deleteAssistantConversation,
+  linkAssistantConversation,
+} from './assistant-conversations/assistant-conversations';
 export { validateWorkflow } from './workflows/validate-workflow';
 export { getWorkflowSchema } from './workflows/get-workflow-schema';
 export { setWorkflowVisibility } from './workflows/set-visibility';

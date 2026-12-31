@@ -29,6 +29,7 @@ import {
   InMemoryWebhookRepository,
   InMemoryUserProfileRepository,
   InMemoryWorkflowAssistantInstructionsRepository,
+  InMemoryAssistantConversationRepository,
   InMemoryTaskAttachmentRepository,
   InMemoryBlobStore,
   buildProcessInstance,
@@ -53,6 +54,7 @@ import type {
   UserDirectoryService,
   UserProfileRepository,
   WorkflowAssistantInstructionsRepository,
+  AssistantConversationRepository,
   CredentialsRepository,
   PersonalAccessTokenRepository,
   WebhookRepository,
@@ -234,6 +236,7 @@ export interface TestScopeOverrides {
   readonly driftSettings?: DriftSettings;
   readonly userProfileRepo?: UserProfileRepository;
   readonly assistantInstructionsRepo?: WorkflowAssistantInstructionsRepository;
+  readonly assistantConversationRepo?: AssistantConversationRepository;
   readonly credentialsRepo?: CredentialsRepository;
   readonly personalAccessTokenRepo?: PersonalAccessTokenRepository;
   readonly webhookRepo?: WebhookRepository;
@@ -288,6 +291,8 @@ export function createTestScope(overrides: TestScopeOverrides = {}): CallerScope
     userProfileRepo: overrides.userProfileRepo ?? new InMemoryUserProfileRepository(),
     assistantInstructionsRepo:
       overrides.assistantInstructionsRepo ?? new InMemoryWorkflowAssistantInstructionsRepository(),
+    assistantConversationRepo:
+      overrides.assistantConversationRepo ?? new InMemoryAssistantConversationRepository(),
     credentialsRepo: overrides.credentialsRepo ?? new InMemoryCredentialsRepository(),
     personalAccessTokenRepo:
       overrides.personalAccessTokenRepo ?? new InMemoryPersonalAccessTokenRepository(),

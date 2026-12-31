@@ -78,6 +78,10 @@ vi.mock('@/hooks/use-model-registry', () => ({
   useDefaultModel: () => '~anthropic/claude-sonnet-latest',
 }));
 
+vi.mock('@/hooks/use-assistant-conversations', () => ({
+  useInvalidateAssistantConversations: () => () => undefined,
+}));
+
 vi.mock('@/hooks/use-child-workflows', () => ({
   useChildDefinitionExpansion: () => undefined,
 }));

@@ -15,12 +15,14 @@ that fails in production stops the deploy (`migrate` is an init container in
 
 ```bash
 # 1. edit packages/platform-infra/src/postgres/schema/*.ts
-pnpm db:generate   # 2. writes src/postgres/migrations/NNNN_*.sql + meta/_journal.json
+# 2. hand-write src/postgres/migrations/NNNN_*.sql + a meta/_journal.json entry
+#    whose `when` is above the previous one (db:generate stops on a meta/
+#    snapshot collision; snapshots end at 0025)
 pnpm db:migrate    # 3. applies locally (pnpm dev also runs it)
 ```
 
-Commit the `.sql`, the `meta/` snapshot and `_journal.json` together. Read
-the generated SQL — drizzle-kit is right about shape, not about your data.
+Commit the `.sql` and `_journal.json` together; `meta/` snapshots exist up to
+0025 and new migrations get none. Check the SQL against your data, not just the schema.
 `DATABASE_URL` must be set; it never defaults, so it can't hit a tunnel by accident.
 
 ## Ask before merging
@@ -39,8 +41,8 @@ the generated SQL — drizzle-kit is right about shape, not about your data.
 ## Number collision after rebase
 
 Two branches both take the next free `NNNN`. If main got there first, delete
-your `.sql` and its journal entry, rebase, and rerun `pnpm db:generate` so the
-journal stays in order. A duplicate `idx` in `_journal.json` is the giveaway.
+your `.sql` and its journal entry, rebase, then renumber the `.sql` to the next
+free `NNNN` and re-add its journal entry with that `idx` and a higher `when`. A duplicate `idx` in `_journal.json` is the giveaway.
 Local `applying migrations...undefined` → `python3 scripts/dev-db-journal.py`.
 
 ## Test

@@ -177,6 +177,49 @@ same partial-summary path. Each tool result sent back to the model is capped at
 a dropped connection to OpenRouter is retried once and then ends the turn
 through the partial path.
 
+**Saved conversations** (#1940). Each of the four ask handlers runs its turn
+inside `saveAssistantConversation` (`assistant-core/conversation.ts`). A
+`conversationId` in the input is looked up in the caller's own rows
+(`scope.assistantConversations`, keyed by workspace and uid) before the model
+runs; another user's, another workspace's or another assistant's id is a 404,
+as is one whose stored workflow, step or agent differs from the one the ask
+names.
+Only a successful turn writes: the row's `messages` become the thread the client
+sent plus the reply (clients send the whole thread every turn, so this is an
+overwrite, not an append), and the output carries `conversationId`. If the save
+fails after a successful turn, the error is logged and the reply comes back
+without `conversationId`. A continued turn only updates the existing row, so a
+conversation deleted while its turn ran stays deleted and the reply likewise
+comes back without `conversationId`; the panels then drop the id, so the next
+turn starts a new conversation with the whole thread. The title is
+the first user message, cut to 120 characters, set once. Links are what the
+handler already has — the Workflow Assistant's `workflowName`, the Monitoring
+step, the Evaluation subject. The Agent Assistant links a conversation to the
+existing agent its reply's first proposal names (a match, change, update or MCP
+binding; a new agent's draft names none), on the turn that first names one, and
+never relinks it (#1941). A continued Workflow Assistant turn likewise fills a
+missing `workflowName` and never replaces one. An
+apiKey caller has no uid: nothing is saved and no id comes back.
+`/api/assistant-conversations` lists (newest first, keyset-paginated), reads and
+deletes them; `PATCH /api/assistant-conversations/:id` links one to what it
+created once that exists — `{ workflowName }` on a workflow conversation,
+`{ agentId }` on an agent one (another kind is a 400). It fills a missing link
+only: the same value again is a no-op, a different one a 409. The new-workflow
+page calls it after registering, and the Agent Assistant panel after creating an
+agent from a proposal; a failed link is logged and never fails the save. The CLI
+commands are `assistant conversations-list`, `assistant conversations-get`,
+`assistant conversations-delete` and `assistant conversations-link`.
+In the UI, every assistant panel has History (`components/assistant/assistant-history.tsx`):
+it replaces the panel body with the first 50, grouped by day. The Agent Assistant
+filters by agent, starting unfiltered; the Workflow, Evaluation and Monitoring
+Assistants (#1942) open filtered to the panel's own workflow, step or agent, with
+an "All" choice that lists every conversation of that kind (an unsaved workflow
+has no filter). Picking one restores its text only — proposal cards, tool steps,
+canvas changes and prepared Eval Runs are not stored, and restoring never changes
+the canvas — and the next ask continues it. A conversation linked to another
+subject restores read-only, since the server would refuse to continue it here.
+New chat starts a separate conversation; delete asks to confirm.
+
 ## Model settings
 
 `services/model-settings.ts` owns the three settings. A handler calls

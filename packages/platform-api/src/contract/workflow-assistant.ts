@@ -6,6 +6,7 @@ import {
   WorkflowAssistantToolCallSchema,
   UpdateWorkflowToolSchema,
 } from '@mediforce/platform-core';
+import { ConversationIdSchema } from './assistant-conversations';
 
 // Size caps bound a single request before it reaches OpenRouter — the whole
 // canvas + history is sent each turn, so an unbounded payload is both a cost and
@@ -35,6 +36,7 @@ export const AskWorkflowAssistantInputSchema = z.object({
     // edits the graph need not send it.
     settings: UpdateWorkflowToolSchema.optional(),
   }),
+  conversationId: ConversationIdSchema.optional(),
 });
 export type AskWorkflowAssistantInput = z.infer<typeof AskWorkflowAssistantInputSchema>;
 
@@ -96,6 +98,8 @@ export const AskWorkflowAssistantOutputSchema = z.object({
    *  with a recommended answer lets them finish it. Same shape as the planning
    *  turn's, so the pane renders one card for both. */
   questions: z.array(PlanQuestionSchema).max(3).optional(),
+  /** The saved conversation this turn went into; absent for an apiKey caller. */
+  conversationId: z.string().optional(),
 });
 export type AskWorkflowAssistantOutput = z.infer<typeof AskWorkflowAssistantOutputSchema>;
 

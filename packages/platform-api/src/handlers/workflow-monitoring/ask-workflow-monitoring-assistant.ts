@@ -6,7 +6,7 @@ import type {
   WorkflowMonitoringAssistantProgress,
 } from '../../contract/workflow-monitoring';
 import type { CallerScope } from '../../repositories/index';
-import { recordAssistantPrompt, runProposalToolLoop } from '../../assistant-core';
+import { recordAssistantPrompt, runProposalToolLoop, saveAssistantConversation } from '../../assistant-core';
 import { requireOpenRouterApiKey } from '../../services/openrouter-key';
 import { callerUserId } from '../../auth';
 import { loadModelSettings, resolveDefaultModel, resolveOutputTokens } from '../../services/model-settings';
@@ -20,8 +20,21 @@ type MonitoringPlatformTool = 'get_monitoring_stats';
 
 /** One turn with a step's read-only Monitoring Assistant, on the shared
  *  assistant core: it may only read this step's own stats (no proposals, no
- *  writes), scoped to the same version/date window the Monitoring tab shows. */
+ *  writes), scoped to the same version/date window the Monitoring tab shows.
+ *  Saved to the caller's conversation about that step. */
 export async function askWorkflowMonitoringAssistant(
+  input: AskWorkflowMonitoringAssistantInput,
+  scope: CallerScope,
+  onProgress?: (event: WorkflowMonitoringAssistantProgress) => void,
+): Promise<AskWorkflowMonitoringAssistantOutput> {
+  return saveAssistantConversation(
+    scope,
+    { namespace: input.namespace, kind: 'monitoring', conversationId: input.conversationId, messages: input.messages, workflowName: input.workflowName, stepId: input.stepId },
+    () => runWorkflowMonitoringAssistant(input, scope, onProgress),
+  );
+}
+
+async function runWorkflowMonitoringAssistant(
   input: AskWorkflowMonitoringAssistantInput,
   scope: CallerScope,
   onProgress?: (event: WorkflowMonitoringAssistantProgress) => void,

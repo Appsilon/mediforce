@@ -88,7 +88,7 @@ describe('askEvaluationAssistant', () => {
       expect.arrayContaining([[GRADED_RUN, true], [UNGRADED_RUN, false]]),
     );
     // The card carries that preview as the check's self-test.
-    expect(result).toEqual({
+    expect(result).toEqual({ conversationId: expect.any(String),
       reply: 'One of two recent runs had no findings; I proposed a schema check.',
       proposals: [{
         tool: 'propose_evaluator',

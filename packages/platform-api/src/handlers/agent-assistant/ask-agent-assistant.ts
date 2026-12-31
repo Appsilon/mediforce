@@ -15,7 +15,7 @@ import { AgentAssistantProposalViewSchema, type AskAgentAssistantInput, type Ask
 import type { CallerScope } from '../../repositories/index';
 import { assertNamespaceAccess, callerUserId } from '../../auth';
 import { loadModelSettings, resolveDefaultModel, resolveOutputTokens } from '../../services/model-settings';
-import { recordAssistantPrompt, runProposalToolLoop, type ProposalReview } from '../../assistant-core';
+import { recordAssistantPrompt, runProposalToolLoop, saveAssistantConversation, type ProposalReview } from '../../assistant-core';
 import { requireOpenRouterApiKey } from '../../services/openrouter-key';
 import { listAgentValidations } from '../evaluation/step-qualification';
 import { findStepsUsingAgent } from '../evaluation/_lib/agent-production-runs';
@@ -121,8 +121,33 @@ function agentSummary(agent: AgentDefinition) {
   };
 }
 
-/** One turn with the namespace's Agent Assistant. Read-only: it can only research the catalog so far. */
+/** The existing agent a reply's first proposal names, if any — what its conversation links to. */
+function proposedAgentId(output: AskAgentAssistantOutput): string | undefined {
+  for (const proposal of output.proposals) {
+    if ('agentId' in proposal.arguments && typeof proposal.arguments.agentId === 'string') return proposal.arguments.agentId;
+  }
+  return undefined;
+}
+
+/**
+ * One turn with the namespace's Agent Assistant. Read-only: it can only research the catalog so far.
+ * Saved to the caller's conversation, linked to the existing agent its first proposal names (a new
+ * agent's proposal names none until it is created).
+ */
 export async function askAgentAssistant(
+  input: AskAgentAssistantInput,
+  scope: CallerScope,
+  onProgress?: (event: AgentAssistantProgress) => void,
+): Promise<AskAgentAssistantOutput> {
+  return saveAssistantConversation(
+    scope,
+    { namespace: input.namespace, kind: 'agent', conversationId: input.conversationId, messages: input.messages },
+    () => runAgentAssistant(input, scope, onProgress),
+    proposedAgentId,
+  );
+}
+
+async function runAgentAssistant(
   input: AskAgentAssistantInput,
   scope: CallerScope,
   onProgress?: (event: AgentAssistantProgress) => void,

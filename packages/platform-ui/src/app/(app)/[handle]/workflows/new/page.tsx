@@ -130,6 +130,10 @@ export default function NewWorkflowPage() {
   const currentTransitionsRef = useRef<WorkflowDefinition['transitions']>(TEMPLATE_TRANSITIONS);
   const currentInputForNextRunRef = useRef<WorkflowDefinition['inputForNextRun']>(undefined);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const assistantConversationRef = useRef<{ namespace: string; id: string } | undefined>(undefined);
+  const handleAssistantConversationChange = useCallback((conversation: { namespace: string; id: string } | undefined) => {
+    assistantConversationRef.current = conversation;
+  }, []);
   const startAfterSaveResolverRef = useRef<((saved: { version: number; namespace: string } | undefined) => void) | null>(null);
 
   useEffect(() => () => { if (redirectTimerRef.current !== null) clearTimeout(redirectTimerRef.current); }, []);
@@ -213,6 +217,12 @@ export default function NewWorkflowPage() {
         },
         { namespace: effectiveNamespace },
       );
+      const conversation = assistantConversationRef.current;
+      if (conversation !== undefined && conversation.namespace === effectiveNamespace) {
+        // The workflow is saved either way; an unlinked conversation is still in History, just unfiled.
+        await mediforceSilent.assistant.linkConversation({ ...conversation, workflowName: result.name })
+          .catch((err: unknown) => console.warn('[new-workflow] could not link the assistant conversation to the workflow:', err));
+      }
       setSaveState({ status: 'saved', name: result.name });
       toastRegistrationWarnings(result.warnings, toast);
       return { name: result.name, version: result.version, namespace: effectiveNamespace };
@@ -414,6 +424,7 @@ export default function NewWorkflowPage() {
           }}
           onChange={handleCanvasChange}
           onDirtyChange={setCanvasDirty}
+          onAssistantConversationChange={handleAssistantConversationChange}
           stepErrors={stepErrors}
         />
       )}
