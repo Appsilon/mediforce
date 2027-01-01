@@ -423,8 +423,10 @@ export function ProcessDetail({
 
         {/* Opens the side panel. The only switcher for it — open or closed,
             these buttons sit in the same place and say what is behind them.
-            Make it sticky during scrolling. */}
-        <div className="sticky top-0 z-10 flex items-center gap-2 flex-wrap bg-background">
+            Sticky while the run scrolls. The fill matches the white content
+            pane: `bg-background` is the grey page token and draws a bar
+            behind these tabs. */}
+        <div className="sticky top-0 z-10 flex items-center gap-2 flex-wrap bg-white dark:bg-background">
           {rightPanels.map(({ value, label, Icon, ready, tour }) => {
             const active = logsOpen && rightTab === value;
             return (
